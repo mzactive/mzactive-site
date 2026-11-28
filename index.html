@@ -1348,24 +1348,16 @@ html[dir="rtl"] .footer-install { text-align: right; }
 .home-page .button-search{grid-column:auto;min-block-size:44px;min-width:0}
 }
 @media(max-width:520px){.home-page .hero-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.home-page .home-pacers{padding:12px 0;background:#0d3034}
-.home-pacer-panel{border:1px solid #397270;border-radius:15px;padding:clamp(12px,2vw,22px);background:linear-gradient(120deg,#103b3e,#0b262a)}
-.home-pacer-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.home-pacer-intro h2{font-size:clamp(1.35rem,2.3vw,1.9rem);color:#fff;margin:3px 0}
-.home-pacer-intro p{color:#d4e4e3;font-size:1rem;line-height:1.5;margin:4px 0}
-.home-pacer-kicker{color:#e9c573;font-size:.8125rem;font-weight:700;letter-spacing:.04em}
-.home-pacer-actions{display:flex;gap:8px;flex-wrap:wrap}
-.home-pacer-actions .button{min-height:44px;font-size:.9375rem}
-.home-pacer-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}
-.home-pacer-grid[hidden]{display:none}
-.home-pacer-card{display:flex;gap:10px;align-items:center;min-width:0;padding:10px;border:1px solid #397270;border-radius:10px;background:#123c40;color:#fff;text-decoration:none;min-height:70px}
-.home-pacer-card:focus-visible{outline:2px solid #f2b718;outline-offset:2px}
-.home-pacer-card img,.home-pacer-avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}
-.home-pacer-avatar{display:grid;place-items:center;background:#205456;color:#f2d18b;font-weight:700}
-.home-pacer-card strong,.home-pacer-card small{display:block;overflow-wrap:anywhere}
-.home-pacer-card small{color:#c7dfdc;font-size:.8125rem}
-@media(max-width:900px){.home-pacer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:380px){.home-pacer-grid{grid-template-columns:1fr}}
+.home-page .home-pacer-line{display:flex;align-items:center;gap:12px;margin-top:12px;overflow:hidden;border:1px solid #538e89;border-radius:12px;background:#103538;color:#fff;min-height:72px}
+.home-pacer-line .pacer-banner-photo{width:23%;max-width:220px;align-self:stretch;object-fit:cover;object-position:center 45%;border-inline-end:3px solid #f2b718}
+.home-pacer-line .pacer-banner-copy{flex:1;min-width:0;padding-block:8px}
+.home-pacer-line h3{font-size:clamp(1.15rem,2vw,1.5rem);line-height:1.2;margin:0 0 3px;color:#fff}
+.home-pacer-line h3 span{color:#f2ce76}
+.home-pacer-line p{font-size:.9375rem;line-height:1.3;margin:0;color:#d4e4e3}
+.home-page .home-pacer-line a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;margin-inline-end:12px;color:#102c30;background:#f2b718;border-radius:999px;font-size:.9375rem;font-weight:700;text-decoration:none;text-align:center}
+.home-page .home-pacer-line a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:520px){.home-page .home-pacer-line{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 9px}.home-pacer-line .pacer-banner-photo{width:76px;height:100%;max-width:none;grid-row:1/3}.home-pacer-line .pacer-banner-copy{padding:8px 8px 3px 0}.home-page .home-pacer-line a{justify-self:start;margin:3px 8px 8px 0;padding:6px 12px}.home-pacer-line p{font-size:.875rem}}
+
 </style>
 </head>
 <body class="home-page">
@@ -1566,19 +1558,6 @@ html[dir="rtl"] .footer-install { text-align: right; }
       </div>
     </section>
 
-    <section class="home-pacers" aria-labelledby="home-pacer-title">
-      <div class="wrap"><div class="home-pacer-panel">
-        <div class="home-pacer-intro"><div>
-          <span class="home-pacer-kicker" data-en="YOUR RACE. YOUR PACE. YOUR GOAL." data-ar="سباقك. وتيرتك. هدفك.">YOUR RACE. YOUR PACE. YOUR GOAL.</span>
-          <h2 id="home-pacer-title" data-en="Meet Our Champion Pacers" data-ar="تعرّف على مرافقي السباقات">Meet Our Champion Pacers</h2>
-          <p data-en="Find approved running and cycling pacers for training and race day — from 5K to marathon." data-ar="اعثر على مرافقين معتمدين للجري وركوب الدراجات للتدريب ويوم السباق، من خمسة كيلومترات إلى الماراثون.">Find approved running and cycling pacers for training and race day — from 5K to marathon.</p>
-        </div><div class="home-pacer-actions">
-          <a class="button button-primary" href="pacer.html#champions" data-en="Find a Pacer" data-ar="ابحث عن مرافق">Find a Pacer</a>
-          <a class="button button-outline" href="pacer-register.html" data-en="Become a Pacer" data-ar="انضم كمرافق">Become a Pacer</a>
-        </div></div>
-        <div class="home-pacer-grid" id="homePacerGrid" hidden></div>
-      </div></div>
-    </section>
 
     <section class="explore-section" aria-labelledby="explore-title">
       <div class="wrap">
@@ -1621,6 +1600,11 @@ html[dir="rtl"] .footer-install { text-align: right; }
           <p class="directory-status" data-en="Loading approved coaches…" data-ar="جارٍ تحميل المدربين المعتمدين…">Loading approved coaches…</p>
         </div>
         <p class="directory-disclaimer" data-en="Only profiles approved by MZ Active are shown. No ratings or credentials are added by the directory." data-ar="تعرض الصفحة الملفات التي اعتمدتها MZ Active فقط. ولا يضيف الدليل تقييمات أو مؤهلات من عنده.">Only profiles approved by MZ Active are shown. No ratings or credentials are added by the directory.</p>
+        <div class="home-pacer-line">
+          <img class="pacer-banner-photo" src="assets/images/sports/running.webp?v=20261118" alt="" loading="lazy" decoding="async" width="220" height="80">
+          <div class="pacer-banner-copy"><h3><span data-en="Discover Our Pacers" data-ar="اكتشف مرافقي السباقات">Discover Our Pacers</span></h3><p data-en="Your race. Your pace. Your goal." data-ar="سباقك. وتيرتك. هدفك.">Your race. Your pace. Your goal.</p></div>
+          <a href="pacer.html#champions"><span data-en="Find a Pacer" data-ar="ابحث عن مرافق">Find a Pacer</span>&nbsp;<span aria-hidden="true">↗</span></a>
+        </div>
       </div>
     </section>
 
@@ -1718,27 +1702,6 @@ html[dir="rtl"] .footer-install { text-align: right; }
 <script src="assets/js/pwa-install-v2.js?v=20261122a" defer></script><dialog class="sport-group-dialog" id="group-racket-sports" aria-labelledby="group-title-racket-sports"><div class="group-dialog-head"><h2 id="group-title-racket-sports" data-en="Racket Sports" data-ar="رياضات المضرب">Racket Sports</h2><button type="button" class="group-close" aria-label="Close" data-en-aria-label="Close" data-ar-aria-label="إغلاق">×</button></div><div class="group-choices"><a href="coaches.html?sport=padel" data-en="Padel" data-ar="البادل">Padel</a><a href="coaches.html?sport=tennis" data-en="Tennis" data-ar="التنس">Tennis</a><a class="group-all" href="coaches.html?sport=racket-sports" data-en="View all coaches" data-ar="عرض جميع المدربين">View all coaches</a></div></dialog><dialog class="sport-group-dialog" id="group-martial-arts" aria-labelledby="group-title-martial-arts"><div class="group-dialog-head"><h2 id="group-title-martial-arts" data-en="Martial Arts" data-ar="الفنون القتالية">Martial Arts</h2><button type="button" class="group-close" aria-label="Close" data-en-aria-label="Close" data-ar-aria-label="إغلاق">×</button></div><div class="group-choices"><a href="coaches.html?sport=boxing" data-en="Boxing" data-ar="الملاكمة">Boxing</a><a href="coaches.html?sport=kickboxing" data-en="Kickboxing" data-ar="الكيك بوكسينغ">Kickboxing</a><a href="coaches.html?sport=mma" data-en="MMA" data-ar="الفنون القتالية المختلطة">MMA</a><a href="coaches.html?sport=karate" data-en="Karate" data-ar="الكاراتيه">Karate</a><a href="coaches.html?sport=judo" data-en="Judo" data-ar="الجودو">Judo</a><a href="coaches.html?sport=taekwondo" data-en="Taekwondo" data-ar="التايكوندو">Taekwondo</a><a href="coaches.html?sport=jiu-jitsu" data-en="Brazilian Jiu-Jitsu" data-ar="الجيوجيتسو البرازيلي">Brazilian Jiu-Jitsu</a><a class="group-all" href="coaches.html?sport=martial-arts" data-en="View all coaches" data-ar="عرض جميع المدربين">View all coaches</a></div></dialog><dialog class="sport-group-dialog" id="group-team-sports" aria-labelledby="group-title-team-sports"><div class="group-dialog-head"><h2 id="group-title-team-sports" data-en="Team Sports" data-ar="الرياضات الجماعية">Team Sports</h2><button type="button" class="group-close" aria-label="Close" data-en-aria-label="Close" data-ar-aria-label="إغلاق">×</button></div><div class="group-choices"><a href="coaches.html?sport=football" data-en="Football" data-ar="كرة القدم">Football</a><a href="coaches.html?sport=handball" data-en="Handball" data-ar="كرة اليد">Handball</a><a href="coaches.html?sport=basketball" data-en="Basketball" data-ar="كرة السلة">Basketball</a><a href="coaches.html?sport=volleyball" data-en="Volleyball" data-ar="الكرة الطائرة">Volleyball</a><a class="group-all" href="coaches.html?sport=team-sports" data-en="View all coaches" data-ar="عرض جميع المدربين">View all coaches</a></div></dialog>
 <style>.sport-group-dialog{color:#163a3c!important;background:#f5faf8!important;border:1px solid #b8d2ce!important;border-radius:16px;max-width:min(420px,calc(100vw - 32px));width:100%;padding:20px;box-shadow:0 18px 50px #0005}.sport-group-dialog::backdrop{background:#091d2188}.group-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.sport-group-dialog h2{font-size:19px;color:#163a3c!important;margin:0}.group-close{background:transparent!important;color:#163a3c!important;border:1px solid #b8d2ce!important;font-size:24px;min-width:44px;min-height:44px;line-height:1}.group-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.group-choices a{min-height:44px;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;line-height:1.3;text-decoration:none;color:#163a3c!important;background:#fff;border:1px solid #bfd5ce;border-radius:9px;font-weight:650}.group-choices .group-all{grid-column:1/-1;background:#163a3c;color:white!important;border-color:#163a3c}.group-choices a:focus-visible{outline:2px solid #a78025;outline-offset:2px}</style>
 <script>(()=>{for(const k of ['racket-sports','martial-arts','team-sports']){const a=document.querySelector('.sport-card[href="coaches.html?sport='+k+'"]'),d=document.getElementById('group-'+k);if(!a||!d||!d.showModal)continue;a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();d.showModal()});d.querySelector('.group-close').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}})();</script>
-<script>
-document.addEventListener('DOMContentLoaded', async ()=>{
- const grid=document.getElementById('homePacerGrid'),api=window.MZACTIVE_API_BASE;
- if(!grid||!api)return;
- try{
-  const response=await fetch(api+'/api/pacers',{signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});
-  if(!response.ok)return;
-  const data=await response.json();
-  const pacers=Array.isArray(data.pacers)?data.pacers.filter(p=>p.status==='approved'&&p.id&&p.display_name).slice(0,4):[];
-  for(const p of pacers){
-   const card=document.createElement('a');card.className='home-pacer-card';card.href='pacer-profile.html?id='+encodeURIComponent(p.id);
-   const avatar=document.createElement('span');avatar.className='home-pacer-avatar';avatar.textContent=p.display_name.slice(0,2).toUpperCase();avatar.setAttribute('aria-hidden','true');
-   card.append(avatar);
-   if(p.has_photo||p.has_profile_photo){const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=48;img.height=48;img.addEventListener('load',()=>avatar.replaceWith(img),{once:true});img.src=api+'/api/pacers/'+encodeURIComponent(p.id)+'/photo';}
-   const info=document.createElement('span'),name=document.createElement('strong'),location=document.createElement('small');
-   name.textContent=p.display_name;location.textContent=[p.city,p.country].filter(Boolean).join(', ');
-   info.append(name,location);card.append(info);grid.append(card);
-  }
-  grid.hidden=!pacers.length;
- }catch(e){/* Directory link remains available if the live API is unavailable. */}
-});
-</script>
+
 </body>
 </html>
