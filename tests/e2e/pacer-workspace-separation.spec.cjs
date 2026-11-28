@@ -25,7 +25,7 @@ test('an existing athlete email can register a separate Pacer profile and open i
   await page.goto('/pacer-register.html');
   for (const [id, value] of Object.entries({
     display_name: profile.display_name, email: 'member@example.invalid',
-    password: 'test-password', phone: '55550000', city: profile.city,
+    password: 'test-password', phone: '55550000', city: profile.city, country: profile.country,
   })) await page.locator('#' + id).fill(value);
   await page.locator('#consent').check();
   await page.locator('#submitPacer').click();
@@ -61,7 +61,10 @@ test('a signed-in user without a Pacer profile sees the Pacer application on the
 });
 
 test('the public Pacers page offers sign-in next to registration and opens the dedicated sign-in screen', async ({ page }) => {
-  const mock = await installApiMock(page);
+  const mock = await installApiMock(page, { overrides: {
+    'POST /api/auth/login': json({ token: 'fixture-member-token', account_type: 'member', dashboard_path: '/dashboard.html' }),
+    'GET /api/pacer/profile': json({ profile }),
+  } });
   await page.goto('/pacer.html');
   const signIn = page.getByRole('link', { name: 'Pacer sign-in' });
   await expect(signIn).toBeVisible();
@@ -69,6 +72,16 @@ test('the public Pacers page offers sign-in next to registration and opens the d
   await signIn.click();
   await expect(page.getByRole('heading', { name: 'Pacer sign-in' })).toBeVisible();
   await expect(page.locator('#loginEmail')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Create an athlete account' })).toBeHidden();
+  await expect(page).toHaveURL(/\/pacer-dashboard\.html$/);
+  await expect(page.getByRole('button', { name: 'Create an athlete account' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.locator('#loginEmail').fill('member@example.invalid');
+  await page.locator('#loginPassword').fill('test-password');
+  await page.locator('#pacerLogin button[type=submit]').click();
+  await expect(page.locator('#pacerName')).toHaveText(profile.display_name);
+  await expect(page).toHaveURL(/\/pacer-dashboard\.html$/);
   assertOfflineSafe(mock);
 });

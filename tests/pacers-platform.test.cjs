@@ -22,9 +22,9 @@ test('Pacers is a top-level navigation destination on every core page', () => {
   assert.match(read('assets/js/site-language.js'), /'Pacers':'المرافقون'/);
 });
 
-test('Pacers page follows the approved section order and bilingual copy', () => {
+test('Pacers page highlights the directory before supporting sections', () => {
   const html = read('pacer.html');
-  const order = ['class="hero"', 'id="choose"', 'id="services"', 'id="champions"', 'id="join"', 'id="request"'];
+  const order = ['class="hero"', 'id="champions"', 'id="runiqPromo"', 'id="choose"', 'id="services"', 'id="join"', 'id="request"'];
   let cursor = -1;
   for (const marker of order) {
     const next = html.indexOf(marker, cursor + 1);
@@ -34,7 +34,7 @@ test('Pacers page follows the approved section order and bilingual copy', () => 
   assert.match(html, /— PACERS/);
   assert.match(html, /Find Your Pacer\./);
   assert.match(html, /Reach Your Goal\./);
-  assert.match(html, /Train smarter, race stronger, and stay on pace with verified MZActive Pacers\./);
+  assert.match(html, /Find verified running and cycling pacers by country and city, for training or race day\./);
   assert.match(html, /Find a Pacer &amp; Book →/);
   assert.match(html, /Join as a Pacer/);
   assert.match(html, /5K → Marathon/);
@@ -118,7 +118,7 @@ test('Pacers cards use readable light marketplace surfaces and a compact premium
   assert.match(html, /\.main-nav\{flex-wrap:nowrap;overflow-x:auto/);
 });
 
-test('Pacers promotes Run IQ near the top without altering discovery', () => {
+test('Pacers promotes Run IQ below the directory', () => {
   const html = read('pacer.html');
   for (const marker of [
     'id="runiqPromo"',
@@ -127,6 +127,6 @@ test('Pacers promotes Run IQ near the top without altering discovery', () => {
     'href="run-iq.html#assessment">Discover My Pace</a>',
     '"Discover My Pace":"اكتشف وتيرتي"',
   ]) assert.ok(html.includes(marker), marker);
-  const hero = html.indexOf('class="hero"'), promo = html.indexOf('id="runiqPromo"'), choose = html.indexOf('id="choose"');
-  assert.ok(hero > -1 && promo > hero && choose > promo, 'promo must sit between hero and Pacer discovery');
+  const directory = html.indexOf('id="champions"'), promo = html.indexOf('id="runiqPromo"'), choose = html.indexOf('id="choose"');
+  assert.ok(directory > -1 && promo > directory && choose > promo, 'promo must follow the Pacer directory');
 });
