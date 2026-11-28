@@ -46,7 +46,7 @@ test('service worker keeps accounts, API traffic and private pages network-only'
 
 test('registration and offline fallback share the existing language system', () => {
   assert.match(register, /serviceWorker.*in navigator/);
-  assert.match(register, /register\(['"]\/sw\.js\?v=20261128a['"]/);
+  assert.match(register, /register\(['"]\/sw\.js\?v=20261128b['"]/);
   assert.match(register, /scope:\s*['"]\/['"]/);
   new Function(register);
   const offline = read('offline.html');
@@ -87,7 +87,7 @@ test('public footers include the compact bilingual MZA app link; the portal does
 });
 
 test('service worker cache refresh bypasses stale profile and language assets', () => {
-  assert.match(sw, /mza-shell-v10/);
+  assert.match(sw, /mza-shell-v11/);
   assert.match(sw, /\/assets\/js\/language-preference\.js\?v=20261120c/);
   assert.match(sw, /\/assets\/css\/site-theme\.css\?v=20261120h/);
   assert.match(sw, /\/assets\/css\/account-menu\.css\?v=20261120h/);

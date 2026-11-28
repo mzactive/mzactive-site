@@ -9,8 +9,8 @@ const sw = read('sw.js');
 const register = read('assets/js/pwa-register.js');
 const css = read('assets/css/site-theme.css');
 
-test('the active service worker shell cache is bumped to v10', () => {
-  assert.match(sw, /const CACHE = ['"]mza-shell-v10['"]/);
+test('the active service worker shell cache is bumped to v11', () => {
+  assert.match(sw, /const CACHE = ['"]mza-shell-v11['"]/);
   assert.doesNotMatch(sw, /const CACHE = ['"]mza-shell-v8['"]/);
   assert.match(sw, /key\.startsWith\(['"]mza-shell-['"]\) && key !== CACHE/);
   assert.match(sw, /caches\.delete\(key\)/);
@@ -39,7 +39,7 @@ test('only the versioned shell assets and offline page are offline fallbacks', (
 
 test('registration polls periodically and on visibility without assuming a paid service', () => {
   assert.match(register, /'serviceWorker' in navigator/);
-  assert.match(register, /register\(['"]\/sw\.js\?v=20261128a['"]/);
+  assert.match(register, /register\(['"]\/sw\.js\?v=20261128b['"]/);
   assert.match(register, /updateViaCache: ['"]none['"]/);
   assert.match(register, /scope:\s*['"]\/['"]/);
   assert.match(register, /registration\.update\(\)\.catch/);
@@ -50,37 +50,9 @@ test('registration polls periodically and on visibility without assuming a paid 
   new Function(register);
 });
 
-test('updatefound and controllerchange drive an accessible prompt', () => {
-  assert.match(register, /addEventListener\(['"]updatefound['"]/);
-  assert.match(register, /addEventListener\(['"]statechange['"]/);
-  assert.match(register, /installing\.state === ['"]installed['"]/);
-  assert.match(register, /navigator\.serviceWorker\.controller/);
-  assert.match(register, /addEventListener\(['"]controllerchange['"]/);
-  assert.match(register, /setAttribute\(['"]role['"],\s*['"]status['"]\)/);
-  assert.match(register, /setAttribute\(['"]aria-live['"]/);
-  assert.match(register, /Update & reload/);
-  assert.match(register, /Later/);
-  assert.match(register, /data-en/);
-  assert.match(register, /data-ar/);
-});
-
-test('postMessage and reload only follow an explicit user action', () => {
-  const lines = register.split('\n');
-  const postIndex = lines.findIndex(line => line.includes('postMessage('));
-  assert.ok(postIndex >= 0, 'a message is sent to the waiting worker');
-  const beforePost = lines.slice(0, postIndex).join('\n');
-  assert.match(beforePost, /function applyUpdate/);
-  assert.match(beforePost, /preserveStudioDraft\(\)/);
-  const applyUpdate = register.match(/function applyUpdate\(\) \{[\s\S]*?\n  \}/);
-  assert.ok(applyUpdate, 'applyUpdate body is present');
-  assert.match(applyUpdate[0], /updateRequested = true/);
-  assert.match(applyUpdate[0], /postMessage\(/);
-  assert.match(register, /addEventListener\(['"]click['"], applyUpdate\)/);
-  assert.equal(lines.filter(line => line.includes('location.reload')).length, 1);
-  assert.match(register, /function reloadAfterUpdate\(\) \{\n    if \(reloading\) return;/);
-  assert.match(register, /addEventListener\(['"]controllerchange['"][\s\S]*?if \(!updateRequested\) return;[\s\S]*?reloadAfterUpdate\(\)/);
-  assert.match(sw, /MZA_SKIP_WAITING/);
-  assert.match(register, /MZA_SKIP_WAITING/);
+test('registration leaves update activation to the browser without prompting or reloading', () => {
+  assert.doesNotMatch(register, /updatefound|controllerchange|MZA_SKIP_WAITING|postMessage/);
+  assert.doesNotMatch(register, /mza-update-banner|createElement|location\.reload/);
 });
 
 test('drafts and storage survive update checks and unload', () => {
@@ -99,7 +71,6 @@ test('fixed UI honors safe-area insets and dvh has a vh fallback', () => {
   assert.match(css, /min-height: 100dvh/);
   assert.match(css, /#mz-assistant/);
   assert.match(css, /\.wa-chat-float/);
-  assert.match(css, /\.mza-update-banner/);
 });
 
 test('service worker registration is cache-busted on every page that registers it', () => {
@@ -112,7 +83,7 @@ test('service worker registration is cache-busted on every page that registers i
     const html = read(page);
     if (!html.includes('pwa-register.js')) continue;
     checked += 1;
-    assert.match(html, /pwa-register\.js\?v=20261128a/, page);
+    assert.match(html, /pwa-register\.js\?v=20261128b/, page);
     assert.doesNotMatch(html, /pwa-register\.js\?v=20261120e/, page);
   }
   assert.ok(checked >= 18, `expected every registered page to be versioned, found ${checked}`);
