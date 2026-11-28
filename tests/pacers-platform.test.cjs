@@ -34,7 +34,7 @@ test('Pacers page follows the approved section order and bilingual copy', () => 
   assert.match(html, /— PACERS/);
   assert.match(html, /Find Your Pacer\./);
   assert.match(html, /Reach Your Goal\./);
-  assert.match(html, /Train smarter, race stronger, and stay on pace with verified MZActive Pacers\./);
+  assert.match(html, /Find verified running and cycling pacers by country and city, for training or race day\./);
   assert.match(html, /Find a Pacer &amp; Book →/);
   assert.match(html, /Join as a Pacer/);
   assert.match(html, /5K → Marathon/);

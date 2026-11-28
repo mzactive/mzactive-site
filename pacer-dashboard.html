@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title data-en="My Pacer Dashboard | MZ Active" data-ar="لوحة منظّم الوتيرة | MZ Active">لوحة منظّم الوتيرة | MZ Active</title>
 <link rel="stylesheet" href="assets/css/site-theme.css?v=20261120h">
+<link rel="stylesheet" href="assets/css/auth.css?v=20261120f">
 <script src="assets/js/api-base.js?v=20261120f"></script>
 <script src="assets/js/language-preference.js?v=20261120c"></script>
 <script src="assets/js/auth-session.js?v=20261120h"></script>
@@ -34,7 +35,13 @@
   .request { padding-block: 8px; }
   .request .actions { justify-content: flex-start; }
   .paces { display: flex; gap: 4px 14px; flex-wrap: wrap; }
-  #editStatus:empty { display: none; }
+  #pacerLogin, .login-heading { max-width: 420px; margin-inline: auto; }
+  #pacerLogin { display: grid; gap: 12px; padding: clamp(16px, 4vw, 28px); }
+  #pacerLogin label { display: grid; gap: 4px; }
+  #pacerLogin :is(input, button) { min-height: 44px; }
+  #pacerLogin .btn { justify-content: center; }
+  #pacerLogin a { color: #ffda74; }
+  #pacerLoginStatus:empty, #editStatus:empty { display: none; }
   :focus-visible { outline: 2px solid #ffd568; outline-offset: 3px; }
   @media (max-width: 520px) { #profileForm { grid-template-columns: 1fr; } }
 </style>
@@ -48,11 +55,26 @@
     <a href="index.html"><img src="assets/brand/mzactive-logo.webp" alt="MZ Active"></a>
     <div class="actions">
       <button type="button" class="btn lang-toggle"><span data-language-label>English</span></button>
-      <a class="btn" href="account.html" data-en="Account" data-ar="الحساب">الحساب</a>
-      <button type="button" class="btn" id="signout" data-en="Sign out" data-ar="تسجيل الخروج">تسجيل الخروج</button>
+      <a hidden id="accountLink" class="btn" href="account.html" data-en="Account" data-ar="الحساب">الحساب</a>
+      <button type="button" class="btn" id="signout" hidden data-en="Sign out" data-ar="تسجيل الخروج">تسجيل الخروج</button>
     </div>
   </header>
-  <h1 data-en="Pacer workspace" data-ar="مساحة المرافق الرياضي">مساحة المرافق الرياضي</h1>
+  <section id="pacerSignIn" hidden aria-labelledby="pacerSignInTitle">
+    <div class="login-heading">
+      <h1 id="pacerSignInTitle" data-en="Pacer sign-in" data-ar="تسجيل دخول المرافقين">تسجيل دخول المرافقين</h1>
+      <p class="meta" data-en="Manage your pacing profile, availability and requests." data-ar="أدر ملف المرافقة وأوقات توفّرك وطلباتك.">أدر ملف المرافقة وأوقات توفّرك وطلباتك.</p>
+    </div>
+    <form id="pacerLogin" class="card">
+      <label><span data-en="Email" data-ar="البريد الإلكتروني">البريد الإلكتروني</span><input id="loginEmail" name="email" type="email" autocomplete="username" required></label>
+      <label><span data-en="Password" data-ar="كلمة المرور">كلمة المرور</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit" data-en="Sign in" data-ar="تسجيل الدخول">تسجيل الدخول</button>
+      <p id="pacerLoginStatus" class="meta" role="status"></p>
+      <button class="btn secondary" type="button" data-forgot-password data-en="Forgot password?" data-ar="هل نسيت كلمة المرور؟">هل نسيت كلمة المرور؟</button>
+      <a href="pacer-register.html" data-en="Join as a Pacer" data-ar="انضم كمرافق">انضم كمرافق</a>
+      <a href="pacer.html" data-en="Back to Pacers" data-ar="العودة إلى صفحة المرافقين">العودة إلى صفحة المرافقين</a>
+    </form>
+  </section>
+  <h1 id="workspaceTitle" hidden data-en="Pacer workspace" data-ar="مساحة المرافق الرياضي">مساحة المرافق الرياضي</h1>
   <p id="notice" class="meta" role="status"></p>
   <a id="applyLink" class="btn" href="/pacer-register.html" hidden data-en="Apply as a Pacer" data-ar="قدّم طلب الانضمام كمرافق">قدّم طلب الانضمام كمرافق</a>
   <div id="pacerContent" hidden>
@@ -81,7 +103,6 @@ const t=(en,ar)=>document.documentElement.lang==='ar'?ar:en;
 const $=id=>document.getElementById(id);
 const auth = window.MZActiveAuth;
 const token = () => auth.token();
-const signIn = '/dashboard.html?next=/pacer-dashboard.html#loginForm';
 let profile, requests = [];
 const statusLabels = {
   pending: ['Pending review', 'قيد المراجعة'],
@@ -103,12 +124,19 @@ async function api(path, options = {}) {
   if (!response.ok) throw Object.assign(new Error(data.error), {status: response.status});
   return data;
 }
-function goToSignIn() {
-  const current = token();
+function showSignIn(current) {
+  profile = null;
+  requests = [];
+  $('pacerContent').hidden = true;
+  $('applyLink').hidden = true;
+  $('workspaceTitle').hidden = true;
+  $('accountLink').hidden = true;
+  $('signout').hidden = true;
+  $('notice').textContent = '';
+  $('pacerSignIn').hidden = false;
   for (const storage of [sessionStorage, localStorage]) {
     if (storage.getItem(auth.KEY) === current) storage.removeItem(auth.KEY);
   }
-  location.replace(signIn);
 }
 function textNode(tag, value) {
   const node = document.createElement(tag);
@@ -168,7 +196,13 @@ function renderProfile() {
   $('pacerStatus').textContent = profile.verified ? t('Verified Pacer','مرافق موثّق') : statusLabel(profile.status);
 }
 async function load() {
-  if (!token()) { goToSignIn(); return; }
+  const current = token();
+  if (!current) { showSignIn(current); return; }
+  $('pacerSignIn').hidden = true;
+  $('workspaceTitle').hidden = false;
+  $('accountLink').hidden = false;
+  $('signout').hidden = false;
+  $('notice').textContent = t('Opening your Pacer profile…', 'جارٍ فتح ملف المرافق…');
   try {
     ({profile} = await api('/api/pacer/profile'));
     $('pacerContent').hidden = false;
@@ -178,7 +212,7 @@ async function load() {
     $('distancesInput').value = (profile.distances || []).join(', ');
     $('pacesView').replaceChildren(...Object.entries(profile.paces || {}).map(([distance,pace]) => textNode('p', distance + ' · ' + pace)));
   } catch (error) {
-    if (error.status === 401) { goToSignIn(); return; }
+    if (error.status === 401) { showSignIn(current); return; }
     if (error.status === 404) {
       $('notice').textContent = t('This account has no Pacer profile yet. You can apply using the same email and password.', 'لا يوجد ملف مرافق لهذا الحساب بعد. يمكنك تقديم طلب باستخدام البريد الإلكتروني وكلمة المرور نفسيهما.');
       $('applyLink').hidden = false;
@@ -197,9 +231,43 @@ async function load() {
 document.addEventListener('mzactive:language-change', () => {
   if (profile) { renderProfile(); renderRequests(); }
 });
+$('pacerLogin').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  const fields = new FormData(form);
+  const status = $('pacerLoginStatus');
+  status.textContent = '';
+  try {
+    const response = await fetch(apiBase + '/api/auth/login', {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({ email: fields.get('email').trim(), password: fields.get('password') }),
+      cache: 'no-store',
+    });
+    const data = await response.json();
+    if (!response.ok || typeof data.token !== 'string' || !data.token) {
+      if (data.error === 'invalid_credentials') {
+        status.textContent = t('Email or password is incorrect.', 'البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+        return;
+      }
+      throw Error('login_failed');
+    }
+    auth.store(data);
+    form.reset();
+    await load();
+  } catch {
+    status.textContent = t('Sign-in is unavailable right now. Please try again.', 'تسجيل الدخول غير متاح حالياً. حاول مرة أخرى.');
+  } finally {
+    submit.disabled = false;
+  }
+});
 $('profileForm').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{await api('/api/pacer/profile',{method:'PUT',body:JSON.stringify({availability:$('availabilityInput').value,bio:$('bioInput').value,experience:$('experienceInput').value,achievements:$('achievementsInput').value,distances:$('distancesInput').value.split(',').map(x=>x.trim()).filter(Boolean)})});const photo=$('pacerPhoto').files[0];if(photo){if(photo.size>1000000)throw Error('photo_too_large');const form=new FormData();form.append('photo',photo);const r=await fetch(apiBase+'/api/pacer/profile/photo',{method:'PUT',headers:{authorization:'Bearer '+token()},body:form});if(!r.ok)throw Error('photo_upload_failed');$('pacerPhoto').value='';}$('editStatus').textContent=t('Profile saved.','تم حفظ الملف.');await load();}catch{$('editStatus').textContent=t('Unable to finish saving. Please check your photo and try again.','تعذر إكمال الحفظ. تحقق من الصورة وحاول مجدداً.');}finally{b.disabled=false;}};
-$('signout').onclick=async()=>{try{await fetch(apiBase+'/api/auth/logout',{method:'POST',headers:{authorization:'Bearer '+token()}})}catch{}localStorage.removeItem('mzactive-provider-session');sessionStorage.removeItem('mzactive-provider-session');location.assign('/index.html')};
+$('signout').onclick=async()=>{try{await fetch(apiBase+'/api/auth/logout',{method:'POST',headers:{authorization:'Bearer '+token()}})}catch{}localStorage.removeItem('mzactive-provider-session');sessionStorage.removeItem('mzactive-provider-session');location.assign('/pacer.html')};
 load();
 </script>
+<script src="assets/js/auth-ui.js?v=20261120f" defer></script>
 </body>
 </html>
