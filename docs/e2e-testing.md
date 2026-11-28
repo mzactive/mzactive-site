@@ -50,18 +50,13 @@ Even against production HTML, **all worker API traffic and every cross-origin re
 | `athlete-workspace.spec.cjs` | Booking-created workspace stays inactive until athlete acceptance; coach accept action unlocks private messaging. All PATCH calls are mocked. |
 | `private-workspace.spec.cjs` | Private message round-trip, program history, session draft persistence keyed by a hash of the fake token (never the token itself), member permission boundaries. |
 | `garmin.spec.cjs` | Garmin is shown as a public HTTPS profile link only; explicit "no credentials or health data" wording; non-HTTPS input is rejected without an API call. No sync/OAuth flow exists or is tested as if it did. |
-| `pwa.spec.cjs` | Service worker script served by a route mock, update detected via `registration.update()`, waiting-worker confirmation contract, page remains usable. |
+| `pwa.spec.cjs` | Service worker script served by a route mock, update detected via `registration.update()`, silent activation after the last old page closes, with open forms preserved. |
 | `pwa-install.spec.cjs` | One click-only install controller across header and footer; native prompt guard; iOS Safari and Android Chrome steps; Instagram/WhatsApp in-app-browser detection and safe browser handoff; persisted dismissal/installed state; 360px layout, EN/AR and RTL. |
 | `mobile-nav.spec.cjs` | Mobile menu open/navigate/close and pages that settle instead of spinning forever. |
 
-### PWA update prompt
+### Silent PWA updates
 
-`assets/js/pwa-register.js` renders `.mza-update-banner` with the text "A new version of MZ Active is available." and the controls `.mza-update-confirm` and `.mza-update-later`. `pwa.spec.cjs` intercepts `/sw.js` with two byte-different local worker scripts, calls `registration.update()`, then verifies both paths:
-
-- **Confirm** sends `MZA_SKIP_WAITING`, activates the waiting worker, reloads the page and hides the banner.
-- **Later** hides the banner without activating the waiting worker.
-
-No site files were changed to add or alter the prompt.
+The browser downloads the new worker while pages are in use and activates it after the last page using the previous worker closes. The registration script keeps checking for updates in the background. The browser test verifies there is no update prompt or reload while a user is filling out a form, and that a later visit uses the new worker.
 
 ## Lighthouse performance and PWA budgets
 

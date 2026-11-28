@@ -1,6 +1,6 @@
 // MZA app shell. Private pages, API traffic and cross-origin requests stay network-only.
 // Older MZA shell caches are retired only after the new worker activates.
-const CACHE = 'mza-shell-v10';
+const CACHE = 'mza-shell-v11';
 const SHELL = [
   '/offline.html',
   '/manifest.json',
@@ -24,7 +24,7 @@ const SHELL = [
 const SHELL_ASSETS = new Set(SHELL.filter(path => path.startsWith('/assets/')));
 
 self.addEventListener('install', event => {
-  // A new worker waits for the user to confirm the update in the page prompt.
+  // Allow open pages to keep using the previous worker until they close.
   const requests = SHELL.map(path => new Request(new URL(path, self.location.origin), { cache: 'reload' }));
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(requests)));
 });
@@ -38,7 +38,7 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('message', event => {
-  // Only an explicit user action may make the waiting worker take over.
+  // Honor update clicks from pages loaded before the update prompt was removed.
   if (event.data && event.data.type === 'MZA_SKIP_WAITING') self.skipWaiting();
 });
 
