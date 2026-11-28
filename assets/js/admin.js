@@ -608,6 +608,44 @@
     const account=node('div');account.dataset.drawerSection='account';c.append(account);mountManageAccount(account,p.user_id,{name:p.display_name,city:p.city,country:p.country},()=>{applications=null;return render()});
     details.append(c);
   }
+  function quickProfileVisibility(userId){
+    const wrap=node('span',null,'profile-visibility-quick');
+    if(!managementIsAdmin||!userId)return wrap;
+    const action=node('button',t('Checking visibility…','جارٍ التحقق من الظهور…'),'crm-action');
+    action.type='button';action.disabled=true;
+    const state=node('small',null,'badge');state.setAttribute('aria-live','polite');
+    wrap.append(action,state);
+    let current=null;
+    const paint=()=>{
+      const hidden=current==='hidden';
+      action.textContent=hidden?t('Show profile','إظهار الملف'):t('Hide profile','إخفاء الملف');
+      state.textContent=hidden?t('Hidden','مخفي'):t('Public','عام');
+      action.title=t('Changes public visibility only; sign-in stays active. Applies to this account’s public profiles.','يغير الظهور العام فقط؛ يبقى الدخول نشطاً. يسري على الملفات العامة لهذا الحساب.');
+      action.disabled=false;
+    };
+    const path='admin/accounts/'+encodeURIComponent(userId);
+    const refresh=async()=>{
+      const data=await api(path);
+      const account=data.account;
+      if(!account||account.account_status==='deleted'||!['public','hidden'].includes(account.profile_visibility))throw Error('visibility_unavailable');
+      current=account.profile_visibility;paint();
+    };
+    action.onclick=async event=>{
+      event.preventDefault();event.stopPropagation();
+      if(action.disabled||!current)return;
+      action.disabled=true;action.setAttribute('aria-busy','true');
+      const hidden=current==='hidden';
+      try{
+        await api(path+(hidden?'/restore-profile':'/hide-profile'),{method:'POST',body:{reason:hidden?'Admin quick action: restore public visibility':'Admin quick action: hide public visibility'}});
+        await refresh();
+        applications=null;
+        notice(hidden?t('Public profile restored.','تم إظهار الملف العام.'):t('Public profile hidden. Sign-in remains active.','تم إخفاء الملف العام مع بقاء الدخول نشطاً.'));
+      }catch(e){notice(errorMessage(e),'error');try{await refresh()}catch{action.disabled=true;state.textContent=t('Visibility unavailable','الظهور غير متاح')}}
+      finally{action.removeAttribute('aria-busy')}
+    };
+    refresh().catch(()=>{action.textContent=t('Visibility unavailable','الظهور غير متاح');action.disabled=true});
+    return wrap;
+  }
   function coachCard(root,p,status){
     const details=node('details',null,'coach-card'),summary=node('summary',null,'coach-summary');
     details.dataset.recordId=p.id;
@@ -619,6 +657,7 @@
     const meta=node('span',[name(p.provider_type),p.email].filter(Boolean).join(' · '),'coach-meta');const specialties=parse(p.specialties_json)||[];const spec=node('span',null,'coach-specialties');for(const value of specialties.slice(0,2))spec.append(node('span',String(value),'coach-specialty'));if(specialties.length>2)spec.append(node('span','+'+(specialties.length-2),'coach-specialty'));if(!specialties.length)spec.append(node('span','—'));summary.append(spec,node('span',[p.city,p.country].filter(Boolean).join(', ')||'—','coach-location'));
     identity.append(meta);const statusGroup=node('span',null,'coach-status-group');statusGroup.append(badge(status==='removed'?'suspended':status,status==='pending'&&!p.profile_complete?'incomplete':''));summary.append(statusGroup);
     if(status==='approved'&&['coach','bodybuilding_coach'].includes(p.provider_type)&&(p.verified===0||p.verified===1||typeof p.verified==='boolean'))statusGroup.append(node('span',p.verified?t('Verified','موثّق'):t('Not verified','غير موثّق'),'badge verification-badge '+(p.verified?'badge-approved':'badge-unverified')));
+    if(status==='approved'&&p.user_id&&managementIsAdmin)statusGroup.append(quickProfileVisibility(p.user_id));
     if(status==='pending'&&!p.profile_complete)statusGroup.append(node('small',t('Incomplete','غير مكتمل'),'incomplete-tag'));
     const mail=emailStatusLine(p);if(mail)statusGroup.append(mail);
     const completeness=node('small',t('Completeness: —','اكتمال الملف: —'),'completeness-tag');
@@ -1675,6 +1714,7 @@
         view.setAttribute('aria-label',t(...labels.view_profile)+' · '+p.display_name);
         view.onclick=()=>openPacerProfile(p,view);
         c.append(view);
+        if(p.status==='approved'&&p.user_id&&managementIsAdmin)c.append(quickProfileVisibility(p.user_id));
         if(p.status!=='approved')c.append(button(t('Approve','موافقة'),async()=>{await api('admin/pacers/'+encodeURIComponent(p.id),{method:'PATCH',body:{status:'approved',verified:true}});await render()}));
         if(p.status!=='rejected')c.append(button(t('Reject','رفض'),async()=>{await api('admin/pacers/'+encodeURIComponent(p.id),{method:'PATCH',body:{status:'rejected',verified:false}});await render()}));
         if(p.status==='approved')c.append(button(t('Suspend','تعليق'),async()=>{await api('admin/pacers/'+encodeURIComponent(p.id),{method:'PATCH',body:{status:'suspended',verified:false}});await render()}));
