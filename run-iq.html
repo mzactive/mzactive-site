@@ -171,7 +171,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
   const state = { step:0, level:'', helpMode:false, helper:{freq:'', distance:'', experience:''}, suggestion:null, goal:'' , assessment:null, preview:null, saveRevealed:false, mine:null };
   const DAYS = [['monday','Mon','إثنين'],['tuesday','Tue','ثلاثاء'],['wednesday','Wed','أربعاء'],['thursday','Thu','خميس'],['friday','Fri','جمعة'],['saturday','Sat','سبت'],['sunday','Sun','أحد']];
   const GOALS = ['start','fitness','distance','finish','time','custom'];
-  const fmtPace = s => s ? `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}/km` : '—';
+  const fmtPace = s => { if (!Number.isFinite(s) || s <= 0) return '—'; const seconds = Math.round(s); return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}/km`; };
   const range = pair => pair ? `${fmtPace(pair[0])}–${fmtPace(pair[1])}` : '—';
 
   function option(id, value, icon, title, desc, onSelect, small=false) {
@@ -280,7 +280,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
     const r=await fetch(api+path,{...options,headers}); let d={}; try{d=await r.json();}catch{}
     if(!r.ok)throw Object.assign(new Error(d.error||'request_failed'),{status:r.status}); return d;
   }
-  function card(title, body){const el=document.createElement('article');el.className='card';el.append(Object.assign(document.createElement('h3'),{textContent:t(title)}));const content=document.createElement('div');content.innerHTML=body;el.append(content);return el;}
+  function card(title, body){const el=document.createElement('article');el.className='card';el.append(Object.assign(document.createElement('h3'),{textContent:t(title)}));const content=document.createElement('div');const parts=body.split(/<\/?p>/).filter(Boolean);for(const part of parts){const p=document.createElement('p');p.textContent=part;content.append(p);}el.append(content);return el;}
   function renderResults() {
     const p=state.preview;
     $('resultsTitle').textContent=t('resultsTitle');
@@ -294,7 +294,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
     const paces=$('paceCards'); paces.replaceChildren();
     for(const [key,pair,note] of [['easy',p.paces.easy,'talk'],['long',p.paces.long,'talk'],['tempo',p.paces.tempo,'talk'],['intervals',p.paces.interval,'talk'],['target',[p.paces.targetPace,p.paces.targetPace],'target']]){
       if(!pair||pair[0]==null||(key==='target'&&!p.paces.targetPace))continue; const el=document.createElement('div');el.className='pace';
-      el.append(Object.assign(document.createElement('b'),{textContent:t(key)}),Object.assign(document.createElement('strong'),{textContent:p.paces.targetPace&&key==='target'?fmtPace(p.paces.targetPace):range(pair)}),Object.assign(document.createElement('small'),{textContent:key==='target'?'Calculated from your target time. Desired pace, not validated ability.':t(note)}));paces.append(el);
+      el.append(Object.assign(document.createElement('b'),{textContent:t(key)}),Object.assign(document.createElement('strong'),{textContent:p.paces.targetPace&&key==='target'?fmtPace(p.paces.targetPace):range(pair)}),Object.assign(document.createElement('small'),{textContent:key==='target'?(ar()?'وتيرة محسوبة من الزمن المستهدف، وليست دليلاً على القدرة الحالية.':'Calculated from your target time. Desired pace, not validated ability.'):t(note)}));paces.append(el);
     }
     $('weekTitle').textContent=t('week'); const week=$('weekPlan');week.replaceChildren();
     for(const s of p.weekPlan||[]){const row=document.createElement('div');row.className='week-row';row.append(Object.assign(document.createElement('b'),{textContent:s.day_key+' · '+s.sport}),Object.assign(document.createElement('span'),{textContent:s.detail}));week.append(row);}
@@ -359,7 +359,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
     if(state.step===1&&(!state.goal||(['finish','time','custom'].includes(state.goal)&&!$('targetDistance').value))){$('assessmentStatus').textContent=t(state.goal?'needRace':'needGoal');return;}
     if(state.step<3){state.step++;renderSteps();return;}
     $('assessmentStatus').textContent=t('results');
-    try{state.assessment=collect();const d=await apiCall('/api/run-iq/preview',{method:'POST',body:JSON.stringify(state.assessment)});state.preview=d.preview;sessionStorage.setItem('run-iq-assessment',JSON.stringify(state.assessment));track('assessment_completed','complete');track('results_viewed','complete');renderResults();renderCoaches();$('assessmentStatus').textContent='';}
+    try{state.assessment=collect();const d=await apiCall('/api/run-iq/preview',{method:'POST',body:JSON.stringify(state.assessment)});state.preview=d.preview;track('assessment_completed','complete');track('results_viewed','complete');renderResults();renderCoaches();$('assessmentStatus').textContent='';}
     catch{$('assessmentStatus').textContent=t('error');}
   };
   $('backButton').onclick=()=>{if(state.step>0){state.step--;renderSteps();}};
