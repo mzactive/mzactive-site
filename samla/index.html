@@ -238,7 +238,7 @@
   function speedFrom(duration, distance) { return distance > 0 && duration > 0 ? distance * 60 / duration : 0; }
 
   function parseTimeToMinutes(value) {
-    const text = String(value ?? '').trim().replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) % 16)).replace('٫', '.');
+    const text = String(value ?? '').trim().replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) - (c <= '٩' ? 0x660 : 0x6f0))).replace('٫', '.');
     if (!text) return NaN;
     if (/^\d+(\.\d+)?$/.test(text)) return Number(text);
     if (!/^\d+:\d{2}(:\d{2})?$/.test(text)) return NaN;
@@ -250,7 +250,8 @@
     return parts[0] || 0;
   }
   function durationFor(stage, mode, raw) {
-    const v = mode === 'speed' ? (/^\d+(\.\d+)?$/.test(String(raw).trim()) ? Number(raw) : NaN) : parseTimeToMinutes(raw);
+    const normalized = String(raw ?? '').trim().replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) - (c <= '٩' ? 0x660 : 0x6f0))).replace('٫', '.');
+    const v = mode === 'speed' ? (/^\d+(\.\d+)?$/.test(normalized) ? Number(normalized) : NaN) : parseTimeToMinutes(normalized);
     if (!Number.isFinite(v) || v <= 0) return NaN;
     return mode === 'pace' ? stage.distance * (stage.id === 'swim' ? 10 : 1) * v : mode === 'speed' ? stage.distance * 60 / v : v;
   }
@@ -319,7 +320,7 @@
     function render() {
       const duration = currentDuration();
       const pace = paceFrom(duration, stage.distance * (stage.id === 'swim' ? 10 : 1));
-      const speed = speedFrom(duration, stage.distance);
+      const speed = Number.isFinite(duration) ? speedFrom(duration, stage.distance) : NaN;
       paceCell.textContent = stage.distance ? formatPace(pace) + (stage.id === 'swim' ? t('/100m','/100م') : t('/km','/كم')) : '—';
       speedCell.textContent = stage.distance ? fmt(speed) : '—';
       durationCell.textContent = formatMinutes(duration);
@@ -402,7 +403,8 @@
   }
 
   function renderAi() {
-    const durations = collectDurationsForAi();
+    const durations = aiRows.children.length ? collectDurationsForAi() : collectDurations();
+    const locks = new Set([...aiRows.children].filter(row => row.children[3].querySelector('input').checked).map(row => row.children[2].querySelector('input').dataset.stage));
     const transitions = Number(transitionInput.value || 0) * 6;
     const total = Object.values(durations).reduce((a, b) => a + b, 0) + transitions;
     aiRows.replaceChildren();
@@ -412,12 +414,12 @@
       const distance = document.createElement('td'); distance.textContent = stage.distance ? stage.distance : '—';
       const durationCell = document.createElement('td');
       const input = document.createElement('input');
-      input.type = 'number'; input.min = '1'; input.step = '1'; input.value = Math.round(durations[stage.id]);
+      input.type = 'number'; input.min = '1'; input.step = '1'; input.value = Number.isFinite(durations[stage.id]) ? Math.round(durations[stage.id]) : baselineMinutes[stage.id];
       input.dataset.stage = stage.id;
       durationCell.append(input);
       const lockCell = document.createElement('td');
       const lock = document.createElement('input');
-      lock.type = 'checkbox'; lock.dataset.stage = stage.id;
+      lock.type = 'checkbox'; lock.dataset.stage = stage.id; lock.checked = locks.has(stage.id);
       lockCell.append(lock);
       tr.append(name, distance, durationCell, lockCell);
       aiRows.append(tr);
@@ -433,7 +435,7 @@
     const notice = document.getElementById('aiNotice');
     const hours = Number(document.getElementById('targetTotalHours').value || 0);
     const extraMinutes = Number(document.getElementById('targetMinutes').value || 0);
-    const target = hours > 0 ? hours * 60 + extraMinutes : Number(document.getElementById('targetHours').value || 0) * 60 + extraMinutes;
+    const target = hours * 60;
     if (target > 0 && total > target + 5) {
       notice.hidden = false;
       notice.textContent = t('The current stages exceed the target. Use Redistribute or increase the target.', 'المراحل الحالية تتجاوز الهدف. استخدم إعادة التوزيع أو زد الهدف.');
@@ -457,10 +459,10 @@
   function distributeTarget() {
     const hours = Number(document.getElementById('targetTotalHours').value || 0);
     const extraMinutes = Number(document.getElementById('targetMinutes').value || 0);
-    const target = hours > 0 ? hours * 60 + extraMinutes : Number(document.getElementById('targetHours').value || 0) * 60 + extraMinutes;
+    const target = hours * 60;
     const transitions = Number(transitionInput.value || 0) * 6;
     const available = target - transitions;
-    if (!target || available <= 0) return;
+    if (!Number.isFinite(target) || target < 300 || target > 2640 || available <= 0 || !transitionInput.checkValidity()) { const n=document.getElementById('aiNotice'); n.hidden=false; n.textContent=t('Enter a target between 5 and 44 hours and valid transitions.','أدخل وقتاً مستهدفاً بين 5 و44 ساعة ووقت انتقال صالحاً.'); return; }
     const locked = {};
     let lockedTotal = 0;
     for (const row of aiRows.children) {
@@ -469,15 +471,18 @@
       if (lock.checked) { locked[id] = Number(row.children[2].querySelector('input').value || 0); lockedTotal += locked[id]; }
     }
     const remaining = available - lockedTotal;
-    if (remaining <= 0) return;
-    const unlocked = stages.filter(s => !locked[s.id]);
+    if (remaining <= 0 || stages.every(s => locked[s.id] !== undefined)) { const n=document.getElementById('aiNotice'); n.hidden=false; n.textContent=t('Unlock stages or increase the target.','ألغِ قفل بعض المراحل أو زد الوقت المستهدف.'); return; }
+    const unlocked = stages.filter(s => locked[s.id] === undefined);
     const weightSum = unlocked.reduce((sum, s) => sum + (baselineMinutes[s.id] || 60), 0);
+    if (remaining < unlocked.length) return;
+    let allocated = 0;
     for (const row of aiRows.children) {
       const id = row.children[2].querySelector('input').dataset.stage;
       const input = row.children[2].querySelector('input');
       if (locked[id] !== undefined) { input.value = Math.round(locked[id]); continue; }
       const weight = baselineMinutes[id] || 60;
-      input.value = Math.max(1, Math.round(remaining * weight / weightSum));
+      const amount = id === unlocked[unlocked.length-1].id ? Math.round(remaining)-allocated : Math.max(1, Math.floor(remaining * weight / weightSum));
+      input.value = amount; allocated += amount;
     }
     renderAi();
     // copy AI durations into the main calculator
@@ -506,6 +511,8 @@
     transitionInput.dispatchEvent(new Event('input'));
   });
   document.getElementById('targetTotalHours').addEventListener('input', () => { document.getElementById('targetHours').value = Math.floor(Number(document.getElementById('targetTotalHours').value || 0)); document.getElementById('targetMinutes').value = Math.round((Number(document.getElementById('targetTotalHours').value || 0) % 1) * 60); });
+  for (const id of ['targetHours','targetMinutes']) document.getElementById(id).addEventListener('input', () => { document.getElementById('targetTotalHours').value = Number(document.getElementById('targetHours').value)*1 + Number(document.getElementById('targetMinutes').value)/60; });
+  renderAi();
   document.getElementById('distributeButton').addEventListener('click', distributeTarget);
   document.getElementById('redistributeButton').addEventListener('click', distributeTarget);
   document.getElementById('carbButton').addEventListener('click', () => {
@@ -573,7 +580,7 @@
     const total = Object.values(durations).reduce((a, b) => a + b, 0) + transitions;
     const targetHours = Number(document.getElementById('targetTotalHours').value || 0);
     const extraMinutes = Number(document.getElementById('targetMinutes').value || 0);
-    const target = targetHours > 0 ? targetHours * 60 + extraMinutes : Number(document.getElementById('targetHours').value || 0) * 60 + extraMinutes;
+    const target = targetHours * 60;
     const stageLines = stages.map((stage) => {
       const pace = stage.distance ? (stage.id === 'swim' ? formatPace(durations[stage.id] / (stage.distance * 10)) + ' per 100m' : formatPace(durations[stage.id] / stage.distance) + ' per km') : 'n/a';
       const speed = stage.distance ? (stage.distance * 60 / durations[stage.id]).toFixed(1) + t('km/h', 'كم/س') : 'n/a';
@@ -733,7 +740,7 @@
   });
   document.getElementById('carbButton').click();
   document.getElementById('gelButton').click();
-  document.addEventListener('mzactive:language-change', () => { transitionInput.dispatchEvent(new Event('input')); document.getElementById('carbButton').click(); document.getElementById('gelButton').click(); if(aiRows.children.length) { for(const row of aiRows.children) { const stage=stages.find(s=>s.id===row.children[2].querySelector('input').dataset.stage); row.children[0].textContent=stageName(stage); } } });
+  document.addEventListener('mzactive:language-change', () => { transitionInput.dispatchEvent(new Event('input')); document.getElementById('carbButton').click(); document.getElementById('gelButton').click(); renderAi(); });
 </script>
 <script src="../assets/js/site-language.js?v=20261128a"></script>
 </body>
