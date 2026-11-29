@@ -20,15 +20,17 @@ function roundPace(seconds) {
 }
 export function formatPace(seconds) {
   if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return "";
-  const minutes = Math.floor(seconds / 60);
-  const secs = Math.round(seconds % 60);
+  const rounded = Math.round(seconds);
+  const minutes = Math.floor(rounded / 60);
+  const secs = rounded % 60;
   return `${minutes}:${String(secs).padStart(2, "0")}/km`;
 }
 export function formatDuration(seconds) {
   if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return "";
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = Math.round(seconds % 60);
+  const rounded = Math.round(seconds);
+  const hours = Math.floor(rounded / 3600);
+  const minutes = Math.floor((rounded % 3600) / 60);
+  const secs = rounded % 60;
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
     : `${minutes}:${String(secs).padStart(2, "0")}`;
 }
@@ -224,12 +226,12 @@ export function buildRaceCard(a, paces) {
   if (!paces.targetKm || !paces.targetSeconds) return null;
   const segment = paces.targetKm <= 15 ? 1 : 5;
   const splits = [];
-  for (let done = 0; done < paces.targetKm - 0.01; done += segment) {
+  for (let done = 0; done < paces.targetKm; done += segment) {
     const next = Math.min(paces.targetKm, done + segment);
     splits.push({
       label: `${Number(done.toFixed(1))}–${Number(next.toFixed(1))} km`,
-      time: formatDuration((next - done) * paces.targetPace),
-      cumulative: formatDuration(next * paces.targetPace),
+      time: formatDuration((next - done) * (paces.targetSeconds / paces.targetKm)),
+      cumulative: formatDuration(next * (paces.targetSeconds / paces.targetKm)),
     });
   }
   return {
