@@ -33,7 +33,7 @@ body.pacer-portfolio{background:#f4f7f5;color:#092d2b}
 .pacer-portfolio #profileCard{background:transparent;border:0;padding:0;box-shadow:none}
 .pacer-portfolio .head{display:grid;grid-template-columns:1fr 1fr;gap:0;background:#092d2b;color:white;border-radius:18px;overflow:hidden;min-height:320px}
 .pacer-portfolio .photo{width:100%;height:100%;min-height:320px;max-height:440px;object-fit:cover;border:0;border-radius:0;background:#164744}
-.pacer-portfolio .pacer-identity{padding:clamp(22px,4vw,56px);border-inline-start:5px solid #e9c66f}
+.pacer-portfolio .pacer-identity{position:relative;padding:clamp(22px,4vw,56px);border:0}.pacer-portfolio .pacer-identity:before{content:'';position:absolute;inset-block:0;inset-inline-start:-22px;width:32px;background:linear-gradient(135deg,#a77b20,#e9c66f,#c59a3b);transform:skewX(-18deg);pointer-events:none}.pacer-portfolio .pacer-identity .grid{margin-top:22px}.pacer-portfolio .pacer-identity .metric{background:transparent;border-inline-end:1px solid #e9c66f}.pacer-portfolio .pacer-identity .metric b{color:white}.pacer-portfolio .pacer-identity .metric span{color:#e9c66f}@media(max-width:600px){.pacer-portfolio .pacer-identity:before{display:none}}
 .pacer-portfolio h1{color:white;font-size:clamp(30px,4vw,54px);line-height:1.12}
 .pacer-portfolio .pacer-identity p{color:#e9c66f}
 .pacer-portfolio .smart-profile-brand{display:none}
@@ -72,7 +72,7 @@ const card=document.getElementById('profileCard');
   const head=el('div',undefined,'head'),info=el('div',undefined,'pacer-identity');
   const brand=el('div',undefined,'smart-profile-brand');const logo=el('img');logo.src='assets/brand/mzactive-logo.webp';logo.alt='MZActive';brand.append(logo,el('span',t('Pacer profile','ملف المرافق')));info.append(brand);
   info.append(el('h1',p.display_name),el('p',[p.city,p.country].filter(Boolean).join(', ')));
-  if(p.verified)info.append(el('p',t('✓ Verified Pacer','✓ مرافق موثّق')));
+  info.append(el('p',t('International Pacer','مرافق وتيرة دولي')));if(p.verified)info.append(el('p',t('✓ Verified Pacer','✓ مرافق موثّق')));
   head.append(photo,info);
   const metrics=[];
   if(p.experience)metrics.push([p.experience,t('Experience','الخبرة')]);
@@ -86,8 +86,8 @@ const card=document.getElementById('profileCard');
   book.href='pacer.html?provider='+encodeURIComponent(p.id)+'#request';share.type='button';share.id='shareBtn';actions.append(book,share);
   const body=el('div',undefined,'portfolio-body');
   if(p.bio){const about=el('section',undefined,'portfolio-panel');about.append(el('h2',t('About the Pacer','نبذة عن المرافق')),el('p',p.bio));body.append(about);}
-  if(p.achievements||metrics.length){const highlights=el('section',undefined,'portfolio-panel');highlights.append(el('h2',t('Performance & Experience','الأداء والخبرة')));if(p.achievements)highlights.append(el('p',p.achievements));if(metrics.length)highlights.append(grid);body.append(highlights);}
-  const booking=el('section',undefined,'portfolio-panel booking-panel');const symbol=el('span','▦','booking-symbol');symbol.setAttribute('aria-hidden','true');booking.append(symbol,el('h2',t('Book Your Pacer','احجز مرافقك')),el('p',t('Your race. Your pace. Your goal.','سباقك. وتيرتك. هدفك.')),actions,el('small',t('Subject to availability and confirmation.','رهناً بالتوفر والتأكيد.')));body.append(booking);card.replaceChildren(head,body);
+  if(p.achievements){const highlights=el('section',undefined,'portfolio-panel');highlights.append(el('h2',t('Key Achievements','أبرز الإنجازات')));if(p.achievements)highlights.append(el('p',p.achievements));body.append(highlights);}
+  if(metrics.length)info.append(grid);const booking=el('section',undefined,'portfolio-panel booking-panel');const symbol=el('span','▦','booking-symbol');symbol.setAttribute('aria-hidden','true');booking.append(symbol,el('h2',t('Book Your Pacer','احجز مرافقك')),el('p',t('Your race. Your pace. Your goal.','سباقك. وتيرتك. هدفك.')),actions,el('small',t('Subject to availability and confirmation.','رهناً بالتوفر والتأكيد.')));body.append(booking);card.replaceChildren(head,body);
   share.onclick=async()=>{try{if(navigator.share)await navigator.share({title:p.display_name,url:location.href});else{await navigator.clipboard.writeText(location.href);share.textContent=t('Link copied.','تم نسخ الرابط.')}}catch{}};
 
  }catch(e){card.textContent=t('Could not load this profile.','تعذر تحميل الملف.')}
