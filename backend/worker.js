@@ -2306,9 +2306,9 @@ async function uploadProfilePhoto(request, env, user) {
   const contentType = profilePhotoType(bytes);
   if (!contentType) return reply(request, env, { error: "invalid_photo" }, 400);
   const now = new Date().toISOString();
-  await env.DB.prepare("UPDATE provider_profiles SET profile_photo_bytes=?,profile_photo_content_type=?,profile_photo_updated_at=?,status='pending',review_note=NULL,updated_at=? WHERE user_id=?")
+  await env.DB.prepare("UPDATE provider_profiles SET profile_photo_bytes=?,profile_photo_content_type=?,profile_photo_updated_at=?,updated_at=? WHERE user_id=?")
     .bind(bytes, contentType, now, now, user.id).run();
-  return reply(request, env, { status: "pending_review", photo_uploaded: true, updated_at: now });
+  return reply(request, env, { status: profile?.status === "approved" ? "approved" : "pending_review", photo_uploaded: true, updated_at: now });
 }
 
 async function ownerCv(request, env, user, method) {
@@ -2374,7 +2374,7 @@ async function manageGallery(slot, request, env) {
   const edit = bytes.byteLength
     ? env.DB.prepare("INSERT OR REPLACE INTO provider_gallery(provider_id,slot,bytes,content_type) VALUES(?,?,?,?)").bind(p.id,slot,bytes,mime)
     : env.DB.prepare("DELETE FROM provider_gallery WHERE provider_id=? AND slot=?").bind(p.id,slot);
-  await env.DB.batch([edit, env.DB.prepare("UPDATE provider_profiles SET status='pending',review_note=NULL,updated_at=? WHERE id=? AND COALESCE(review_note,'')!='Removed by owner'").bind(new Date().toISOString(),p.id)]);
+  await env.DB.batch([edit, env.DB.prepare("UPDATE provider_profiles SET updated_at=? WHERE id=? AND COALESCE(review_note,'')!='Removed by owner'").bind(new Date().toISOString(),p.id)]);
   return reply(request, env, { status: "pending_review" });
 }
 
@@ -2434,7 +2434,19 @@ async function saveProfile(request, env, user) {
   const typeChanged = Boolean(existing && existing.provider_type && existing.provider_type !== type);
   const licensedNeedsReview = LICENSED_PROVIDER_TYPES.includes(type) && existing?.license_status !== "verified";
   const reReview = Boolean(existing && (credentialsChanged || typeChanged || licensedNeedsReview || pacerDetailsChanged));
-  const nextStatus = existing?.status === "approved" && !reReview ? "approved" : "pending";
+  // Automatic publication is restricted to complete, submitted non-licensed profiles.
+  // Rejected profiles remain subject to moderation; ordinary edits do not undo rejection.
+  const effectiveName = name.trim();
+  const completeForPublication = Boolean(effectiveName && effectiveName !== "Coach profile" && city.trim()
+    && bio.trim() && bio !== "Profile awaiting completion by the provider."
+    && cleanList(body.specialties,12,60).length && cleanList(body.languages,8,40).length
+    && (type !== "pacer" || (pacerDetails.sports.length && pacerDetails.services.length
+      && (!pacerDetails.sports.includes("running") || pacerDetails.running_pace)
+      && (!pacerDetails.sports.includes("cycling") || pacerDetails.cycling_speed))));
+  const autoPublish = ["coach","bodybuilding_coach","pacer"].includes(type)
+    && !savingDraft && completeForPublication && existing?.status === "pending";
+  const nextStatus = existing?.status === "rejected" ? "rejected"
+    : autoPublish || (existing?.status === "approved" && (!reReview || (!LICENSED_PROVIDER_TYPES.includes(type) && !typeChanged))) ? "approved" : "pending";
   const now = new Date().toISOString();
   await env.DB.prepare(`UPDATE provider_profiles SET provider_type=?,display_name=CASE WHEN ?='' THEN display_name ELSE ? END,country=?,city=?,specialties_json=?,languages_json=?,bio=?,experience_years=?,indicative_rate_qar=?,program_durations_json=?,pacer_details_json=?,whatsapp_number=?,whatsapp_public=?,social_links_json=?,public_fields_json=?,qualifications=COALESCE(?,qualifications),services_json=COALESCE(?,services_json),coaching_mode=COALESCE(?,coaching_mode),certificate_name=CASE WHEN ?=1 THEN ? ELSE certificate_name END,certificate_issuer=CASE WHEN ?=1 THEN ? ELSE certificate_issuer END,certificate_number=CASE WHEN ?=1 THEN ? ELSE certificate_number END,license_number=CASE WHEN ?=1 THEN ? ELSE license_number END,license_issuer=CASE WHEN ?=1 THEN ? ELSE license_issuer END,license_country=CASE WHEN ?=1 THEN ? ELSE license_country END,license_expires_on=CASE WHEN ?=1 THEN ? ELSE license_expires_on END,license_status=CASE WHEN ?=1 THEN 'pending' ELSE license_status END,license_review_note=CASE WHEN ?=1 THEN '' ELSE license_review_note END,submission_state=?,submitted_at=?,status=?,review_note=NULL,updated_at=? WHERE user_id=?`)
     .bind(type,name,name,text(body.country,80)||"Qatar",city,JSON.stringify(cleanList(body.specialties,12,60)),JSON.stringify(cleanList(body.languages,8,40)),bio,clampInt(body.experience_years,0,60),clampNullableInt(body.indicative_rate_qar,0,100000),JSON.stringify(programDurations),JSON.stringify(type === "pacer" ? pacerDetails : {}),canPublishWhatsApp?whatsapp:null,canPublishWhatsApp?1:0,JSON.stringify(socialLinks||[]),JSON.stringify(publicFields),
