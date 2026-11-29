@@ -87,7 +87,7 @@
           <th data-en="Distance km" data-ar="المسافة كم">Distance km</th>
           <th data-en="Mode" data-ar="الوضع">Mode</th>
           <th data-en="Value" data-ar="القيمة">Value</th>
-          <th data-en="Pace min/km" data-ar="الوتيرة د/كم">Pace min/km</th>
+          <th data-en="Pace (min/100m or min/km)" data-ar="الوتيرة (د/100م أو د/كم)">Pace (min/100m or min/km)</th>
           <th data-en="Speed km/h" data-ar="السرعة كم/س">Speed km/h</th>
           <th data-en="Duration" data-ar="المدة">Duration</th>
           <th data-en="Cumulative km" data-ar="التراكمي كم">Cumulative km</th>
@@ -156,7 +156,7 @@
 
   <section class="card">
     <h2 data-en="AI-assisted target time" data-ar="وقت مستهدف بمساعدة الذكاء الاصطناعي">AI-assisted target time</h2>
-    <p class="muted" data-en="Enter only your target total finishing time. MZA Race IQ distributes it across the locked SAMLA stages using realistic pacing assumptions. You can then adjust any stage and redistribute the remaining time." data-ar="أدخل فقط وقت الإنهاء المستهدف. سيوزع MZA Race IQ الوقت على مراحل صملة المثبتة باستخدام افتراضات واقعية للوتيرة. يمكنك ensuite تعديل أي مرحلة وإعادة توزيع الوقت المتبقي.">Enter only your target total finishing time. MZA Race IQ distributes it across the locked SAMLA stages using realistic pacing assumptions. You can then adjust any stage and redistribute the remaining time.</p>
+    <p class="muted" data-en="Enter only your target total finishing time. MZA Race IQ distributes it across the locked SAMLA stages using realistic pacing assumptions. You can then adjust any stage and redistribute the remaining time." data-ar="أدخل فقط وقت الإنهاء المستهدف. سيوزع MZA Race IQ الوقت على مراحل صملة المثبتة باستخدام افتراضات واقعية للوتيرة. يمكنك بعد ذلك تعديل أي مرحلة وإعادة توزيع الوقت المتبقي.">Enter only your target total finishing time. MZA Race IQ distributes it across the locked SAMLA stages using realistic pacing assumptions. You can then adjust any stage and redistribute the remaining time.</p>
     <div class="field" style="max-width:260px">
       <label data-en="Target total finishing time (hours)" data-ar="وقت الإنهاء المستهدف (ساعات)">Target total finishing time (hours)</label>
       <input id="targetTotalHours" type="number" min="5" max="44" step="0.25" value="15">
@@ -238,14 +238,21 @@
   function speedFrom(duration, distance) { return distance > 0 && duration > 0 ? distance * 60 / duration : 0; }
 
   function parseTimeToMinutes(value) {
-    const text = String(value || '').trim();
-    if (!text) return 0;
+    const text = String(value ?? '').trim().replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) % 16)).replace('٫', '.');
+    if (!text) return NaN;
     if (/^\d+(\.\d+)?$/.test(text)) return Number(text);
-    const parts = text.split(':').map((part) => Number(part));
+    if (!/^\d+:\d{2}(:\d{2})?$/.test(text)) return NaN;
+    const parts = text.split(':').map(Number);
+    if (parts.slice(1).some(n => n >= 60)) return NaN;
     if (parts.some((n) => !Number.isFinite(n))) return 0;
     if (parts.length === 3) return parts[0] * 60 + parts[1] + parts[2] / 60;
     if (parts.length === 2) return parts[0] + parts[1] / 60;
     return parts[0] || 0;
+  }
+  function durationFor(stage, mode, raw) {
+    const v = mode === 'speed' ? (/^\d+(\.\d+)?$/.test(String(raw).trim()) ? Number(raw) : NaN) : parseTimeToMinutes(raw);
+    if (!Number.isFinite(v) || v <= 0) return NaN;
+    return mode === 'pace' ? stage.distance * (stage.id === 'swim' ? 10 : 1) * v : mode === 'speed' ? stage.distance * 60 / v : v;
   }
   function formatMinutes(value) {
     if (!Number.isFinite(value) || value < 0) return '—';
@@ -273,30 +280,30 @@
     const addMode = (value, en, ar) => {
       const option = document.createElement('option');
       option.value = value;
-      option.textContent = t(en, ar);
+      option.dataset.en = en; option.dataset.ar = ar; option.textContent = t(en, ar);
       mode.append(option);
     };
-    if (stage.type === 'shoot') addMode('duration', 'Duration', 'المدة');
+    if (stage.type === 'shoot') addMode('duration', 'Duration (min)', 'المدة (دقائق)');
     else if (stage.id === 'kayak' || stage.id === 'bike') {
       addMode('speed', 'Speed (km/h)', 'السرعة (كم/س)');
-      addMode('duration', 'Duration', 'المدة');
+      addMode('duration', 'Duration (min)', 'المدة (دقائق)');
     } else if (stage.id === 'swim') {
       addMode('pace', 'Pace (MM:SS/100m)', 'الوتيرة (د:ث/100م)');
       addMode('speed', 'Speed (km/h)', 'السرعة (كم/س)');
-      addMode('duration', 'Duration', 'المدة');
+      addMode('duration', 'Duration (min)', 'المدة (دقائق)');
     } else {
       addMode('pace', 'Pace (MM:SS/km)', 'الوتيرة (د:ث/كم)');
       addMode('speed', 'Speed (km/h)', 'السرعة (كم/س)');
-      addMode('duration', 'Duration', 'المدة');
+      addMode('duration', 'Duration (min)', 'المدة (دقائق)');
     }
-    mode.value = stage.type === 'shoot' ? 'duration' : 'pace';
+    mode.value = stage.type === 'shoot' ? 'duration' : ['kayak','bike'].includes(stage.id) ? 'speed' : 'pace';
     modeCell.append(mode);
     const valueCell = document.createElement('td');
     const value = document.createElement('input');
-    value.type = 'number'; value.step = '0.1'; value.min = '0';
+    value.type = 'text'; value.inputMode = 'decimal'; value.dir = 'ltr';
     value.value = stage.type === 'shoot' ? '15' : (stage.type === 'water' ? '2.5' : (stage.id === 'bike' ? '20' : '9'));
-    if (mode.value === 'pace') value.value = stage.type === 'water' ? '2.5' : '9';
-    if (mode.value === 'speed') value.value = stage.type === 'water' ? '2.5' : (stage.id === 'bike' ? '20' : '9');
+    if (mode.value === 'pace') value.value = stage.id === 'swim' ? '2:30' : '9:00';
+    if (mode.value === 'speed') value.value = stage.id === 'kayak' ? '5' : '20';
     if (mode.value === 'duration') value.value = stage.type === 'shoot' ? '15' : baselineMinutes[stage.id];
     valueCell.append(value);
     const paceCell = document.createElement('td'); paceCell.className = 'result';
@@ -305,35 +312,31 @@
     const cumulativeDistanceCell = document.createElement('td'); cumulativeDistanceCell.className = 'result';
     const cumulativeTimeCell = document.createElement('td'); cumulativeTimeCell.className = 'result';
     tr.append(document.createElement('td'), distanceCell, modeCell, valueCell, paceCell, speedCell, durationCell, cumulativeDistanceCell, cumulativeTimeCell);
-    tr.children[0].textContent = stageName(stage);
+    tr.children[0].dataset.en = stage.nameEn; tr.children[0].dataset.ar = stage.nameAr; tr.children[0].textContent = stageName(stage);
     function currentDuration() {
-      const v = Number(value.value);
-      if (mode.value === 'pace') return stage.distance * v;
-      if (mode.value === 'speed') return stage.distance * 60 / v;
-      return v;
+      return durationFor(stage, mode.value, value.value);
     }
     function render() {
       const duration = currentDuration();
-      const pace = paceFrom(duration, stage.distance);
+      const pace = paceFrom(duration, stage.distance * (stage.id === 'swim' ? 10 : 1));
       const speed = speedFrom(duration, stage.distance);
-      paceCell.textContent = stage.distance ? fmt(pace) : '—';
+      paceCell.textContent = stage.distance ? formatPace(pace) + (stage.id === 'swim' ? t('/100m','/100م') : t('/km','/كم')) : '—';
       speedCell.textContent = stage.distance ? fmt(speed) : '—';
-      durationCell.textContent = fmt(duration);
+      durationCell.textContent = formatMinutes(duration);
       let cumulativeDistance = 0, cumulativeTime = 0;
       for (const row of rows.children) {
         const id = row.dataset.stage;
         const s = stages.find(x => x.id === id);
         const modeInput = row.children[2].querySelector('select');
         const valueInput = row.children[3].querySelector('input');
-        const v = Number(valueInput.value);
-        const duration = modeInput.value === 'pace' ? s.distance * v : modeInput.value === 'speed' ? s.distance * 60 / v : v;
+        const duration = durationFor(s, modeInput.value, valueInput.value);
         cumulativeDistance += s.distance;
-        cumulativeTime += duration;
+        cumulativeTime += duration + (row === rows.firstElementChild ? 0 : Number(transitionInput.value));
         row.children[7].textContent = cumulativeDistance.toFixed(1);
-        row.children[8].textContent = (cumulativeTime / 60).toFixed(2) + ' h';
+        row.children[8].textContent = formatMinutes(cumulativeTime);
       }
       const transitions = Number(transitionInput.value || 0) * 6;
-      const total = cumulativeTime + transitions;
+      const total = cumulativeTime;
       document.getElementById('totals').innerHTML = '';
       const metrics = [
         [formatMinutes(total), t('Finishing time', 'وقت الإنهاء')],
@@ -347,16 +350,27 @@
         cell.append(b, span); document.getElementById('totals').append(cell);
       }
       const aiButton = document.getElementById('aiStrategyButton');
-      if (aiButton) aiButton.hidden = false;
+      if (aiButton) aiButton.hidden = !Number.isFinite(total);
+      document.getElementById('shareCardButton').disabled = !Number.isFinite(total);
       const validation = document.getElementById('validation');
-      if (total > 2640) {
+      if (!Number.isFinite(total) || !transitionInput.checkValidity()) {
+        validation.hidden = false;
+        validation.textContent = t('Enter valid positive stage values and transition minutes (0–60).','أدخل قيماً موجبة صحيحة للمراحل ووقت انتقال بين 0 و60 دقيقة.');
+        aiButton.hidden = true; document.getElementById('shareCardButton').disabled = true;
+      } else if (total > 2640) {
         validation.hidden = false;
         validation.textContent = t('This strategy exceeds the 44-hour SAMLA cut-off. Adjust pace, speed or durations.', 'هذه الاستراتيجية تتجاوز حد قطع 44 ساعة في صملة. عدّل الوتيرة أو السرعة أو المدد.');
       } else {
         validation.hidden = true;
       }
     }
-    mode.addEventListener('change', render);
+    let previousMode = mode.value;
+    mode.addEventListener('change', () => {
+      const duration = durationFor(stage, previousMode, value.value);
+      if (Number.isFinite(duration)) value.value = mode.value === 'pace' ? formatPace(duration / (stage.distance * (stage.id === 'swim' ? 10 : 1))) : mode.value === 'speed' ? String(Number((stage.distance * 60 / duration).toFixed(4))) : String(Number(duration.toFixed(4)));
+      previousMode = mode.value; render();
+    });
+    mode.addEventListener('sync-mode', () => { previousMode = mode.value; });
     value.addEventListener('input', render);
     transitionInput.addEventListener('input', render);
     render();
@@ -382,8 +396,7 @@
     const result = {};
     for (const stage of stages) {
       const { mode, value } = stageControls[stage.id];
-      const v = Number(value.value);
-      result[stage.id] = mode.value === 'pace' ? stage.distance * v : mode.value === 'speed' ? stage.distance * 60 / v : v;
+      result[stage.id] = durationFor(stage, mode.value, value.value);
     }
     return result;
   }
@@ -395,7 +408,7 @@
     aiRows.replaceChildren();
     for (const stage of stages) {
       const tr = document.createElement('tr');
-      const name = document.createElement('td'); name.textContent = stageName(stage);
+      const name = document.createElement('td'); name.dataset.en = stage.nameEn; name.dataset.ar = stage.nameAr; name.textContent = stageName(stage);
       const distance = document.createElement('td'); distance.textContent = stage.distance ? stage.distance : '—';
       const durationCell = document.createElement('td');
       const input = document.createElement('input');
@@ -474,7 +487,7 @@
       if (aiInput && main) {
         const duration = Number(aiInput.value || 0);
         if (stage.type === 'shoot') main.value.value = duration;
-        else { main.mode.value = 'duration'; main.value.value = duration; }
+        else { main.mode.value = 'duration'; main.value.value = duration; main.mode.dispatchEvent(new Event('sync-mode')); }
       }
     }
     transitionInput.dispatchEvent(new Event('input'));
@@ -538,10 +551,7 @@
       const stage = stages.find((x) => x.id === id);
       const modeInput = row.children[2].querySelector('select');
       const valueInput = row.children[3].querySelector('input');
-      const v = modeInput.value === 'speed' ? Number(valueInput.value) : parseTimeToMinutes(valueInput.value);
-      result[id] = modeInput.value === 'pace'
-        ? (stage.id === 'swim' ? stage.distance * 10 * v : stage.distance * v)
-        : modeInput.value === 'speed' ? stage.distance * 60 / v : v;
+      result[id] = durationFor(stage, modeInput.value, valueInput.value);
     }
     return result;
   }
@@ -567,7 +577,7 @@
     const stageLines = stages.map((stage) => {
       const pace = stage.distance ? (stage.id === 'swim' ? formatPace(durations[stage.id] / (stage.distance * 10)) + ' per 100m' : formatPace(durations[stage.id] / stage.distance) + ' per km') : 'n/a';
       const speed = stage.distance ? (stage.distance * 60 / durations[stage.id]).toFixed(1) + t('km/h', 'كم/س') : 'n/a';
-      return `${stageName(stage)}: ${stage.distance ? stage.distance + ' km' : 'shooting'}, duration ${formatMinutes(durations[stage.id])}, pace ${pace}, speed ${speed}`;
+      return `${stageName(stage)}: ${stage.distance ? stage.distance + t(' km',' كم') : 'shooting'}, duration ${formatMinutes(durations[stage.id])}, pace ${pace}, speed ${speed}`;
     }).join('\n');
     const nutrition = window.lastCarb ? `Carbohydrates: ${Math.round(window.lastCarb.total)} g total, ${Math.round(window.lastCarb.perHour)} g/hour.` : 'No carbohydrate calculation provided.';
     const gels = window.lastGel ? `Gels: ${window.lastGel.count} gels of ${window.lastGel.perGel} g every ${window.lastGel.interval} minutes.` : 'No gel calculation provided.';
@@ -662,7 +672,7 @@
         const pace = stage.distance ? (stage.id === 'swim' ? formatPace(durations[stage.id] / (stage.distance * 10)) + t('/100m', 'د/100م') : formatPace(durations[stage.id] / stage.distance) + t('/km', 'د/كم')) : '—';
         const speed = stage.distance ? (stage.distance * 60 / durations[stage.id]).toFixed(1) + t('km/h', 'كم/س') : '—';
         ctx.fillStyle = '#f2b718'; ctx.font = 'bold 20px Arial';
-        ctx.fillText(`${stageName(stage)}  ${stage.distance ? stage.distance + ' km' : t('shooting', 'رماية')}`, x, y);
+        ctx.fillText(`${stageName(stage)}  ${stage.distance ? stage.distance + t(' km',' كم') : t('shooting', 'رماية')}`, x, y);
         ctx.fillStyle = '#dce7e2'; ctx.font = '18px Arial';
         ctx.fillText(`${formatMinutes(durations[stage.id])}  ·  ${pace}  ·  ${speed}`, x, y + 24);
         y += stageRow;
@@ -711,8 +721,8 @@
     window.open('https://wa.me/?text=' + text, '_blank', 'noopener');
   }
   async function copyStrategyLink() {
-    try { await navigator.clipboard.writeText('https://mzactive.com/samla/'); status.textContent = t('Strategy link copied.', 'تم نسخ رابط الاستراتيجية.'); }
-    catch { status.textContent = 'https://mzactive.com/samla/'; }
+    try { await navigator.clipboard.writeText('https://mzactive.com/samla/'); document.getElementById('shareCardStatus').textContent = t('Strategy link copied.', 'تم نسخ رابط الاستراتيجية.'); }
+    catch { document.getElementById('shareCardStatus').textContent = 'https://mzactive.com/samla/'; }
   }
   document.getElementById('shareStrategyButton').addEventListener('click', shareStrategyImage);
   document.getElementById('downloadStrategyButton').addEventListener('click', downloadStrategyImage);
@@ -723,10 +733,8 @@
   });
   document.getElementById('carbButton').click();
   document.getElementById('gelButton').click();
-  transitionInput.addEventListener('input', () => { for (const stage of stages) {} });
+  document.addEventListener('mzactive:language-change', () => { transitionInput.dispatchEvent(new Event('input')); document.getElementById('carbButton').click(); document.getElementById('gelButton').click(); if(aiRows.children.length) { for(const row of aiRows.children) { const stage=stages.find(s=>s.id===row.children[2].querySelector('input').dataset.stage); row.children[0].textContent=stageName(stage); } } });
 </script>
 <script src="../assets/js/site-language.js?v=20261128a"></script>
 </body>
 </html>
-MD
-echo created
