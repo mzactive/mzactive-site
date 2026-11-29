@@ -1,0 +1,17 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync(__dirname+'/index.html','utf8');
+const code=html.slice(html.indexOf('function parseTimeToMinutes('),html.indexOf('function createStageRow('));
+const context=vm.createContext({});
+vm.runInContext(code,context);
+const d=(id,distance,mode,value)=>context.durationFor({id,distance},mode,value);
+test('swim pace per 100 m',()=>{for(const v of ['2:30','2.5','٢:٣٠','۲:۳۰'])assert.equal(d('swim',3,'pace',v),75)});
+test('running pace per km',()=>assert.equal(d('run1',50,'pace','6:00'),300));
+test('kayak speed and duration',()=>{assert.equal(d('kayak',6,'speed','5'),72);assert.equal(d('kayak',6,'duration','72'),72)});
+test('cycling speed and duration',()=>{assert.equal(d('bike',75,'speed','20'),225);assert.equal(d('bike',75,'duration','3:45:00'),225)});
+test('reject invalid values',()=>{for(const v of ['','0','-1','2:60','bad'])assert.ok(Number.isNaN(d('swim',3,'pace',v)));assert.ok(Number.isNaN(d('bike',75,'speed','0')))});
+test('Arabic speed digits',()=>assert.equal(d('bike',75,'speed','٢٠'),225));
+test('time formatting and cutoff',()=>{assert.equal(context.formatMinutes(2640),'44:00:00');assert.equal(context.formatMinutes(75),'01:15:00')});
+test('stage names and modes have bilingual attributes',()=>{assert.match(html,/option\.dataset\.en = en; option\.dataset\.ar = ar/);assert.match(html,/dataset\.en = stage\.nameEn; .*dataset\.ar = stage\.nameAr/);assert.match(html,/mzactive:language-change/)});
