@@ -27,9 +27,32 @@ h1{margin:0;color:#f2b718;font-size:clamp(24px,4vw,36px)}
 <meta name="apple-mobile-web-app-title" content="MZA">
 <script src="/assets/js/pwa-register.js?v=20261128a" defer></script>
 <link rel="stylesheet" href="assets/css/smart-profile.css?v=20261125a">
-</head>
-<body class="smart-pacer-profile"><header class="smart-pacer-header"><a href="index.html"><img src="assets/brand/mzactive-logo.webp" alt="MZActive"></a><a href="pacer.html" data-en="All Pacers" data-ar="جميع المرافقين">All Pacers</a></header><div class="wrap">
-<a href="pacer.html" style="color:#f2b718">Pacers</a>
+<style>
+body.pacer-portfolio{background:#f4f7f5;color:#092d2b}
+.pacer-portfolio .wrap{width:min(1440px,94%);padding:24px 0 60px}
+.pacer-portfolio #profileCard{background:transparent;border:0;padding:0;box-shadow:none}
+.pacer-portfolio .head{display:grid;grid-template-columns:1fr 1fr;gap:0;background:#092d2b;color:white;border-radius:18px;overflow:hidden;min-height:320px}
+.pacer-portfolio .photo{width:100%;height:100%;min-height:320px;max-height:440px;object-fit:cover;border:0;border-radius:0;background:#164744}
+.pacer-portfolio .pacer-identity{padding:clamp(22px,4vw,56px);border-inline-start:5px solid #e9c66f}
+.pacer-portfolio h1{color:white;font-size:clamp(30px,4vw,54px);line-height:1.12}
+.pacer-portfolio .pacer-identity p{color:#e9c66f}
+.pacer-portfolio .smart-profile-brand{display:none}
+.pacer-portfolio .portfolio-body{display:grid;grid-template-columns:1fr 1.15fr .85fr;gap:18px;margin-top:20px;align-items:start}
+.pacer-portfolio .portfolio-panel{background:white;color:#092d2b;border:1px solid #dce5df;border-radius:16px;padding:22px;min-width:0;overflow-wrap:anywhere}
+.pacer-portfolio .portfolio-panel h2{font-size:21px;margin:0 0 14px;color:inherit}
+.pacer-portfolio .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.pacer-portfolio .metric{background:#f4f7f5;border:0;border-radius:10px;padding:12px}
+.pacer-portfolio .metric b{color:#092d2b}
+.pacer-portfolio .metric span{color:#52635e}
+.pacer-portfolio .booking-panel{background:#092d2b;color:white;border-color:#092d2b}
+.pacer-portfolio .booking-panel .actions{display:grid;gap:12px}
+.pacer-portfolio .button{background:#e9c66f;color:#092d2b;text-align:center}
+.pacer-portfolio .button.secondary{background:transparent;color:white;border:1px solid #e9c66f}
+@media(max-width:900px){.pacer-portfolio .portfolio-body{grid-template-columns:1fr 1fr}.pacer-portfolio .booking-panel{grid-column:1/-1}}
+@media(max-width:600px){.pacer-portfolio .head{grid-template-columns:1fr}.pacer-portfolio .photo{height:280px;min-height:0}.pacer-portfolio .pacer-identity{border-inline-start:0;border-top:4px solid #e9c66f}.pacer-portfolio .portfolio-body{grid-template-columns:1fr}.pacer-portfolio .booking-panel{grid-row:1}}
+</style></head>
+<body class="smart-pacer-profile pacer-portfolio"><header class="smart-pacer-header"><a href="index.html"><img src="assets/brand/mzactive-logo.webp" alt="MZActive"></a><a href="pacer.html" data-en="All Pacers" data-ar="جميع المرافقين">All Pacers</a></header><div class="wrap">
+
 <section class="card" id="profileCard"><p data-en="Loading Pacer profile…" data-ar="جارٍ تحميل ملف منظّم الوتيرة…">جارٍ التحميل…</p></section>
 </div>
 <script src="assets/js/site-language.js?v=20261128a"></script>
@@ -50,7 +73,7 @@ const card=document.getElementById('profileCard');
   const brand=el('div',undefined,'smart-profile-brand');const logo=el('img');logo.src='assets/brand/mzactive-logo.webp';logo.alt='MZActive';brand.append(logo,el('span',t('Pacer profile','ملف المرافق')));info.append(brand);
   info.append(el('h1',p.display_name),el('p',[p.city,p.country].filter(Boolean).join(', ')));
   if(p.verified)info.append(el('p',t('✓ Verified Pacer','✓ مرافق موثّق')));
-  if(p.bio)info.append(el('p',p.bio));if(p.achievements)info.append(el('p',p.achievements));head.append(photo,info);
+  head.append(photo,info);
   const metrics=[];
   if(p.experience)metrics.push([p.experience,t('Experience','الخبرة')]);
   if((p.distances||[]).length)metrics.push([p.distances.join(' · '),t('Supported distances','المسافات المدعومة')]);
@@ -60,7 +83,11 @@ const card=document.getElementById('profileCard');
   if((p.languages||[]).length)metrics.push([p.languages.join(' · '),t('Languages','اللغات')]);
   const grid=el('div',undefined,'grid');for(const [value,label] of metrics){const item=el('div',undefined,'metric');item.append(el('b',value),el('span',label));grid.append(item);}
   const actions=el('div',undefined,'actions'),book=el('a',t('Request a Pacer','اطلب مرافقاً'),'button'),share=el('button',t('Share Profile','مشاركة الملف'),'button secondary');
-  book.href='pacer.html?provider='+encodeURIComponent(p.id)+'#request';share.type='button';share.id='shareBtn';actions.append(book,share);card.replaceChildren(head,grid,actions);
+  book.href='pacer.html?provider='+encodeURIComponent(p.id)+'#request';share.type='button';share.id='shareBtn';actions.append(book,share);
+  const body=el('div',undefined,'portfolio-body');
+  if(p.bio){const about=el('section',undefined,'portfolio-panel');about.append(el('h2',t('About the Pacer','نبذة عن المرافق')),el('p',p.bio));body.append(about);}
+  if(p.achievements||metrics.length){const highlights=el('section',undefined,'portfolio-panel');highlights.append(el('h2',t('Performance & Experience','الأداء والخبرة')));if(p.achievements)highlights.append(el('p',p.achievements));if(metrics.length)highlights.append(grid);body.append(highlights);}
+  const booking=el('section',undefined,'portfolio-panel booking-panel');booking.append(el('h2',t('Book Your Pacer','احجز مرافقك')),el('p',t('Find your rhythm with '+p.display_name,'حافظ على وتيرتك مع '+p.display_name)),actions);body.append(booking);card.replaceChildren(head,body);
   share.onclick=async()=>{try{if(navigator.share)await navigator.share({title:p.display_name,url:location.href});else{await navigator.clipboard.writeText(location.href);share.textContent=t('Link copied.','تم نسخ الرابط.')}}catch{}};
 
  }catch(e){card.textContent=t('Could not load this profile.','تعذر تحميل الملف.')}
