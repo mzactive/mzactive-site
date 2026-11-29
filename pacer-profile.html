@@ -45,7 +45,7 @@ body.pacer-portfolio{background:#f4f7f5;color:#092d2b}
 .pacer-portfolio .metric b{color:#092d2b}
 .pacer-portfolio .metric span{color:#52635e}
 .pacer-portfolio .booking-panel{background:#092d2b;color:white;border-color:#092d2b}
-.pacer-portfolio .booking-panel .actions{display:grid;gap:12px}
+.pacer-portfolio .booking-panel{text-align:center}.pacer-portfolio .booking-panel h2,.pacer-portfolio .booking-symbol{color:#e9c66f}.pacer-portfolio .booking-symbol{font-size:32px;display:block}.pacer-portfolio .booking-panel small{display:block;margin-top:16px;color:#d2dfda}.pacer-portfolio .booking-panel .actions{display:grid;gap:12px}
 .pacer-portfolio .button{background:#e9c66f;color:#092d2b;text-align:center}
 .pacer-portfolio .button.secondary{background:transparent;color:white;border:1px solid #e9c66f}
 @media(max-width:900px){.pacer-portfolio .portfolio-body{grid-template-columns:1fr 1fr}.pacer-portfolio .booking-panel{grid-column:1/-1}}
@@ -87,7 +87,7 @@ const card=document.getElementById('profileCard');
   const body=el('div',undefined,'portfolio-body');
   if(p.bio){const about=el('section',undefined,'portfolio-panel');about.append(el('h2',t('About the Pacer','نبذة عن المرافق')),el('p',p.bio));body.append(about);}
   if(p.achievements||metrics.length){const highlights=el('section',undefined,'portfolio-panel');highlights.append(el('h2',t('Performance & Experience','الأداء والخبرة')));if(p.achievements)highlights.append(el('p',p.achievements));if(metrics.length)highlights.append(grid);body.append(highlights);}
-  const booking=el('section',undefined,'portfolio-panel booking-panel');booking.append(el('h2',t('Book Your Pacer','احجز مرافقك')),el('p',t('Find your rhythm with '+p.display_name,'حافظ على وتيرتك مع '+p.display_name)),actions);body.append(booking);card.replaceChildren(head,body);
+  const booking=el('section',undefined,'portfolio-panel booking-panel');const symbol=el('span','▦','booking-symbol');symbol.setAttribute('aria-hidden','true');booking.append(symbol,el('h2',t('Book Your Pacer','احجز مرافقك')),el('p',t('Your race. Your pace. Your goal.','سباقك. وتيرتك. هدفك.')),actions,el('small',t('Subject to availability and confirmation.','رهناً بالتوفر والتأكيد.')));body.append(booking);card.replaceChildren(head,body);
   share.onclick=async()=>{try{if(navigator.share)await navigator.share({title:p.display_name,url:location.href});else{await navigator.clipboard.writeText(location.href);share.textContent=t('Link copied.','تم نسخ الرابط.')}}catch{}};
 
  }catch(e){card.textContent=t('Could not load this profile.','تعذر تحميل الملف.')}
