@@ -448,6 +448,7 @@
         const destination=window.MZActiveAuth.destination(access);
         const params=new URLSearchParams(location.search), workout=params.get('workout');
         if(params.get('next')==='/coach-profile-builder.html'&&access.account_type==='provider'){location.replace('/coach-profile-builder.html');return}
+        if(params.get('next')==='/providers.html'&&access.account_type==='provider'){location.replace('/providers.html?edit=1#provider-portal');return}
         if(destination!=='/dashboard.html'){location.replace(destination);return}
         if(access.account_type==='member'&&window.MZActiveAuth.isWorkoutId(workout)){location.replace('/athlete-studio.html?workout='+encodeURIComponent(workout));return}
         const next=params.get('next');
