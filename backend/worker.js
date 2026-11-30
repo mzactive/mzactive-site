@@ -669,7 +669,7 @@ function pacerPublic(row) {
     achievements: row.achievements, distances: safeParse(row.distances_json),
     paces: safeParse(row.paces_json), availability: row.availability,
     social_links: safeParse(row.social_links_json),
-    status: row.status, verified: row.verified === 1,
+    status: row.status, verified: row.verified === 1 && (!LICENSED_PROVIDER_TYPES.includes(row.provider_type) || (row.license_status === "verified" && (!row.license_expires_on || row.license_expires_on >= new Date().toISOString().slice(0,10)))),
     has_photo: Boolean(row.photo_bytes), photo_updated_at: row.photo_updated_at,
     created_at: row.created_at, updated_at: row.updated_at,
   };
@@ -1757,10 +1757,10 @@ async function publicProviders(url, request, env, id = null) {
   const type = url.searchParams.get("type") || "", city = text(url.searchParams.get("city") || "",80);
   const query = text(url.searchParams.get("q") || "",80);
   const viewer = await currentUser(request, env);
-  const rows = await env.DB.prepare(`SELECT id,user_id,verified,qualifications,services_json,coaching_mode,certificate_name,certificate_issuer,license_number,license_issuer,license_expires_on,license_status,(SELECT json_group_array(slot) FROM provider_gallery WHERE provider_id=provider_profiles.id) AS gallery_slots,provider_type,display_name,country,city,specialties_json,languages_json,bio,experience_years,indicative_rate_qar,program_durations_json,pacer_details_json,CASE WHEN profile_photo_bytes IS NOT NULL THEN 1 ELSE 0 END AS has_profile_photo,profile_photo_updated_at,whatsapp_number,whatsapp_public,social_links_json,public_fields_json
+  const rows = await env.DB.prepare(`SELECT id,user_id,verified,qualifications,services_json,coaching_mode,certificate_name,certificate_issuer,license_number,license_issuer,license_expires_on,license_status,(SELECT json_group_array(slot) FROM provider_gallery WHERE provider_id=provider_profiles.id AND bytes IS NOT provider_profiles.profile_photo_bytes) AS gallery_slots,provider_type,display_name,country,city,specialties_json,languages_json,bio,experience_years,indicative_rate_qar,program_durations_json,pacer_details_json,CASE WHEN profile_photo_bytes IS NOT NULL THEN 1 ELSE 0 END AS has_profile_photo,profile_photo_updated_at,whatsapp_number,whatsapp_public,social_links_json,public_fields_json
     FROM provider_profiles WHERE status='approved'
     AND NOT EXISTS(SELECT 1 FROM users u WHERE u.id=provider_profiles.user_id AND (u.profile_visibility<>'public' OR u.account_status IS NULL OR u.account_status<>'active'))
-    AND (provider_type NOT IN ('nutritionist','physiotherapist','sports_massage_therapist') OR (license_status='verified' AND (license_expires_on IS NULL OR license_expires_on>=date('now'))))
+    AND (provider_type<>'nutritionist' OR (license_status='verified' AND (license_expires_on IS NULL OR license_expires_on>=date('now'))))
     AND (? IS NULL OR id=?) AND (?='' OR provider_type=?) AND (?='' OR city LIKE ?)
     AND (?='' OR display_name LIKE ? OR bio LIKE ? OR specialties_json LIKE ? OR qualifications LIKE ? OR services_json LIKE ? OR certificate_name LIKE ?) ORDER BY display_name LIMIT 50`)
     .bind(id,id,type,type,city,`%${city}%`,query,`%${query}%`,`%${query}%`,`%${query}%`,`%${query}%`,`%${query}%`,`%${query}%`).all();
@@ -1790,7 +1790,7 @@ async function publicProviders(url, request, env, id = null) {
         license_issuer: row.license_issuer, license_expires_on: row.license_expires_on,
         license_number_masked: maskLicenseNumber(row.license_number),
       } : null,
-      license_verified: row.license_status === "verified" && show("credentials"),
+      license_verified: row.license_status === "verified" && (!row.license_expires_on || row.license_expires_on >= new Date().toISOString().slice(0,10)) && show("credentials"),
       gallery_slots: safeParse(row.gallery_slots),
       country: show("city") ? row.country : "", city: show("city") ? row.city : "",
       specialties: show("specialties") ? safeParse(row.specialties_json) : [],
@@ -2387,7 +2387,7 @@ async function manageGallery(slot, request, env) {
 
 async function saveProfile(request, env, user) {
   if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
-  const existing = await env.DB.prepare(`SELECT status,review_note,program_durations_json,provider_type,qualifications,services_json,
+  const existing = await env.DB.prepare(`SELECT status,review_note,program_durations_json,provider_type,qualifications,services_json, profile_photo_bytes IS NOT NULL AS has_photo,
     certificate_name,certificate_issuer,certificate_number,license_number,license_issuer,license_country,license_expires_on,license_status,
     submission_state,submitted_at,pacer_details_json,updated_at
     FROM provider_profiles WHERE user_id=?`).bind(user.id).first();
@@ -2399,6 +2399,10 @@ async function saveProfile(request, env, user) {
   const submissionState = savingDraft ? "draft" : "submitted";
   const submittedAt = savingDraft ? (existing?.submitted_at || null) : (existing?.submitted_at || new Date().toISOString());
   const type = professionalType(body?.provider_type);
+  const selfPublish = body?.action === "publish" && ["coach", "bodybuilding_coach", "physiotherapist", "sports_massage_therapist"].includes(type);
+  if (selfPublish && (!existing?.has_photo || !cleanPublicFields(body.public_fields || DEFAULT_PUBLIC_FIELDS).includes("profile_photo"))) {
+    return reply(request, env, { error: "profile_photo_required" }, 422);
+  }
   const expected = body?.expected_updated_at;
   if (expected !== undefined && (!["coach", "bodybuilding_coach"].includes(existing?.provider_type)
     || type !== existing.provider_type || typeof expected !== "string" || expected !== existing.updated_at)) {
@@ -2446,10 +2450,10 @@ async function saveProfile(request, env, user) {
   const typeChanged = Boolean(existing && existing.provider_type && existing.provider_type !== type);
   const licensedNeedsReview = LICENSED_PROVIDER_TYPES.includes(type) && existing?.license_status !== "verified";
   const reReview = Boolean(existing && (credentialsChanged || typeChanged || licensedNeedsReview || pacerDetailsChanged));
-  const nextStatus = existing?.status === "approved" && !reReview ? "approved" : "pending";
+  const nextStatus = selfPublish || (existing?.status === "approved" && !reReview) ? "approved" : "pending";
   const now = new Date().toISOString();
   const result = await env.DB.prepare(`UPDATE provider_profiles SET provider_type=?,display_name=CASE WHEN ?='' THEN display_name ELSE ? END,country=?,city=?,specialties_json=?,languages_json=?,bio=?,experience_years=?,indicative_rate_qar=?,program_durations_json=?,pacer_details_json=?,whatsapp_number=?,whatsapp_public=?,social_links_json=?,public_fields_json=?,qualifications=COALESCE(?,qualifications),services_json=COALESCE(?,services_json),coaching_mode=COALESCE(?,coaching_mode),certificate_name=CASE WHEN ?=1 THEN ? ELSE certificate_name END,certificate_issuer=CASE WHEN ?=1 THEN ? ELSE certificate_issuer END,certificate_number=CASE WHEN ?=1 THEN ? ELSE certificate_number END,license_number=CASE WHEN ?=1 THEN ? ELSE license_number END,license_issuer=CASE WHEN ?=1 THEN ? ELSE license_issuer END,license_country=CASE WHEN ?=1 THEN ? ELSE license_country END,license_expires_on=CASE WHEN ?=1 THEN ? ELSE license_expires_on END,license_status=CASE WHEN ?=1 THEN 'pending' ELSE license_status END,license_review_note=CASE WHEN ?=1 THEN '' ELSE license_review_note END,submission_state=?,submitted_at=?,status=?,review_note=NULL,updated_at=? WHERE user_id=?` +
-    (expected === undefined ? "" : " AND updated_at=? AND COALESCE(review_note,'')!='Removed by owner'"))
+    (expected === undefined && !selfPublish ? "" : " AND updated_at=? AND COALESCE(review_note,'')!='Removed by owner'"))
     .bind(type,name,name,text(body.country,80)||"Qatar",city,JSON.stringify(cleanList(body.specialties,12,60)),JSON.stringify(cleanList(body.languages,8,40)),bio,clampInt(body.experience_years,0,60),clampNullableInt(body.indicative_rate_qar,0,100000),JSON.stringify(programDurations),JSON.stringify(type === "pacer" ? pacerDetails : {}),canPublishWhatsApp?whatsapp:null,canPublishWhatsApp?1:0,JSON.stringify(socialLinks||[]),JSON.stringify(publicFields),
       qualifications,services === null ? null : JSON.stringify(services),body.coaching_mode === undefined ? null : body.coaching_mode,
       Number(credentialsSubmitted),credentials.certificate_name,
@@ -2459,8 +2463,8 @@ async function saveProfile(request, env, user) {
       Number(credentialsSubmitted),credentials.license_issuer,
       Number(credentialsSubmitted),credentials.license_country,
       Number(credentialsSubmitted),credentials.license_expires_on || null,
-      Number(reReview),Number(reReview),submissionState,submittedAt,nextStatus,now,user.id,...(expected === undefined ? [] : [expected])).run();
-  if (expected !== undefined && !result.meta?.changes) return reply(request, env, { error: "profile_changed" }, 409);
+      Number(reReview),Number(reReview),submissionState,submittedAt,nextStatus,now,user.id,...(expected === undefined && !selfPublish ? [] : [expected ?? existing.updated_at])).run();
+  if ((expected !== undefined || selfPublish) && !result.meta?.changes) return reply(request, env, { error: "profile_changed" }, 409);
   return reply(request, env, { status: nextStatus === "approved" ? "approved" : "pending_review", submission_state: submissionState, submitted_at: submittedAt, updated_at: now, warnings, profile_updated: nextStatus === "approved" });
 }
 

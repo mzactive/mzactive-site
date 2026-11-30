@@ -6,11 +6,11 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('provider portal offers distinct Save Draft and Submit for Approval actions', () => {
+test('provider portal offers distinct Save Draft and Publish Profile actions', () => {
   const html = read('providers.html');
-  assert.match(html, /Submit for Approval · إرسال للمراجعة/);
+  assert.match(html, /Publish profile · نشر الملف/);
   assert.match(html, /name="action" value="draft" formnovalidate>Save Draft · حفظ المسودة/);
-  assert.match(html, /const action=e\.submitter\?\.value==='draft'\?'draft':'submit'/);
+  assert.match(html, /const action=e\.submitter\?\.value==='draft'\?'draft':.*\?'publish':'submit'/);
   assert.match(html, /const body=\{action:action,qualifications:/);
   assert.match(html, /submission_state==='draft'\?'Draft saved/);
   assert.match(html, /'Submitted for approval\./);
