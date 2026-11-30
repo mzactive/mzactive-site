@@ -14,7 +14,8 @@
   <script src="assets/js/language-preference.js"></script>
   <script src="assets/js/api-base.js" defer></script>
   <script src="assets/js/auth-session.js" defer></script>
-  <script src="assets/js/coach-profile-builder.js" defer></script>
+  <script src="assets/js/coach-profile-copy.js?v=1" defer></script>
+  <script src="assets/js/coach-profile-builder.js?v=autofill-1" defer></script>
 </head>
 <body>
   <main>
@@ -61,6 +62,10 @@
                 <label><input type="checkbox" name="program_durations" value="3"><span data-en="3 months" data-ar="ثلاثة أشهر"></span></label>
               </div>
             </fieldset>
+            <div class="wide actions">
+              <button id="fillProfile" type="button" class="secondary" data-en="Fill with MZActive" data-ar="أكمل ملفك مع MZActive"></button>
+              <p id="fillProfileStatus" class="hint" role="status"></p>
+            </div>
             <label class="wide"><span data-en="About" data-ar="نبذة عن المدرب"></span><textarea name="bio" maxlength="4000" rows="4" dir="auto"></textarea></label>
             <label class="wide"><span data-en="Qualifications and achievements" data-ar="المؤهلات والإنجازات"></span><textarea name="qualifications" maxlength="1500" rows="3" dir="auto"></textarea></label>
             <label class="wide"><span data-en="Services (one per line)" data-ar="الخدمات (خدمة واحدة في كل سطر)"></span><textarea name="services" maxlength="1452" rows="3" dir="auto"></textarea></label>

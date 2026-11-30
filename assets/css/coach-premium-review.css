@@ -160,31 +160,31 @@ body.mza-coach-public:not(.home-page) .public-heading .poster-details:not([hidde
 }
 
 /* The coach card follows the MZActive reference while keeping the live controls. */
-body.mza-coach-public:not(.home-page) .coach-reference-layout .identity-row {
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row {
   grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
   grid-template-areas: "copy photo" "details details" "services actions";
   grid-template-rows: auto auto auto;
   gap: 1rem clamp(1rem, 3vw, 2rem);
   padding: clamp(1rem, 3.5vw, 2.75rem);
 }
-body.mza-coach-public:not(.home-page) .coach-reference-layout .identity-row:has(#portfolioServices[hidden]) {
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row:has(#portfolioServices[hidden]) {
   grid-template-areas: "copy photo" "details details" "actions actions";
 }
-body.mza-coach-public .coach-reference-layout .smart-profile-brand {
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout .smart-profile-brand {
   display: block !important;
   padding: 0;
   margin: 0 0 .65rem;
   border-inline-start: 4px solid #efcf80;
   padding-inline-start: .75rem;
 }
-body.mza-coach-public .coach-reference-layout .smart-profile-brand img { display: none; }
-body.mza-coach-public .coach-reference-layout .poster-title {
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout .smart-profile-brand img { display: none; }
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout .poster-title {
   display: grid;
   line-height: .95;
   font-size: clamp(1.85rem, 5vw, 4rem);
 }
-body.mza-coach-public .coach-reference-layout .poster-title :is(strong, span) { font-size: inherit; }
-body.mza-coach-public .coach-reference-layout .identity-photo-wrap {
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout .poster-title :is(strong, span) { font-size: inherit; }
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout .identity-photo-wrap {
   align-self: stretch;
   width: 100%;
   height: auto;
@@ -194,47 +194,74 @@ body.mza-coach-public .coach-reference-layout .identity-photo-wrap {
   background: transparent;
   overflow: visible;
 }
-body.mza-coach-public .coach-reference-layout .identity-photo-wrap :is(.portrait, .avatar-fallback) {
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout .identity-photo-wrap :is(.portrait, .avatar-fallback) {
   height: auto;
   max-height: 395px;
   aspect-ratio: 4 / 4.5;
   object-position: center 22%;
   border-radius: .75rem;
 }
-body.mza-coach-public:not(.home-page) .coach-reference-layout .identity-photo-wrap .name-line {
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-photo-wrap .name-line {
   margin: .65rem 0 0;
   text-align: center;
 }
-body.mza-coach-public:not(.home-page) .coach-reference-layout .name-line h1 {
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .name-line h1 {
   color: #efcf80 !important;
   font-size: clamp(1.25rem, 3.7vw, 2.3rem);
 }
-body.mza-coach-public:not(.home-page) .coach-reference-layout .location { display: none !important; }
-body.mza-coach-public:not(.home-page) .coach-reference-layout .identity-row .poster-details:not([hidden]) {
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .location { display: none !important; }
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row .poster-details:not([hidden]) {
   grid-area: details;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   border-block: 1px solid #7b978a66;
   padding-block: .6rem;
   margin: 0;
 }
-body.mza-coach-public .coach-reference-layout .poster-details > div {
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout .poster-details > div {
   grid-template-columns: minmax(0, 1fr);
   border-bottom: 0;
   gap: .12rem;
 }
-body.mza-coach-public .coach-reference-layout #portfolioServices { grid-area: services; min-width: 0; }
-body.mza-coach-public .coach-reference-layout #portfolioServices h2 { color: #efcf80; font-size: 1.08rem; margin: 0; }
-body.mza-coach-public .coach-reference-layout #portfolioServices ul { color: #e6f0ea; padding-inline-start: 1.2rem; margin: .5rem 0 0; }
-body.mza-coach-public .coach-reference-layout #portfolioServices li + li { margin-block-start: .25rem; }
-body.mza-coach-public:not(.home-page) .coach-reference-layout .profile-actions #book { flex: 1 0 100%; }
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout #portfolioServices { grid-area: services; min-width: 0; }
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout #portfolioServices h2 { color: #efcf80; font-size: 1.08rem; margin: 0; }
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout #portfolioServices ul { color: #e6f0ea; padding-inline-start: 1.2rem; margin: .5rem 0 0; }
+body.mza-coach-public .profile-heading.public-heading.coach-reference-layout #portfolioServices li + li { margin-block-start: .25rem; }
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .profile-actions #book { flex: 1 0 100%; }
 @media (max-width: 620px) {
-  body.mza-coach-public:not(.home-page) .coach-reference-layout .identity-row {
+  body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "photo" "copy" "details" "actions" "services";
   }
-  body.mza-coach-public:not(.home-page) .coach-reference-layout .identity-row:has(#portfolioServices[hidden]) {
+  body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row:has(#portfolioServices[hidden]) {
     grid-template-areas: "photo" "copy" "details" "actions";
   }
-  body.mza-coach-public .coach-reference-layout .identity-photo-wrap :is(.portrait, .avatar-fallback) { max-height: 245px; }
-  body.mza-coach-public .coach-reference-layout .poster-title { font-size: clamp(1.4rem, 6vw, 2.15rem); }
+  body.mza-coach-public .profile-heading.public-heading.coach-reference-layout .identity-photo-wrap :is(.portrait, .avatar-fallback) { max-height: 245px; }
+  body.mza-coach-public .profile-heading.public-heading.coach-reference-layout .poster-title { font-size: clamp(1.4rem, 6vw, 2.15rem); }
+}
+
+/* Old profiles without a real photo stay compact until their owner uploads one. */
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row:not(:has(.portrait:not([hidden]))) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "photo" "copy" "details" "actions" "services";
+}
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row:not(:has(.portrait:not([hidden]))) .identity-photo-wrap {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .8rem;
+}
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row:not(:has(.portrait:not([hidden]))) .avatar-fallback:not([hidden]) {
+  flex: 0 0 3rem;
+  width: 3rem;
+  height: 3rem;
+  border-radius: .6rem;
+  font-size: 1rem;
+}
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row:not(:has(.portrait:not([hidden]))) .name-line {
+  margin: 0;
+  text-align: start;
+}
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .identity-row:not(:has(.portrait:not([hidden]))) .smart-profile-brand,
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading.coach-reference-layout .headline {
+  display: none !important;
 }

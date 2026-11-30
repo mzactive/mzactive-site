@@ -101,16 +101,9 @@
     if (posterSpecialty) posterSpecialty.textContent = roleName(p);
     const posterBio = $('#posterBio'), posterCredentials = $('#posterCredentials');
     if (posterBio) {
-      const description = String(p.bio || '').trim();
-      const savedBio = description && !/^Profile awaiting completion by the provider\.?$/i.test(description);
-      const city = [p.city, p.country].filter(Boolean).join(t(', ', '، '));
-      const role = roleName(p);
-      const specialties = (p.specialties || []).filter(Boolean).join(t(', ', '، '));
-      const fallback = publicCoach ? [
-        city ? t(role + ' based in ' + city + '.', role + ' في ' + city + '.') : t(role + ' on MZActive.', role + ' في MZActive.'),
-        specialties ? t('Coaching focus — ' + specialties + '.', 'مجالات التدريب — ' + specialties + '.') : ''
-      ].filter(Boolean).join(' ') : '';
-      posterBio.textContent = savedBio ? description : fallback;
+      const description = window.MZActiveCoachCopy.savedBio(p.bio);
+      posterBio.textContent = description || (publicCoach
+        ? window.MZActiveCoachCopy.overview(p, language.get(), roleName(p)) : '');
       posterBio.hidden = !posterBio.textContent;
     }
     if (posterCredentials) {
@@ -179,9 +172,10 @@
     $('#connectCoach').hidden = !canContact;
     if ($('#coachContact').open) paintContactCopy();
     const bio = $('#bio');
-    bio.textContent = p.bio || '';
-    bio.hidden = !p.bio;
-    $('#bioEmpty').hidden = Boolean(p.bio);
+    const savedBio = window.MZActiveCoachCopy.savedBio(p.bio);
+    bio.textContent = savedBio;
+    bio.hidden = !savedBio;
+    $('#bioEmpty').hidden = Boolean(savedBio);
 
     const facts = $('#facts');
     facts.replaceChildren();
