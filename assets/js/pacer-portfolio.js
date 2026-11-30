@@ -48,11 +48,29 @@
     return links;
   }
 
+  function profileLocation(pacer) {
+    const city = /^(doha|الدوحة|الدوحه)$/i.test(pacer.city?.trim() || '')
+      ? translate('Doha', 'الدوحة') : pacer.city?.trim();
+    const country = /^(qatar|قطر)$/i.test(pacer.country?.trim() || '')
+      ? translate('Qatar', 'قطر') : pacer.country?.trim();
+    return [city, country].filter(Boolean).join(translate(', ', '، '));
+  }
+
+  function automaticIntro(pacer) {
+    const role = pacer.verified
+      ? translate('Verified MZActive pacer', 'مرافق جري موثّق في MZActive')
+      : translate('MZActive pacer', 'مرافق جري في MZActive');
+    const location = profileLocation(pacer);
+    return location ? translate(role + ' based in ' + location + '.', role + ' في ' + location + '.') : role;
+  }
+
   function renderPacer(pacer) {
     const hero = element('article', '', 'pacer-hero');
     const media = Object.hasOwn(featuredMedia, pacer.id) ? featuredMedia[pacer.id] : null;
     if (pacer.has_photo || media) {
+      const frame = element('div', '', 'pacer-photo-frame');
       const photo = element('img', '', 'pacer-photo');
+      frame.append(photo);
       photo.alt = pacer.display_name;
       const useFeaturedPortrait = () => {
         photo.classList.add('pacer-photo-featured');
@@ -60,24 +78,23 @@
       };
       photo.addEventListener('error', () => {
         if (media && !photo.classList.contains('pacer-photo-featured')) useFeaturedPortrait();
-        else photo.remove();
+        else frame.remove();
       });
       if (pacer.has_photo) {
         photo.src = apiBase + '/api/pacers/' + encodeURIComponent(pacer.id) + '/photo?v='
           + encodeURIComponent(pacer.photo_updated_at || '');
       } else useFeaturedPortrait();
-      hero.append(photo);
+      hero.append(frame);
     }
 
     const identity = element('div', '', 'pacer-identity');
-    identity.append(element('p', translate('International Pacer', 'مرافق جري دولي'), 'pacer-role'));
+    identity.append(element('p', translate('Pacer', 'مرافق جري'), 'pacer-role'));
     identity.append(authored('h1', pacer.display_name));
     if (pacer.verified) {
       identity.append(element('span', translate('✓ Verified Pacer', '✓ مرافق موثّق'), 'pacer-verified'));
     }
-    if (pacer.city || pacer.country) {
-      identity.append(authored('p', [pacer.city, pacer.country].filter(Boolean).join(' · '), 'pacer-location'));
-    }
+    const location = profileLocation(pacer);
+    if (location) identity.append(authored('p', location, 'pacer-location'));
     const facts = element('dl', '', 'pacer-facts');
     const pace = Object.entries(pacer.paces || {}).map(([distance, value]) => distance + ': ' + value).join(' · ');
     for (const [value, en, ar] of [
@@ -97,12 +114,11 @@
 
     const content = element('div', '', 'pacer-content');
     const socials = socialLinks(pacer.social_links);
-    if (pacer.bio || socials.childElementCount) {
-      const about = panel('About the Pacer', 'نبذة عن المرافق');
-      if (pacer.bio) about.append(authored('p', pacer.bio));
-      if (socials.childElementCount) about.append(socials);
-      content.append(about);
-    }
+    const about = panel('About the Pacer', 'نبذة عن المرافق');
+    const bio = pacer.bio?.trim();
+    about.append(authored('p', bio || automaticIntro(pacer)));
+    if (socials.childElementCount) about.append(socials);
+    content.append(about);
     const achievements = (pacer.achievements || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     if (achievements.length) {
       const highlights = panel('Key Achievements', 'أبرز الإنجازات');
@@ -112,6 +128,11 @@
       content.append(highlights);
     }
 
+    const contactCard = panel('Plan your race', 'خطّط لسباقك', 'pacer-contact-card');
+    contactCard.append(element('p', translate(
+      'Share your race, distance, and target time when you send a request.',
+      'اذكر اسم السباق والمسافة والزمن المستهدف عند إرسال الطلب.'
+    )));
     const booking = element('div', '', 'pacer-booking');
     const book = element('a', translate('Request a Pacer', 'اطلب مرافقاً'));
     book.href = 'pacer.html?provider=' + encodeURIComponent(pacer.id) + '#request';
@@ -143,9 +164,9 @@
     }
     booking.append(share);
     const note = element('small', translate('Subject to availability and confirmation.', 'يخضع الطلب للتوفر والتأكيد.'), 'pacer-booking-note');
-    identity.append(booking, note, feedback);
-    profile.replaceChildren(hero);
-    if (content.childElementCount) profile.append(content);
+    contactCard.append(booking, note, feedback);
+    identity.append(contactCard);
+    profile.replaceChildren(hero, content);
     if (media) {
       const gallery = panel('Race Photo', 'صورة من السباق', 'pacer-race-photo');
       const racePhoto = element('img');
@@ -162,7 +183,7 @@
       fullPhoto.setAttribute('aria-label', translate('Open full race photo', 'عرض صورة السباق بالحجم الكامل'));
       fullPhoto.append(racePhoto);
       gallery.append(fullPhoto);
-      profile.append(gallery);
+      content.append(gallery);
     }
   }
 
