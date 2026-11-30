@@ -60,3 +60,45 @@ body.mza-coach-public:has(.coach-editorial) .profile-layout.public-layout .surfa
   border-left: 2px solid #a47d34;
   padding-left: .48rem;
 }
+
+@font-face {
+  font-family: "MZA Kufi";
+  src: url("../fonts/noto-kufi-arabic-bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+body.mza-coach-public:not(.home-page) .coach-editorial .poster-title {
+  font-size: clamp(1.65rem, 4vw, 3.15rem);
+  line-height: 1.04;
+}
+html[dir="ltr"] body.mza-coach-public .coach-editorial .poster-title {
+  font-family: "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.05em;
+  padding-left: .78rem;
+}
+body.mza-coach-public .coach-editorial .poster-title > span { color: #fff8e9 !important; }
+body.mza-coach-public .coach-editorial .poster-person strong {
+  font-family: "MZA Kufi", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  font-size: clamp(1.1rem, 2.6vw, 2.15rem);
+  overflow-wrap: anywhere;
+}
+body.mza-coach-public .coach-editorial .poster-person > span {
+  color: #dce9e6;
+  font-weight: 600;
+  font-size: .88rem;
+}
+html[dir="rtl"] body.mza-coach-public:not(.home-page) .coach-editorial .poster-title {
+  font-family: "MZA Kufi", "Noto Sans Arabic", sans-serif;
+  font-size: clamp(1.25rem, 3.2vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.36;
+  letter-spacing: normal;
+}
+body.mza-coach-public:has(.coach-editorial) .profile-layout.public-layout .surface h2 {
+  font-family: "MZA Kufi", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.45;
+}
