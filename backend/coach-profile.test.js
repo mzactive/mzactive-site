@@ -46,9 +46,14 @@ test('registered coach can publish, book, edit and re-submit a moderated profile
   const edit = {provider_type:'coach',display_name:'Profile test',specialties:['Running'],languages:['Arabic'],
     bio:'Test biography',qualifications:'Test qualification',services:['Session'],coaching_mode:'both',
     whatsapp_number:'+97455555555',whatsapp_public:true,program_durations:[1]};
-  await call('me/profile','PUT',edit,coach);
+  const initial = (await call('me/profile','GET',undefined,coach)).profile;
+  await call('me/profile','PUT',{...edit,expected_updated_at:'stale'},coach,409);
+  await call('me/profile','PUT',{...edit,provider_type:'pacer',expected_updated_at:initial.updated_at},coach,409);
+  const profileSave = await call('me/profile','PUT',{...edit,expected_updated_at:initial.updated_at},coach);
+  assert.equal((await call('me/profile','GET',undefined,coach)).profile.updated_at,profileSave.updated_at);
   const image = new Uint8Array(readFileSync(new URL('../assets/brand/mzactive-logo.webp',import.meta.url)));
-  await call('me/profile/photo','PUT',image,coach);
+  await call('me/profile/photo?expected_updated_at=stale','PUT',image,coach,409);
+  await call('me/profile/photo?expected_updated_at='+encodeURIComponent(profileSave.updated_at),'PUT',image,coach);
   assert.deepEqual(await call('me/profile/photo','GET',undefined,coach),image);
   await call('me/profile/photo','GET',undefined,null,401);
   await call('me/profile/photo','GET',undefined,admin,401);

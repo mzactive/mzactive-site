@@ -128,6 +128,7 @@
           <div class="own-copy"><div class="name-line"><h2 id="ownName" data-en="Your coach profile" data-ar="ملفك كمدرب">Your coach profile</h2><span id="ownVerified" class="badge" hidden data-en="Verified" data-ar="موثّق">Verified</span></div><p id="ownRole" class="item-meta"></p><p id="ownBio" class="muted"></p><div id="ownStats" class="own-stats"></div>
             <section class="own-recent"><h3 data-en="Recent activity" data-ar="النشاط الأخير">Recent activity</h3><div id="ownRecentActivity" class="cards"></div><p id="ownRecentEmpty" class="muted" data-en="No recent activity yet." data-ar="لا يوجد نشاط أخير بعد.">No recent activity yet.</p></section></div>
           <div class="own-actions">
+            <a class="btn secondary" href="coach-profile-builder.html" data-en="Coach Profile Builder" data-ar="منشئ ملف المدرب">Coach Profile Builder</a>
             <a id="openCoachDashboard" class="btn" href="#coachQuickActions" data-en="Coach Dashboard" data-ar="لوحة المدرب">Coach Dashboard</a>
             <details id="createMenuWrap" class="create-menu"><summary data-en="+ Create" data-ar="+ إنشاء">+ Create</summary><div class="create-menu-list">
               <button type="button" data-create="post" data-en="Create Post" data-ar="أنشئ منشوراً">Create Post</button>
@@ -446,6 +447,7 @@
         const access=await api('/api/me/access');if(token()!==current){setSignedIn(false);return}
         const destination=window.MZActiveAuth.destination(access);
         const params=new URLSearchParams(location.search), workout=params.get('workout');
+        if(params.get('next')==='/coach-profile-builder.html'&&access.account_type==='provider'){location.replace('/coach-profile-builder.html');return}
         if(destination!=='/dashboard.html'){location.replace(destination);return}
         if(access.account_type==='member'&&window.MZActiveAuth.isWorkoutId(workout)){location.replace('/athlete-studio.html?workout='+encodeURIComponent(workout));return}
         const next=params.get('next');
