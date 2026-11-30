@@ -22,7 +22,7 @@ body.mza-coach-public .public-heading .identity-copy {
   min-width: 0;
   padding: 0;
 }
-body.mza-coach-public .public-heading :is(.smart-profile-brand, .poster-person, .poster-credentials, .profile-stats, .specialty-list, .poster-details) {
+body.mza-coach-public .public-heading :is(.smart-profile-brand, .poster-person, .profile-stats, .specialty-list) {
   display: none !important;
 }
 body.mza-coach-public:not(.home-page) .public-heading .name-line {
@@ -138,3 +138,23 @@ body.mza-coach-public:has(.public-heading) .profile-layout[data-active-panel="ov
   body.mza-coach-public .public-heading .identity-photo-wrap .portrait { object-position: center 21%; }
 }
 body.mza-coach-public:has(.public-heading) .about-card:has(#bio[hidden]) { display: none; }
+
+body.mza-coach-public .public-heading .poster-credentials:not([hidden]) {
+  margin-block: .9rem 0;
+  padding: .75rem .9rem;
+  border: 1px solid #7b978a;
+  border-radius: .6rem;
+  background: #0a241f;
+  color: #e6f0ea;
+  white-space: pre-line;
+}
+body.mza-coach-public .public-heading .poster-credentials li {
+  padding-inline-start: 1.1rem;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+body.mza-coach-public:not(.home-page) .public-heading .poster-details:not([hidden]) {
+  margin-block: .85rem 0;
+  color: #dce8e1;
+  font-size: .9rem;
+}

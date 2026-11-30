@@ -112,14 +112,18 @@
       posterBio.hidden = !posterBio.textContent;
     }
     if (posterCredentials) {
-      const entries = [Number(p.experience_years)>0 ? p.experience_years+t(' years experience',' سنوات خبرة') : '', String(p.qualifications || '').trim(), p.credentials?.certificate_name, p.credentials?.certificate_issuer, p.credentials?.license_issuer, ...(p.specialties || [])].filter(Boolean);
-      posterCredentials.replaceChildren(...entries.slice(0,5).map(value=>node('li',value)));
+      const entries = [
+        Number(p.experience_years) > 0 ? p.experience_years + t(' years of experience', ' سنوات خبرة') : '',
+        String(p.qualifications || '').trim(),
+        p.credentials?.certificate_name
+      ].filter(Boolean);
+      posterCredentials.replaceChildren(...[...new Set(entries)].map(value => node('li', value)));
       posterCredentials.hidden = !posterCredentials.children.length;
     }
     const details=$('#posterDetails');
     if(details){
       details.replaceChildren();
-      addFact(details,t('Location','الموقع'),[p.city,p.country].filter(Boolean).join(', '));
+      if (p.viewer?.owner) addFact(details, t('Location', 'الموقع'), [p.city, p.country].filter(Boolean).join(', '));
       addFact(details,t('Languages','اللغات'),(p.languages||[]).join(' · '));
       addFact(details,t('Session format','نوع الجلسة'),({online:t('Online','عن بُعد'),'in-person':t('In person','حضوري'),both:t('Online & in person','عن بُعد وحضوري')}[p.coaching_mode]||''));
       addFact(details,t('Program lengths','مدد البرامج'),(p.program_durations||[]).map(m=>m+t(' mo',' شهر')).join(' · '));
