@@ -130,3 +130,12 @@ test('Pacers promotes Run IQ near the top without altering discovery', () => {
   const hero = html.indexOf('class="hero"'), promo = html.indexOf('id="runiqPromo"'), choose = html.indexOf('id="choose"');
   assert.ok(hero > -1 && promo > hero && choose > promo, 'promo must sit between hero and pacing service choices');
 });
+
+ test('Pacer cards navigate to profiles except explicit booking links and show uncropped portraits', () => {
+  const html = read('pacer.html');
+  assert.ok(html.includes("view.href='pacer-profile.html?id='+encodeURIComponent(p.id)"));
+  assert.ok(html.includes("link.href='pacer.html?provider='+encodeURIComponent(p.id)+'#request'"));
+  assert.ok(html.includes("event.target.closest('a,button,input,select,textarea,label')"));
+  assert.ok(html.includes('window.location.assign(view.href)'));
+  assert.match(html, /\.pacer-photo img\{[^}]*object-fit:contain;object-position:center top/);
+});
