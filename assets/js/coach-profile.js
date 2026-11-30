@@ -100,11 +100,12 @@
     if (posterName) posterName.textContent = p.display_name || '';
     if (posterSpecialty) posterSpecialty.textContent = roleName(p);
     const posterBio = $('#posterBio'), posterCredentials = $('#posterCredentials');
+    const savedBio = window.MZActiveCoachCopy.savedBio(p.bio);
+    const visibleBio = savedBio || (publicCoach
+      ? window.MZActiveCoachCopy.overview(p, language.get(), roleName(p)) : '');
     if (posterBio) {
-      const description = window.MZActiveCoachCopy.savedBio(p.bio);
-      posterBio.textContent = description || (publicCoach
-        ? window.MZActiveCoachCopy.overview(p, language.get(), roleName(p)) : '');
-      posterBio.hidden = !posterBio.textContent;
+      posterBio.textContent = visibleBio;
+      posterBio.hidden = !visibleBio;
     }
     if (posterCredentials) {
       const entries = [
@@ -173,10 +174,9 @@
     $('#connectCoach').hidden = !canContact;
     if ($('#coachContact').open) paintContactCopy();
     const bio = $('#bio');
-    const savedBio = window.MZActiveCoachCopy.savedBio(p.bio);
-    bio.textContent = savedBio;
-    bio.hidden = !savedBio;
-    $('#bioEmpty').hidden = Boolean(savedBio);
+    bio.textContent = visibleBio;
+    bio.hidden = !visibleBio;
+    $('#bioEmpty').hidden = Boolean(visibleBio);
 
     const facts = $('#facts');
     facts.replaceChildren();

@@ -42,3 +42,21 @@ body.mza-coach-public .coach-editorial .identity-photo-wrap:not(:has(.portrait:n
   border-radius: .75rem;
   font-size: 1.45rem;
 }
+
+/* One physical left-hand gold accent in both reading directions. */
+body.mza-coach-public .coach-editorial .poster-title {
+  width: fit-content;
+  max-width: 100%;
+  border-left: 4px solid #e8c779;
+  padding-left: .6rem;
+}
+body.mza-coach-public:has(.coach-editorial) .profile-layout.public-layout {
+  max-width: 900px;
+  margin-inline: auto;
+}
+body.mza-coach-public:has(.coach-editorial) .profile-layout.public-layout .surface h2 {
+  width: fit-content;
+  max-width: 100%;
+  border-left: 2px solid #a47d34;
+  padding-left: .48rem;
+}
