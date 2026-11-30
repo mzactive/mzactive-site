@@ -58,7 +58,7 @@ body.pacer-portfolio {
 .pacer-booking h2 { color: #f2d487; }
 .pacer-booking a, .pacer-booking button { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 44px; padding: .6rem .8rem; margin-block: .65rem; font: inherit; font-weight: 700; border: 1px solid #e7c570; border-radius: .6rem; text-align: center; }
 .pacer-booking a { color: #132f2d; background: #e7c570; text-decoration: none; }
-.pacer-booking button { color: #f2d487; background: transparent; cursor: pointer; }
+.pacer-booking button, .pacer-booking .pacer-whatsapp { color: #f2d487; background: transparent; cursor: pointer; }
 .pacer-booking small { color: #d6e6dc; }
 .pacer-portfolio :focus-visible { outline: 2px solid #a77511; outline-offset: 3px; }
 @media (max-width: 650px) {

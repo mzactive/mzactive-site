@@ -4,7 +4,8 @@
   const featuredMedia = {
     '98bc08e0-8687-41c2-9652-3c1d5be1eb66': {
       portrait: 'assets/pacers/mubarak/portrait.jpg',
-      race: 'assets/pacers/mubarak/race.jpg'
+      race: 'assets/pacers/mubarak/race.jpg',
+      whatsapp: '97430077278'
     }
   };
   const id = new URLSearchParams(location.search).get('id') || '';
@@ -132,7 +133,15 @@
         }
       }
     });
-    booking.append(book, share, element('small', translate('Subject to availability and confirmation.', 'يخضع الطلب للتوفر والتأكيد.')), feedback);
+    booking.append(book);
+    if (media?.whatsapp) {
+      const contact = element('a', translate('Contact on WhatsApp', 'تواصل عبر واتساب'), 'pacer-whatsapp');
+      contact.href = 'https://wa.me/' + media.whatsapp;
+      contact.target = '_blank';
+      contact.rel = 'noopener noreferrer';
+      booking.append(contact);
+    }
+    booking.append(share, element('small', translate('Subject to availability and confirmation.', 'يخضع الطلب للتوفر والتأكيد.')), feedback);
     content.append(booking);
     profile.replaceChildren(hero, content);
     if (media) {
