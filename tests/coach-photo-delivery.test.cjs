@@ -48,8 +48,10 @@ test('provider portal explains photo limits and preserves existing files on fail
 
 test('public coach profile uses stored images with safe local fallbacks', () => {
   assert.ok(profileJs.includes("else if (p.has_cover) cover.src = `${endpoint}/cover?v=${encodeURIComponent(p.cover_updated_at || '')}`;"));
-  assert.ok(profileJs.includes("else cover.removeAttribute('src');"));
-  assert.match(profileJs, /cover\.onerror = \(\) => \{[\s\S]{0,160}classList\.add\('no-personal-cover'\)/);
+  assert.ok(profileJs.includes("else cover.src = defaultCover;"));
+  assert.match(profileJs, /coverOptions\.find/);
+  assert.match(profileJs, /cover\.src = defaultCover;/);
+  assert.match(profileJs, /cover\.onerror = \(\) => \{[\s\S]{0,500}classList\.add\('no-personal-cover'\)/);
   assert.match(profileJs, /const avatarFallback = \$\('#avatarFallback'\);/);
   assert.match(profileJs, /Choose a photo up to 20 MB\. Your existing photo was kept\./);
   assert.match(profileJs, /The cover is larger than 1 MB\. Choose a smaller image; your existing cover was kept\./);
