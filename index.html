@@ -1348,15 +1348,15 @@ html[dir="rtl"] .footer-install { text-align: right; }
 .home-page .button-search{grid-column:auto;min-block-size:44px;min-width:0}
 }
 @media(max-width:520px){.home-page .hero-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.home-page .home-pacer-line{display:flex;align-items:center;gap:12px;margin-top:12px;overflow:hidden;border:1px solid #538e89;border-radius:12px;background:#103538;color:#fff;min-height:72px}
+.home-page .home-pacer-line{display:flex;text-decoration:none;cursor:pointer;align-items:center;gap:12px;margin-top:12px;overflow:hidden;border:1px solid #538e89;border-radius:12px;background:#103538;color:#fff;min-height:72px}
 .home-pacer-line .pacer-banner-photo{width:23%;max-width:220px;align-self:stretch;object-fit:cover;object-position:center 45%;border-inline-end:3px solid #f2b718}
 .home-pacer-line .pacer-banner-copy{flex:1;min-width:0;padding-block:8px}
 .home-pacer-line h3{font-size:clamp(1.15rem,2vw,1.5rem);line-height:1.2;margin:0 0 3px;color:#fff}
 .home-pacer-line h3 span{color:#f2ce76}
 .home-pacer-line p{font-size:.9375rem;line-height:1.3;margin:0;color:#d4e4e3}
-.home-page .home-pacer-line a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;margin-inline-end:12px;color:#102c30;background:#f2b718;border-radius:999px;font-size:.9375rem;font-weight:700;text-decoration:none;text-align:center}
-.home-page .home-pacer-line a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media(max-width:520px){.home-page .home-pacer-line{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 9px}.home-pacer-line .pacer-banner-photo{width:76px;height:100%;max-width:none;grid-row:1/3}.home-pacer-line .pacer-banner-copy{padding:8px 8px 3px 0}.home-page .home-pacer-line a{justify-self:start;margin:3px 8px 8px 0;padding:6px 12px}.home-pacer-line p{font-size:.875rem}}
+.home-page .home-pacer-line .pacer-banner-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;margin-inline-end:12px;color:#102c30;background:#f2b718;border-radius:999px;font-size:.9375rem;font-weight:700;text-decoration:none;text-align:center}
+.home-page .home-pacer-line:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:520px){.home-page .home-pacer-line{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 9px}.home-pacer-line .pacer-banner-photo{width:76px;height:100%;max-width:none;grid-row:1/3}.home-pacer-line .pacer-banner-copy{padding:8px 8px 3px 0}.home-page .home-pacer-line .pacer-banner-cta{justify-self:start;margin:3px 8px 8px 0;padding:6px 12px}.home-pacer-line p{font-size:.875rem}}
 
 /* Full-bleed homepage hero: original photo, responsive crop and readable copy. */
 .home-page .hero-inner{position:static;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
@@ -1618,11 +1618,11 @@ html[dir="rtl"] .footer-install { text-align: right; }
           <p class="directory-status" data-en="Loading approved coaches…" data-ar="جارٍ تحميل المدربين المعتمدين…">Loading approved coaches…</p>
         </div>
         <p class="directory-disclaimer" data-en="Only profiles approved by MZ Active are shown. No ratings or credentials are added by the directory." data-ar="تعرض الصفحة الملفات التي اعتمدتها MZ Active فقط. ولا يضيف الدليل تقييمات أو مؤهلات من عنده.">Only profiles approved by MZ Active are shown. No ratings or credentials are added by the directory.</p>
-        <div class="home-pacer-line">
+        <a class="home-pacer-line" href="pacer.html#champions">
           <picture class="responsive-photo" style="display:contents"><source type="image/webp" srcset="assets/images/responsive/sports/running-320w.webp"><img class="pacer-banner-photo" src="assets/images/sports/running.webp?v=20261118" alt="" loading="lazy" decoding="async" width="220" height="80"></picture>
           <div class="pacer-banner-copy"><h3><span data-en="Discover Our Pacers" data-ar="اكتشف مرافقي السباقات">Discover Our Pacers</span></h3><p data-en="Your race. Your pace. Your goal." data-ar="سباقك. وتيرتك. هدفك.">Your race. Your pace. Your goal.</p></div>
-          <a href="pacer.html#champions"><span data-en="Find a Pacer" data-ar="ابحث عن مرافق">Find a Pacer</span>&nbsp;<span aria-hidden="true">↗</span></a>
-        </div>
+          <span class="pacer-banner-cta"><span data-en="Find a Pacer" data-ar="ابحث عن مرافق">Find a Pacer</span>&nbsp;<span aria-hidden="true">↗</span></span>
+        </a>
       </div>
     </section>
 
