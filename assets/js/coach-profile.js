@@ -110,7 +110,8 @@
       const entries = [
         Number(p.experience_years) > 0 ? p.experience_years + t(' years of experience', ' سنوات خبرة') : '',
         String(p.qualifications || '').trim(),
-        p.credentials?.certificate_name
+        p.credentials?.certificate_name,
+        ...(p.achievements || []).map(achievement => achievement?.title).filter(Boolean).slice(0, 3)
       ].filter(Boolean);
       posterCredentials.replaceChildren(...[...new Set(entries)].map(value => node('li', value)));
       posterCredentials.hidden = !posterCredentials.children.length;
@@ -248,18 +249,11 @@
     if (p.viewer?.owner) q('.profile-heading')?.classList.add('owner-preview');
     const heading = q('.profile-heading');
     heading?.classList.toggle('public-heading', !(p.viewer?.owner));
-    heading?.classList.toggle('coach-reference-layout', publicCoach);
-    if (publicCoach) {
-      q('.identity-photo-wrap')?.append(q('.name-line'));
-      q('.identity-row')?.append(details);
-      const portfolioServices = $('#portfolioServices');
-      const publicServices = (p.services || []).filter(Boolean);
-      $('#portfolioServiceList').replaceChildren(...publicServices.map(service => node('li', service)));
-      portfolioServices.hidden = !publicServices.length;
-      const whatsapp = $('#portfolioWhatsApp');
-      whatsapp.hidden = !/^\d{8,15}$/.test(number);
-      if (!whatsapp.hidden) whatsapp.href = 'https://wa.me/' + number;
-    }
+    heading?.classList.toggle('coach-editorial', publicCoach);
+    const whatsapp = $('#portfolioWhatsApp');
+    whatsapp.hidden = !publicCoach || !/^\d{8,15}$/.test(number);
+    if (!whatsapp.hidden) whatsapp.href = 'https://wa.me/' + number;
+
   }
 
   function actionButton(label, className, id) {
