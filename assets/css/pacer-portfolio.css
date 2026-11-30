@@ -109,3 +109,21 @@ body.pacer-portfolio {
   .pacer-hero .pacer-photo { width: min(100%, 12rem); justify-self: center; }
   .pacer-content { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Premium portfolio: shared visual identity, no empty panels. */
+body.pacer-portfolio{background:#0b2325;color:#f1f6f3;min-height:100vh}
+.pacer-portfolio .pacer-shell{width:min(1080px,92%)}
+.pacer-portfolio .pacer-hero{background:linear-gradient(145deg,#174440,#102c2e);border-color:#a98b50;border-radius:20px;box-shadow:0 16px 48px #0003}
+.pacer-portfolio .pacer-hero:has(.pacer-photo){grid-template-columns:minmax(0,260px) minmax(0,1fr)}
+.pacer-portfolio .pacer-hero .pacer-photo{object-fit:contain;object-position:center;background:#0d292a;border:1px solid #59736a}
+.pacer-portfolio .pacer-role{color:#e9c779;letter-spacing:.07em;font-size:.85rem}
+.pacer-portfolio .pacer-identity h1{color:#f1d28a;text-align:start;margin-block:.65rem}
+.pacer-portfolio .pacer-content{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:stretch}
+.pacer-portfolio .pacer-panel{background:#123334;color:#edf4f0;border:1px solid #365b55;padding:clamp(1rem,3vw,1.6rem);border-radius:16px}
+.pacer-portfolio .pacer-panel h2{border-inline-start:3px solid #e9c779;padding-inline-start:.7rem;color:#e9c779}
+.pacer-portfolio .pacer-socials a{color:#e9c779}
+.pacer-portfolio .pacer-race-photo{width:100%;margin:0;justify-items:stretch}
+.pacer-portfolio .pacer-race-photo a{display:grid;place-items:center;background:#0c2729}
+.pacer-portfolio .pacer-race-photo img{width:100%;height:clamp(180px,26vw,300px);object-fit:contain;object-position:center}
+.pacer-portfolio .pacer-hero .pacer-booking>a:first-child{flex:1 1 100%;min-height:48px}
+@media(max-width:590px){.pacer-portfolio .pacer-hero:has(.pacer-photo){grid-template-columns:minmax(0,1fr)}.pacer-portfolio .pacer-hero .pacer-photo{width:min(100%,15rem)}.pacer-portfolio .pacer-content{grid-template-columns:minmax(0,1fr)}.pacer-portfolio .pacer-hero .pacer-booking :is(a,button){flex:1 1 auto}}
