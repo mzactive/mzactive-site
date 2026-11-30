@@ -89,6 +89,7 @@
       return;
     }
     const p = profile;
+    const publicCoach = !p.viewer?.owner && ['coach', 'bodybuilding_coach'].includes(p.provider_type || 'coach');
     q('.load-notice').hidden = true;
     q('.profile-page').hidden = false;
     q('.profile-page').setAttribute('aria-busy', 'false');
@@ -102,12 +103,13 @@
     if (posterBio) {
       const description = String(p.bio || '').trim();
       const savedBio = description && !/^Profile awaiting completion by the provider\.?$/i.test(description);
-      const hasPublicCoachRole = !p.viewer?.owner && ['coach', 'bodybuilding_coach'].includes(p.provider_type || 'coach');
       const city = [p.city, p.country].filter(Boolean).join(t(', ', '، '));
       const role = roleName(p);
-      const fallback = hasPublicCoachRole ? (city ? t(
-        role + ' based in ' + city + '.', role + ' في ' + city + '.'
-      ) : t(role + ' on MZActive.', role + ' في MZActive.')) : '';
+      const specialties = (p.specialties || []).filter(Boolean).join(t(', ', '، '));
+      const fallback = publicCoach ? [
+        city ? t(role + ' based in ' + city + '.', role + ' في ' + city + '.') : t(role + ' on MZActive.', role + ' في MZActive.'),
+        specialties ? t('Coaching focus — ' + specialties + '.', 'مجالات التدريب — ' + specialties + '.') : ''
+      ].filter(Boolean).join(' ') : '';
       posterBio.textContent = savedBio ? description : fallback;
       posterBio.hidden = !posterBio.textContent;
     }
@@ -123,7 +125,7 @@
     const details=$('#posterDetails');
     if(details){
       details.replaceChildren();
-      if (p.viewer?.owner) addFact(details, t('Location', 'الموقع'), [p.city, p.country].filter(Boolean).join(', '));
+      addFact(details, t('Location', 'الموقع'), [p.city, p.country].filter(Boolean).join(t(', ', '، ')));
       addFact(details,t('Languages','اللغات'),(p.languages||[]).join(' · '));
       addFact(details,t('Session format','نوع الجلسة'),({online:t('Online','عن بُعد'),'in-person':t('In person','حضوري'),both:t('Online & in person','عن بُعد وحضوري')}[p.coaching_mode]||''));
       addFact(details,t('Program lengths','مدد البرامج'),(p.program_durations||[]).map(m=>m+t(' mo',' شهر')).join(' · '));
@@ -250,7 +252,20 @@
     q('.profile-layout')?.classList.add('public-layout');
     const layout=q('.profile-layout');if(layout&&!layout.dataset.activePanel)layout.dataset.activePanel='overview';
     if (p.viewer?.owner) q('.profile-heading')?.classList.add('owner-preview');
-    q('.profile-heading')?.classList.toggle('public-heading', !(p.viewer?.owner));
+    const heading = q('.profile-heading');
+    heading?.classList.toggle('public-heading', !(p.viewer?.owner));
+    heading?.classList.toggle('coach-reference-layout', publicCoach);
+    if (publicCoach) {
+      q('.identity-photo-wrap')?.append(q('.name-line'));
+      q('.identity-row')?.append(details);
+      const portfolioServices = $('#portfolioServices');
+      const publicServices = (p.services || []).filter(Boolean);
+      $('#portfolioServiceList').replaceChildren(...publicServices.map(service => node('li', service)));
+      portfolioServices.hidden = !publicServices.length;
+      const whatsapp = $('#portfolioWhatsApp');
+      whatsapp.hidden = !/^\d{8,15}$/.test(number);
+      if (!whatsapp.hidden) whatsapp.href = 'https://wa.me/' + number;
+    }
   }
 
   function actionButton(label, className, id) {
