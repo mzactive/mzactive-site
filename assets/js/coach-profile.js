@@ -140,16 +140,40 @@
     $('#coachType').textContent = roleName(p);
 
     const cover = $('#coverPhoto');
-    q('.cover-wrap')?.classList.toggle('no-personal-cover', !(p.has_cover || privateCoverPreview));
+    const coverWrap = q('.cover-wrap');
+    const sport = [p.provider_type, p.sport, p.sports, ...(p.specialties || [])].flat().filter(Boolean).join(' ').toLowerCase();
+    const coverOptions = [
+      [/physio|علاج طبيعي/, 'physiotherapy-640w'],
+      [/massage|تدليك/, 'sports-massage-640w'],
+      [/nutrition|تغذية/, 'sports-nutrition-640w'],
+      [/triathlon|ترايثلون|ثلاثي/, 'triathlon-960w'],
+      [/running|endurance|marathon|track|جري|تحمل|ماراثون/, 'running-960w'],
+      [/swim|سباحة/, 'swimming-960w'],
+      [/cycl|دراج/, 'cycling-960w'],
+      [/hyrox|هايروكس/, 'hyrox-960w'],
+      [/crossfit|كروس/, 'crossfit-960w'],
+      [/boxing|kickboxing|ملاكمة/, 'boxing-960w'],
+      [/bodybuilding|strength|fitness|كمال الأجسام|لياقة/, 'bodybuilding-960w'],
+      [/football|basketball|handball|team.sport|كرة/, 'team-sports-960w']
+    ];
+    const defaultCover = 'assets/images/responsive/sports/' + (coverOptions.find(([pattern]) => pattern.test(sport))?.[1] || 'running-960w') + '.webp';
+    const hasCustomCover = Boolean(p.has_cover || privateCoverPreview);
+    coverWrap?.classList.remove('no-personal-cover');
+    coverWrap?.classList.toggle('automatic-cover', !hasCustomCover);
     if (cover) {
       cover.onerror = () => {
-        cover.onerror = null;
-        q('.cover-wrap')?.classList.add('no-personal-cover');
+        coverWrap?.classList.add('automatic-cover');
+        cover.onerror = () => {
+          cover.onerror = null;
+          cover.removeAttribute('src');
+          coverWrap?.classList.add('no-personal-cover');
+        };
+        cover.src = defaultCover;
       };
       cover.closest('picture')?.querySelectorAll('source').forEach(source => source.remove());
       if (privateCoverPreview) cover.src = privateCoverPreview;
       else if (p.has_cover) cover.src = `${endpoint}/cover?v=${encodeURIComponent(p.cover_updated_at || '')}`;
-      else cover.removeAttribute('src');
+      else cover.src = defaultCover;
     }
     const avatarFallback = $('#avatarFallback');
     avatarFallback.textContent = initials(p.display_name);
@@ -719,7 +743,7 @@
       privateCoverPreview = URL.createObjectURL(file);
       $('#coverPhoto').src = privateCoverPreview;
       profile.has_cover = true;
-      q('.cover-wrap')?.classList.remove('no-personal-cover');
+      q('.cover-wrap')?.classList.remove('no-personal-cover', 'automatic-cover');
       profile.cover_updated_at = result.updated_at;
       output.textContent = result.status === 'approved'
         ? t('Cover photo published.','تم نشر صورة الغلاف.')
