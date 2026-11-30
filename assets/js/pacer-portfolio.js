@@ -1,6 +1,12 @@
 (() => {
   const apiBase = window.MZACTIVE_API_BASE || '';
   const profile = document.getElementById('profileCard');
+  const featuredMedia = {
+    '98bc08e0-8687-41c2-9652-3c1d5be1eb66': {
+      portrait: 'assets/pacers/mubarak/portrait.jpg',
+      race: 'assets/pacers/mubarak/race.jpg'
+    }
+  };
   const id = new URLSearchParams(location.search).get('id') || '';
   const translate = (en, ar) => document.documentElement.lang === 'ar' ? ar : en;
   const element = (tag, content, className) => {
@@ -43,12 +49,22 @@
 
   function renderPacer(pacer) {
     const hero = element('article', '', 'pacer-hero');
-    if (pacer.has_photo) {
+    const media = Object.hasOwn(featuredMedia, pacer.id) ? featuredMedia[pacer.id] : null;
+    if (pacer.has_photo || media) {
       const photo = element('img', '', 'pacer-photo');
       photo.alt = pacer.display_name;
-      photo.addEventListener('error', () => photo.remove(), { once: true });
-      photo.src = apiBase + '/api/pacers/' + encodeURIComponent(pacer.id) + '/photo?v='
-        + encodeURIComponent(pacer.photo_updated_at || '');
+      const useFeaturedPortrait = () => {
+        photo.classList.add('pacer-photo-featured');
+        photo.src = media.portrait;
+      };
+      photo.addEventListener('error', () => {
+        if (media && !photo.classList.contains('pacer-photo-featured')) useFeaturedPortrait();
+        else photo.remove();
+      });
+      if (pacer.has_photo) {
+        photo.src = apiBase + '/api/pacers/' + encodeURIComponent(pacer.id) + '/photo?v='
+          + encodeURIComponent(pacer.photo_updated_at || '');
+      } else useFeaturedPortrait();
       hero.append(photo);
     }
 
@@ -119,6 +135,18 @@
     booking.append(book, share, element('small', translate('Subject to availability and confirmation.', 'يخضع الطلب للتوفر والتأكيد.')), feedback);
     content.append(booking);
     profile.replaceChildren(hero, content);
+    if (media) {
+      const gallery = panel('Race Photo', 'صورة من السباق', 'pacer-race-photo');
+      const racePhoto = element('img');
+      racePhoto.alt = translate(pacer.display_name + ' running during a race', pacer.display_name + ' أثناء السباق');
+      racePhoto.width = 908;
+      racePhoto.height = 1600;
+      racePhoto.loading = 'lazy';
+      racePhoto.addEventListener('error', () => gallery.remove(), { once: true });
+      racePhoto.src = media.race;
+      gallery.append(racePhoto);
+      profile.append(gallery);
+    }
   }
 
   let pacer;

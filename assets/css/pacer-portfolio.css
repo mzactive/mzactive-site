@@ -68,3 +68,10 @@ body.pacer-portfolio {
   .pacer-content { grid-template-columns: minmax(0, 1fr); }
   .pacer-booking { grid-row: 1; }
 }
+
+.pacer-hero .pacer-photo-featured {
+  object-position: 53% 35%;
+  aspect-ratio: 4 / 3;
+}
+.pacer-race-photo { box-sizing: border-box; margin-block-start: 1rem; width: min(100%, 27rem); }
+.pacer-race-photo img { display: block; width: 100%; height: auto; border-radius: .6rem; }
