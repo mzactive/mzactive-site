@@ -37,7 +37,10 @@
     photoFailed: ['Details saved. The photo could not be uploaded. Save again to retry.', 'تم حفظ البيانات. تعذر رفع الصورة. احفظ مجدداً لإعادة المحاولة.'],
     photoLoading: ['Preparing photo…', 'جارٍ تجهيز الصورة…'],
     photoReady: ['Photo ready. Save to upload it.', 'الصورة جاهزة. احفظ الملف لرفعها.'],
-    badPhoto: ['Could not open that image. Choose a JPEG, PNG or WebP up to 20 MB.', 'تعذر فتح الصورة. اختر JPEG أو PNG أو WebP بحجم لا يتجاوز ٢٠ ميغابايت.'],
+    badPhoto: ['Could not open that image. Try a JPG or PNG copy of the photo.', 'تعذر فتح الصورة. جرّب نسخة من الصورة بصيغة JPG أو PNG.'],
+    photoTooLarge: ['Choose a photo up to 20 MB.', 'اختر صورة بحجم لا يتجاوز ٢٠ ميغابايت.'],
+    photoOnlySaved: ['Photo saved. Check your publishing status from your account.', 'تم حفظ الصورة. تحقق من حالة النشر من حسابك.'],
+    photoOnlyFailed: ['Could not save the photo. You can try again.', 'تعذر حفظ الصورة. يمكنك المحاولة مرة أخرى.'],
     durations: ['Choose at least one program length.', 'اختر مدة واحدة على الأقل للبرامج.'],
     name: ['Enter your name.', 'أدخل اسمك.'],
     preparing: ['Preparing PNG…', 'جارٍ تجهيز صورة PNG…'],
@@ -373,6 +376,7 @@
   function updateBusy() {
     $('fields').disabled = saving;
     $('save').disabled = saving || preparingPhoto;
+    $('savePhoto').disabled = saving || preparingPhoto || !photoFile;
     $('export').disabled = exporting || preparingPhoto || saving;
   }
 
@@ -398,28 +402,14 @@
     event.target.disabled = true;
     updateBusy();
     say('saveStatus', 'photoLoading');
-    const url = URL.createObjectURL(file);
     try {
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20_000_000) throw error('invalid_photo');
-      const image = await loadImage(url);
-      const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#173335';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      let processed = await toBlob(canvas, 'image/jpeg', .85);
-      if (processed.size > 1_000_000) processed = await toBlob(canvas, 'image/jpeg', .65);
-      if (processed.size > 1_000_000) throw error('photo_too_large');
+      const processed = await window.MZActiveProfilePhoto.prepare(file);
       await showPhoto(processed);
       photoFile = processed;
       say('saveStatus', 'photoReady');
-    } catch {
-      say('saveStatus', 'badPhoto');
+    } catch (failure) {
+      say('saveStatus', failure.message === 'photo_too_large' ? 'photoTooLarge' : 'badPhoto');
     } finally {
-      URL.revokeObjectURL(url);
       event.target.value = '';
       event.target.disabled = false;
       preparingPhoto = false;
@@ -457,11 +447,7 @@
       status: saved.status === 'approved' ? 'approved' : 'pending' };
     if (photoFile) {
       try {
-        const result = await (await api('/api/me/profile/photo?expected_updated_at=' + encodeURIComponent(profile.updated_at), {
-          method: 'PUT', headers: { 'content-type': photoFile.type }, body: photoFile,
-        })).json();
-        profile = { ...profile, updated_at: result.updated_at, status: 'pending' };
-        photoFile = null;
+        await saveSelectedPhoto();
       } catch (failure) {
         return failure.status === 409 || failure.status === 401 ? 'stale' : 'photoFailed';
       }
@@ -469,6 +455,37 @@
     if (profile.status === 'approved') return 'saved';
     return saved.submission_state === 'draft' ? 'draft' : 'pending';
   }
+
+  async function saveSelectedPhoto() {
+    if (demo) {
+      localStorage.setItem(demoKey, JSON.stringify({ ...readDemo(), photo: await readDataUrl(photoFile) }));
+    } else {
+      const result = await (await api('/api/me/profile/photo?expected_updated_at=' + encodeURIComponent(profile.updated_at), {
+        method: 'PUT', headers: { 'content-type': photoFile.type }, body: photoFile,
+      })).json();
+      if (!result.photo_uploaded) throw error('photo_upload_failed');
+      profile = { ...profile, updated_at: result.updated_at, has_profile_photo: true,
+        status: result.status === 'pending_review' ? 'pending' : profile.status };
+    }
+    photoFile = null;
+  }
+
+  $('savePhoto').addEventListener('click', async () => {
+    if (!profile || !photoFile || saving || preparingPhoto) return;
+    saving = true;
+    updateBusy();
+    say('saveStatus', 'save');
+    try {
+      await saveSelectedPhoto();
+      say('saveStatus', 'photoOnlySaved');
+      void availability(profile);
+    } catch (failure) {
+      say('saveStatus', failure.status === 409 || failure.status === 401 ? 'stale' : 'photoOnlyFailed');
+    } finally {
+      saving = false;
+      updateBusy();
+    }
+  });
 
   editor.addEventListener('submit', async event => {
     event.preventDefault();
