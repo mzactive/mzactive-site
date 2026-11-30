@@ -1356,7 +1356,7 @@ html[dir="rtl"] .footer-install { text-align: right; }
 .home-pacer-line p{font-size:.9375rem;line-height:1.3;margin:0;color:#d4e4e3}
 .home-page .home-pacer-line .pacer-banner-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;margin-inline-end:12px;color:#102c30;background:#f2b718;border-radius:999px;font-size:.9375rem;font-weight:700;text-decoration:none;text-align:center}
 .home-page .home-pacer-line:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media(max-width:520px){.home-page .home-pacer-line{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 9px}.home-pacer-line .pacer-banner-photo{width:76px;height:100%;max-width:none;grid-row:1/3}.home-pacer-line .pacer-banner-copy{padding:8px 8px 3px 0}.home-page .home-pacer-line .pacer-banner-cta{justify-self:start;margin:3px 8px 8px 0;padding:6px 12px}.home-pacer-line p{font-size:.875rem}}
+@media(max-width:520px){.home-page .home-pacer-line{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 9px}.home-pacer-line .pacer-banner-photo{width:76px;height:100%;max-width:none;grid-column:1;grid-row:1/3}.home-pacer-line .pacer-banner-copy{grid-column:2;grid-row:1;padding:8px 8px 3px 0}.home-page .home-pacer-line .pacer-banner-cta{grid-column:2;grid-row:2;justify-self:start;max-width:100%;box-sizing:border-box;min-height:44px;white-space:nowrap;flex-shrink:0;margin:3px 8px 8px 0;padding:6px 12px;font-size:.875rem}.home-pacer-line p{font-size:.875rem}}
 
 /* Full-bleed homepage hero: original photo, responsive crop and readable copy. */
 .home-page .hero-inner{position:static;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
