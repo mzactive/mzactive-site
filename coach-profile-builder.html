@@ -15,7 +15,8 @@
   <script src="assets/js/api-base.js" defer></script>
   <script src="assets/js/auth-session.js" defer></script>
   <script src="assets/js/coach-profile-copy.js?v=2" defer></script>
-  <script src="assets/js/coach-profile-builder.js?v=editorial-1" defer></script>
+  <script src="assets/js/profile-photo-upload.js?v=1" defer></script>
+  <script src="assets/js/coach-profile-builder.js?v=photo-1" defer></script>
 </head>
 <body>
   <main>
@@ -70,10 +71,11 @@
             <label class="wide"><span data-en="About" data-ar="نبذة عن المدرب"></span><textarea name="bio" maxlength="4000" rows="4" dir="auto"></textarea></label>
             <label class="wide"><span data-en="Qualifications and achievements" data-ar="المؤهلات والإنجازات"></span><textarea name="qualifications" maxlength="1500" rows="3" dir="auto"></textarea></label>
             <label class="wide"><span data-en="Services (one per line)" data-ar="الخدمات (خدمة واحدة في كل سطر)"></span><textarea name="services" maxlength="1452" rows="3" dir="auto"></textarea></label>
-            <label class="wide"><span data-en="Profile photo" data-ar="صورة الملف الشخصي"></span><input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <label class="wide"><span data-en="Profile photo" data-ar="صورة الملف الشخصي"></span><input id="photoFile" type="file" accept="image/*,.heic,.heif"></label>
           </div>
-          <p id="photoHint" class="hint" data-en="JPEG, PNG or WebP. New photos are subject to the existing review process." data-ar="JPEG أو PNG أو WebP. تخضع الصور الجديدة لإجراءات المراجعة المعمول بها."></p>
+          <p id="photoHint" class="hint" data-en="Choose a photo up to 20 MB. Large photos are resized automatically." data-ar="اختر صورة بحجم لا يتجاوز ٢٠ ميغابايت. يُصغّر حجم الصور الكبيرة تلقائيًا."></p>
           <div class="actions">
+            <button id="savePhoto" class="secondary" type="button" disabled data-en="Save photo only" data-ar="حفظ الصورة فقط">Save photo only</button>
             <button id="save" type="submit" data-en="Save profile" data-ar="حفظ الملف"></button>
             <a id="advanced" href="providers.html?edit=1#provider-portal" data-en="Privacy and contact settings" data-ar="إعدادات الخصوصية والتواصل"></a>
           </div>

@@ -278,7 +278,7 @@
     const photoInput = node('input');
     photoInput.id = 'photoInput';
     photoInput.type = 'file';
-    photoInput.accept = 'image/jpeg,image/png,image/webp';
+    photoInput.accept = 'image/*,.heic,.heif';
     photoInput.hidden = true;
     actions.append(edit, changePhoto, photoInput);
     const cover = q('.cover-wrap');
@@ -667,18 +667,11 @@
   async function uploadPhoto(file) {
     const output = $('#photoStatus');
     if (!file) return;
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
-      output.textContent = t('Choose a JPG, PNG or WebP photo. Your existing photo was kept.','اختر صورة JPG أو PNG أو WebP. تم الاحتفاظ بصورتك الحالية.');
-      return;
-    }
-    if (file.size > 1_000_000) {
-      output.textContent = t('The photo is larger than 1 MB. Choose a smaller image; your existing photo was kept.','حجم الصورة أكبر من ١ ميغابايت. اختر صورة أصغر؛ تم الاحتفاظ بصورتك الحالية.');
-      return;
-    }
     $('#changePhoto').disabled = true;
     output.textContent = t('Uploading photo…','جارٍ تحميل الصورة…');
     try {
-      const result = await api('/api/me/profile/photo', ownerToken, { method:'PUT', headers:{ 'content-type':file.type }, body:file });
+      const photo = await window.MZActiveProfilePhoto.prepare(file);
+      const result = await api('/api/me/profile/photo', ownerToken, { method:'PUT', headers:{ 'content-type':photo.type }, body:photo });
       const awaitingReview = result.status === 'pending_review';
       output.textContent = awaitingReview
         ? t('Photo saved for review. The current API returns the profile to pending review before it can appear publicly again.','تم حفظ الصورة للمراجعة. يعيد الخادم الحالي الملف إلى حالة انتظار المراجعة قبل ظهوره للعامة مجدداً.')
@@ -689,14 +682,14 @@
       }
       const image = $('#portrait');
       if (privatePhotoPreview) URL.revokeObjectURL(privatePhotoPreview);
-      privatePhotoPreview = URL.createObjectURL(file);
+      privatePhotoPreview = URL.createObjectURL(photo);
       image.onerror = () => { image.hidden = true; $('#avatarFallback').hidden = false; };
       image.src = privatePhotoPreview;
       image.hidden = false;
       $('#avatarFallback').hidden = true;
     } catch (err) {
       output.textContent = err.message === 'photo_too_large'
-        ? t('The photo is larger than 1 MB. Your existing photo was kept.','حجم الصورة أكبر من ١ ميغابايت. تم الاحتفاظ بصورتك الحالية.')
+        ? t('Choose a photo up to 20 MB. Your existing photo was kept.','اختر صورة بحجم لا يتجاوز ٢٠ ميغابايت. تم الاحتفاظ بصورتك الحالية.')
         : err.message === 'invalid_photo'
           ? t('Choose a valid JPG, PNG or WebP photo. Your existing photo was kept.','اختر صورة JPG أو PNG أو WebP صالحة. تم الاحتفاظ بصورتك الحالية.')
           : err.message === 'unauthorized'

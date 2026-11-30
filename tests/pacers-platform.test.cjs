@@ -24,7 +24,7 @@ test('Pacers is a top-level navigation destination on every core page', () => {
 
 test('Pacers page follows the approved section order and bilingual copy', () => {
   const html = read('pacer.html');
-  const order = ['class="hero"', 'id="choose"', 'id="services"', 'id="champions"', 'id="join"', 'id="request"'];
+  const order = ['class="hero"', 'id="champions"', 'id="runiqPromo"', 'id="choose"', 'id="services"', 'id="join"', 'id="request"'];
   let cursor = -1;
   for (const marker of order) {
     const next = html.indexOf(marker, cursor + 1);
@@ -128,5 +128,5 @@ test('Pacers promotes Run IQ near the top without altering discovery', () => {
     '"Discover My Pace":"اكتشف وتيرتي"',
   ]) assert.ok(html.includes(marker), marker);
   const hero = html.indexOf('class="hero"'), promo = html.indexOf('id="runiqPromo"'), choose = html.indexOf('id="choose"');
-  assert.ok(hero > -1 && promo > hero && choose > promo, 'promo must sit between hero and Pacer discovery');
+  assert.ok(hero > -1 && promo > hero && choose > promo, 'promo must sit between hero and pacing service choices');
 });

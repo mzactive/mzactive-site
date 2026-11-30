@@ -39,10 +39,10 @@ test('Management Portal upload guidance and errors are explicit and bilingual', 
 test('provider portal explains photo limits and preserves existing files on failure', () => {
   assert.match(providerJs, /id="photoFileInfo" class="fine" aria-live="polite"/);
   assert.match(providerJs, /function photoErrorMessage\(code\)/);
-  assert.match(providerJs, /photo_too_large:'The photo is larger than 1 MB\. Your existing photo was kept\./);
-  assert.match(providerJs, /invalid_photo:'Choose a valid JPG, PNG or WebP photo\. Your existing photo was kept\./);
-  assert.match(providerJs, /The photo is larger than 1 MB\. Choose a smaller file; your existing photo was not changed\./);
-  assert.match(providerJs, /JPG, PNG or WebP photo from your phone or computer \(maximum 1 MB\)/);
+  assert.match(providerJs, /photo_too_large:'The selected image could not be saved\. Try a photo under 20 MB\. Your existing photo was kept\./);
+  assert.match(providerJs, /invalid_photo:'This browser could not open the photo\. Try a JPG or PNG copy\./);
+  assert.match(providerJs, /photo_upload_failed:'The photo could not be uploaded\. Your existing photo was kept\./);
+  assert.match(providerJs, /Choose a photo from your phone or computer, up to 20 MB\. Large photos are resized automatically\./);
   assert.match(providerJs, /photoError=photoErrorMessage\(err\.message\)/);
 });
 
@@ -51,7 +51,7 @@ test('public coach profile uses stored images with safe local fallbacks', () => 
   assert.ok(profileJs.includes("else cover.removeAttribute('src');"));
   assert.match(profileJs, /cover\.onerror = \(\) => \{[\s\S]{0,160}classList\.add\('no-personal-cover'\)/);
   assert.match(profileJs, /const avatarFallback = \$\('#avatarFallback'\);/);
-  assert.match(profileJs, /The photo is larger than 1 MB\. Choose a smaller image; your existing photo was kept\./);
+  assert.match(profileJs, /Choose a photo up to 20 MB\. Your existing photo was kept\./);
   assert.match(profileJs, /The cover is larger than 1 MB\. Choose a smaller image; your existing cover was kept\./);
   assert.match(profileJs, /Choose a valid JPG, PNG or WebP photo\. Your existing photo was kept\./);
   assert.match(profileJs, /Choose a valid JPG, PNG or WebP cover\. Your existing cover was kept\./);
@@ -65,4 +65,16 @@ test('photo bytes and timestamps flow from D1 to every admin application list', 
   assert.match(worker, /cleanPublicFields\(safeParse\(row\.public_fields_json\)\)\.includes\("profile_photo"\)/);
   assert.ok((worker.match(/profile_photo_updated_at/g) || []).length >= 5);
   assert.ok((worker.match(/AS has_cover/g) || []).length >= 3);
+});
+
+test('coach photo preparation retains the server size limit and releases temporary URLs', () => {
+  const prep = read('assets/js/profile-photo-upload.js');
+  assert.match(prep, /maxInput = 20_000_000/);
+  assert.match(prep, /maxUpload = 1_000_000/);
+  assert.match(prep, /if \(file\.size > maxInput\) throw/);
+  assert.match(prep, /if \(blob\.size <= maxUpload\) return blob/);
+  assert.match(prep, /URL\.revokeObjectURL\(url\)/);
+  assert.match(providerJs, /prepareProfilePhoto\(file\)/);
+  assert.match(profileJs, /MZActiveProfilePhoto\.prepare\(file\)/);
+  assert.match(read('coach-profile-builder.html'), /id="savePhoto"/);
 });
