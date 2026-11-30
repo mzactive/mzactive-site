@@ -28,6 +28,8 @@
     pending: ['Profile saved and pending review.', 'تم حفظ الملف وهو قيد المراجعة.'],
     stale: ['Your account or profile changed. Reload before saving again.', 'تغيّر حسابك أو ملفك. أعد تحميل الصفحة قبل الحفظ مجدداً.'],
     failed: ['Could not confirm the save. Your edits are still here.', 'تعذر تأكيد الحفظ. ما زالت تعديلاتك هنا.'],
+    fillReady: ['MZActive drafted your bio from your coaching details. Edit it or save your profile to keep it.', 'صاغت MZActive نبذتك من بياناتك التدريبية. يمكنك تعديلها أو حفظ الملف للاحتفاظ بها.'],
+    fillKept: ['Your written bio is already in place.', 'نبذتك المكتوبة موجودة بالفعل.'],
     paused: ['Profile updates are temporarily paused. Your edits are still here.', 'تحديثات الملفات متوقفة مؤقتاً. ما زالت تعديلاتك هنا.'],
     photoFailed: ['Details saved. The photo could not be uploaded. Save again to retry.', 'تم حفظ البيانات. تعذر رفع الصورة. احفظ مجدداً لإعادة المحاولة.'],
     photoLoading: ['Preparing photo…', 'جارٍ تجهيز الصورة…'],
@@ -47,6 +49,7 @@
   };
 
   let profile;
+  let generatedBio = '';
   let session = '';
   let photo;
   let photoUrl;
@@ -151,6 +154,7 @@
     for (const key of ['experience_years', 'indicative_rate_qar']) control(key).value = p[key] ?? '';
     for (const box of control('program_durations')) box.checked = (p.program_durations || []).includes(Number(box.value));
     $('durations').hidden = p.provider_type !== 'coach';
+    generatedBio = '';
   }
 
   function draft() {
@@ -182,6 +186,22 @@
   }
 
   const initials = name => name.split(/\s+/u).filter(Boolean).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
+
+  function fillProfile(announce = false) {
+    const field = control('bio');
+    const current = window.MZActiveCoachCopy.savedBio(field.value);
+    if (!current || field.value === generatedBio) {
+      generatedBio = window.MZActiveCoachCopy.overview({ ...draft(), provider_type: profile.provider_type }, language.get());
+      field.value = generatedBio;
+      if (announce) say('fillProfileStatus', 'fillReady');
+    } else if (announce) say('fillProfileStatus', 'fillKept');
+  }
+
+  $('fillProfile').addEventListener('click', () => {
+    if (!profile || saving) return;
+    fillProfile(true);
+    render();
+  });
 
   function render() {
     if (!profile) return;
@@ -225,6 +245,7 @@
     $('language').textContent = tr('العربية', 'English');
     $('language').lang = tr('ar', 'en');
     for (const [id, key] of messages) paintStatus(id, key);
+    if (generatedBio && control('bio').value === generatedBio) fillProfile();
     render();
   }
 
@@ -269,6 +290,7 @@
         if (profile.review_note === 'Removed by owner') throw error('removed', 403);
       }
       fill(profile);
+      if (!demo && !window.MZActiveCoachCopy.savedBio(control('bio').value)) fillProfile(true);
       if (demo) {
         $('account').hidden = true;
         $('advanced').hidden = true;
@@ -428,6 +450,7 @@
         say('saveStatus', 'saved');
       } else {
         const status = await saveLive(data);
+        if (status === 'saved' || status === 'pending' || status === 'draft') generatedBio = '';
         say('saveStatus', status);
         if (status !== 'stale') void availability(profile);
       }
@@ -613,7 +636,10 @@
   $('retry').onclick = start;
   $('language').onclick = () => language.set(tr('ar', 'en'), { manual: true });
   document.addEventListener('mzactive:language-change', localize);
-  editor.addEventListener('input', render);
+  editor.addEventListener('input', event => {
+    if (event.target !== control('bio') && generatedBio && control('bio').value === generatedBio) fillProfile();
+    render();
+  });
   localize();
   void start();
 })();
