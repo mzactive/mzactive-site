@@ -99,7 +99,18 @@
     if (posterName) posterName.textContent = p.display_name || '';
     if (posterSpecialty) posterSpecialty.textContent = roleName(p);
     const posterBio = $('#posterBio'), posterCredentials = $('#posterCredentials');
-    if (posterBio) { const description=String(p.bio||'').trim(); const meaningful=description&&!/^Profile awaiting completion by the provider\.?$/i.test(description); posterBio.textContent=meaningful?description:''; posterBio.hidden=!meaningful; }
+    if (posterBio) {
+      const description = String(p.bio || '').trim();
+      const savedBio = description && !/^Profile awaiting completion by the provider\.?$/i.test(description);
+      const hasPublicCoachRole = !p.viewer?.owner && ['coach', 'bodybuilding_coach'].includes(p.provider_type || 'coach');
+      const city = [p.city, p.country].filter(Boolean).join(t(', ', '، '));
+      const role = roleName(p);
+      const fallback = hasPublicCoachRole ? (city ? t(
+        role + ' based in ' + city + '.', role + ' في ' + city + '.'
+      ) : t(role + ' on MZActive.', role + ' في MZActive.')) : '';
+      posterBio.textContent = savedBio ? description : fallback;
+      posterBio.hidden = !posterBio.textContent;
+    }
     if (posterCredentials) {
       const entries = [Number(p.experience_years)>0 ? p.experience_years+t(' years experience',' سنوات خبرة') : '', String(p.qualifications || '').trim(), p.credentials?.certificate_name, p.credentials?.certificate_issuer, p.credentials?.license_issuer, ...(p.specialties || [])].filter(Boolean);
       posterCredentials.replaceChildren(...entries.slice(0,5).map(value=>node('li',value)));

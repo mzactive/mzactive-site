@@ -1,11 +1,140 @@
-/* Public profile only; owner workspace and landing page untouched. */
-body.mza-coach-public:not(.home-page) .profile-heading.public-heading{max-width:900px;border:1px solid #b79652;border-radius:16px}
-body.mza-coach-public:not(.home-page) .profile-heading.public-heading .identity-row{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);padding:clamp(16px,4vw,38px);gap:20px;background:linear-gradient(135deg,#091d21,#103538)}
-body.mza-coach-public .public-heading .identity-photo-wrap .portrait{max-height:420px}
-body.mza-coach-public .public-heading .poster-bio:not([hidden]){font-size:15px;line-height:1.6}
-body.mza-coach-public .public-heading .poster-credentials li{font-size:14px}
-body.mza-coach-public .public-heading .profile-actions{gap:10px}
-body.mza-coach-public:not(.home-page) .public-heading .profile-actions .button{font-size:14px;min-height:48px;flex:1 1 145px}
-body.mza-coach-public:not(.home-page) .public-heading .profile-actions #book{order:-1;flex-basis:100%}
-body.mza-coach-public:has(.public-heading) .profile-layout[data-active-panel="overview"]{display:grid}
-@media(max-width:600px){body.mza-coach-public:not(.home-page) .profile-heading.public-heading .identity-row{padding:14px;gap:12px}body.mza-coach-public .public-heading .poster-bio:not([hidden]){font-size:12px}body.mza-coach-public .public-heading .poster-credentials li{font-size:12px}body.mza-coach-public .public-heading .identity-photo-wrap .portrait{max-height:280px}}
+/* Public visitors see the portfolio. The owner workspace keeps its own layout. */
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading {
+  max-width: 1000px;
+  margin: clamp(.8rem, 3vw, 2rem) auto 0;
+  border: 1px solid #48685c;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #102e28 !important;
+}
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading .identity-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .7fr);
+  grid-template-areas: "copy photo" "actions photo";
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 1rem clamp(1.15rem, 4vw, 3rem);
+  padding: clamp(1.1rem, 5vw, 3.1rem);
+  background: linear-gradient(135deg, #0a241f, #163c33);
+}
+body.mza-coach-public .public-heading .identity-copy {
+  grid-area: copy;
+  min-width: 0;
+  padding: 0;
+}
+body.mza-coach-public .public-heading :is(.smart-profile-brand, .poster-person, .poster-credentials, .profile-stats, .specialty-list, .poster-details) {
+  display: none !important;
+}
+body.mza-coach-public:not(.home-page) .public-heading .name-line {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  clip-path: none !important;
+  display: block;
+  margin: 0;
+}
+body.mza-coach-public:not(.home-page) .public-heading .name-line h1 {
+  margin: 0 0 .45rem;
+  color: #fff !important;
+  font-size: clamp(1.85rem, 5vw, 3.55rem);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+body.mza-coach-public:not(.home-page) .public-heading .headline {
+  display: block !important;
+  color: #efcf80 !important;
+  margin: .55rem 0 0;
+  font-size: clamp(1rem, 2vw, 1.3rem);
+  font-weight: 700;
+}
+body.mza-coach-public:not(.home-page) .public-heading .location:not(:empty) {
+  display: block !important;
+  color: #cde1d8 !important;
+  margin: .35rem 0 0;
+  font-size: 1rem;
+}
+body.mza-coach-public .public-heading .poster-bio:not([hidden]) {
+  display: block;
+  color: #e6f0ea;
+  margin: .95rem 0 0;
+  font-size: .98rem;
+  line-height: 1.65;
+  overflow: visible;
+}
+body.mza-coach-public .public-heading .identity-photo-wrap {
+  grid-area: photo;
+  width: 100%;
+  max-width: 365px;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  min-height: 0;
+  justify-self: center;
+  align-self: start;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #789488;
+  border-radius: .85rem;
+  background: #214a40;
+}
+body.mza-coach-public .public-heading .identity-photo-wrap :is(.portrait, .avatar-fallback) {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: center 23%;
+  border-radius: 0;
+}
+body.mza-coach-public .public-heading .identity-photo-wrap .avatar-fallback {
+  background: linear-gradient(145deg, #174637, #0d3026);
+  color: #f2d788;
+}
+body.mza-coach-public .public-heading .profile-actions {
+  grid-area: actions;
+  justify-content: flex-start;
+  align-self: start;
+  gap: .55rem;
+  padding: 0;
+  border: 0;
+}
+body.mza-coach-public:not(.home-page) .public-heading .profile-actions .button {
+  flex: 0 1 auto;
+  min-height: 44px;
+  font-size: .88rem;
+  padding-inline: .8rem;
+  border-color: #789488 !important;
+  color: #e6f0ea !important;
+}
+body.mza-coach-public:not(.home-page) .public-heading .profile-actions #book {
+  order: -1;
+  background: #efcf80 !important;
+  border-color: #efcf80 !important;
+  color: #102e28 !important;
+}
+body.mza-coach-public .public-heading .profile-social-tabs {
+  justify-content: flex-start;
+  background: #fffef8;
+  border-color: #d8e2db;
+}
+body.mza-coach-public:has(.public-heading) .profile-layout {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+body.mza-coach-public:has(.public-heading) .profile-layout[data-active-panel="overview"] { display: grid; }
+@media (max-width: 680px) {
+  body.mza-coach-public:not(.home-page) .profile-heading.public-heading .identity-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "photo" "copy" "actions";
+    grid-template-rows: auto;
+  }
+  body.mza-coach-public .public-heading .identity-photo-wrap {
+    max-width: 100%;
+    height: clamp(180px, 56vw, 290px);
+    aspect-ratio: auto;
+  }
+  body.mza-coach-public .public-heading .identity-photo-wrap .portrait { object-position: center 21%; }
+}
+body.mza-coach-public:has(.public-heading) .about-card:has(#bio[hidden]) { display: none; }
