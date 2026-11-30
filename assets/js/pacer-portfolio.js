@@ -112,7 +112,7 @@
       content.append(highlights);
     }
 
-    const booking = panel('Book Your Pacer', 'احجز مرافقك', 'pacer-booking');
+    const booking = element('div', '', 'pacer-booking');
     const book = element('a', translate('Request a Pacer', 'اطلب مرافقاً'));
     book.href = 'pacer.html?provider=' + encodeURIComponent(pacer.id) + '#request';
     const share = element('button', translate('Share Profile', 'مشاركة الملف'));
@@ -141,9 +141,11 @@
       contact.rel = 'noopener noreferrer';
       booking.append(contact);
     }
-    booking.append(share, element('small', translate('Subject to availability and confirmation.', 'يخضع الطلب للتوفر والتأكيد.')), feedback);
-    content.append(booking);
-    profile.replaceChildren(hero, content);
+    booking.append(share);
+    const note = element('small', translate('Subject to availability and confirmation.', 'يخضع الطلب للتوفر والتأكيد.'), 'pacer-booking-note');
+    identity.append(booking, note, feedback);
+    profile.replaceChildren(hero);
+    if (content.childElementCount) profile.append(content);
     if (media) {
       const gallery = panel('Race Photo', 'صورة من السباق', 'pacer-race-photo');
       const racePhoto = element('img');
@@ -153,7 +155,13 @@
       racePhoto.loading = 'lazy';
       racePhoto.addEventListener('error', () => gallery.remove(), { once: true });
       racePhoto.src = media.race;
-      gallery.append(racePhoto);
+      const fullPhoto = element('a');
+      fullPhoto.href = media.race;
+      fullPhoto.target = '_blank';
+      fullPhoto.rel = 'noopener noreferrer';
+      fullPhoto.setAttribute('aria-label', translate('Open full race photo', 'عرض صورة السباق بالحجم الكامل'));
+      fullPhoto.append(racePhoto);
+      gallery.append(fullPhoto);
       profile.append(gallery);
     }
   }
