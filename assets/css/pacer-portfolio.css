@@ -1,0 +1,70 @@
+body.pacer-portfolio {
+  margin: 0;
+  background: #f2f6f3;
+  color: #132f2d;
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+.pacer-portfolio .pacer-shell { width: min(1120px, 92%); margin-inline: auto; }
+.pacer-portfolio .pacer-profile-header { background: #092724; color: #fff; }
+.pacer-profile-header .pacer-shell,
+.pacer-profile-header nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .8rem 1.25rem;
+}
+.pacer-profile-header .pacer-shell { padding-block: .7rem; }
+.pacer-profile-header img { display: block; width: min(140px, 30vw); height: auto; }
+.pacer-profile-header a { display: inline-flex; align-items: center; min-height: 44px; color: #f2d487; }
+.pacer-profile-header button {
+  min-height: 44px;
+  color: #fff;
+  background: transparent;
+  border: 1px solid #688b80;
+  border-radius: 100px;
+  padding: .35rem .85rem;
+}
+.pacer-portfolio main { padding-block: 1.35rem 3rem; }
+.pacer-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #092724, #123e35);
+  color: #fff;
+}
+.pacer-hero:has(.pacer-photo) { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
+.pacer-hero .pacer-photo { display: block; width: 100%; height: 100%; max-height: 420px; object-fit: cover; object-position: center 30%; }
+.pacer-identity { min-width: 0; padding: clamp(1rem, 4vw, 2.5rem); }
+.pacer-photo + .pacer-identity { border-inline-start: 5px solid #e7c570; }
+.pacer-identity h1 { color: #fff; margin: .35rem 0; font-size: clamp(1.8rem, 4vw, 3.25rem); line-height: 1.15; overflow-wrap: anywhere; text-align: start; }
+.pacer-role { color: #f2d487; margin: 0; font-weight: 700; }
+.pacer-verified { color: #132f2d; background: #f2d487; padding: .25rem .65rem; border-radius: 100px; font-weight: 650; font-size: .85rem; }
+.pacer-location { color: #e0ece5; margin: .6rem 0 0; text-align: start; }
+.pacer-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .65rem; margin: 1.2rem 0 0; }
+.pacer-facts div { border-inline-start: 2px solid #e7c570; padding-inline-start: .6rem; min-width: 0; }
+.pacer-facts dt { color: #f2d487; font-size: .85rem; }
+.pacer-facts dd { color: #fff; margin: .15rem 0 0; font-weight: 650; overflow-wrap: anywhere; text-align: start; }
+.pacer-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-block-start: 1rem; align-items: start; }
+.pacer-panel { min-width: 0; border: 1px solid #d2dfd9; border-radius: 1rem; background: #fff; padding: 1.15rem; overflow-wrap: anywhere; }
+.pacer-panel h2 { font-size: 1.18rem; line-height: 1.3; margin: 0 0 .65rem; color: inherit; }
+.pacer-panel p { margin: .25rem 0; white-space: pre-line; text-align: start; }
+.pacer-panel ul { padding-inline-start: 1.35rem; margin-block: .5rem 0; }
+.pacer-panel li + li { margin-block-start: .4rem; }
+.pacer-panel .pacer-socials { display: flex; flex-wrap: wrap; gap: .35rem .75rem; margin-block-start: .7rem; }
+.pacer-socials a { color: #174e40; display: inline-flex; align-items: center; min-height: 44px; }
+.pacer-booking { background: #092724; color: #fff; border-color: #092724; }
+.pacer-booking h2 { color: #f2d487; }
+.pacer-booking a, .pacer-booking button { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 44px; padding: .6rem .8rem; margin-block: .65rem; font: inherit; font-weight: 700; border: 1px solid #e7c570; border-radius: .6rem; text-align: center; }
+.pacer-booking a { color: #132f2d; background: #e7c570; text-decoration: none; }
+.pacer-booking button { color: #f2d487; background: transparent; cursor: pointer; }
+.pacer-booking small { color: #d6e6dc; }
+.pacer-portfolio :focus-visible { outline: 2px solid #a77511; outline-offset: 3px; }
+@media (max-width: 650px) {
+  .pacer-hero:has(.pacer-photo) { grid-template-columns: minmax(0, 1fr); }
+  .pacer-hero .pacer-photo { height: clamp(190px, 58vw, 300px); }
+  .pacer-photo + .pacer-identity { border-inline-start: 0; border-block-start: 4px solid #e7c570; }
+  .pacer-content { grid-template-columns: minmax(0, 1fr); }
+  .pacer-booking { grid-row: 1; }
+}

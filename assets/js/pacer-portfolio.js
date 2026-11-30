@@ -1,0 +1,147 @@
+(() => {
+  const apiBase = window.MZACTIVE_API_BASE || '';
+  const profile = document.getElementById('profileCard');
+  const id = new URLSearchParams(location.search).get('id') || '';
+  const translate = (en, ar) => document.documentElement.lang === 'ar' ? ar : en;
+  const element = (tag, content, className) => {
+    const node = document.createElement(tag);
+    if (content) node.textContent = content;
+    if (className) node.className = className;
+    return node;
+  };
+  const authored = (tag, content, className) => {
+    const node = element(tag, content, className);
+    node.dir = 'auto';
+    node.dataset.userContent = '';
+    return node;
+  };
+  const panel = (en, ar, className = '') => {
+    const section = element('section', '', ('pacer-panel ' + className).trim());
+    section.append(element('h2', translate(en, ar)));
+    return section;
+  };
+
+  function socialLinks(values) {
+    const links = element('div', '', 'pacer-socials');
+    for (const value of Array.isArray(values) ? values : []) {
+      let url;
+      try { url = new URL(value); } catch { continue; }
+      if (url.protocol !== 'https:' || url.username || url.password) continue;
+      const host = url.hostname.replace(/^www\./, '');
+      const brand = Object.entries({
+        'instagram.com': 'Instagram', 'garmin.com': 'Garmin',
+        'strava.com': 'Strava', 'linkedin.com': 'LinkedIn'
+      }).find(([domain]) => host === domain || host.endsWith('.' + domain));
+      const link = authored('a', brand?.[1] || host);
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      links.append(link);
+    }
+    return links;
+  }
+
+  function renderPacer(pacer) {
+    const hero = element('article', '', 'pacer-hero');
+    if (pacer.has_photo) {
+      const photo = element('img', '', 'pacer-photo');
+      photo.alt = pacer.display_name;
+      photo.addEventListener('error', () => photo.remove(), { once: true });
+      photo.src = apiBase + '/api/pacers/' + encodeURIComponent(pacer.id) + '/photo?v='
+        + encodeURIComponent(pacer.photo_updated_at || '');
+      hero.append(photo);
+    }
+
+    const identity = element('div', '', 'pacer-identity');
+    identity.append(element('p', translate('International Pacer', 'مرافق جري دولي'), 'pacer-role'));
+    identity.append(authored('h1', pacer.display_name));
+    if (pacer.verified) {
+      identity.append(element('span', translate('✓ Verified Pacer', '✓ مرافق موثّق'), 'pacer-verified'));
+    }
+    if (pacer.city || pacer.country) {
+      identity.append(authored('p', [pacer.city, pacer.country].filter(Boolean).join(' · '), 'pacer-location'));
+    }
+    const facts = element('dl', '', 'pacer-facts');
+    const pace = Object.entries(pacer.paces || {}).map(([distance, value]) => distance + ': ' + value).join(' · ');
+    for (const [value, en, ar] of [
+      [pacer.experience, 'Experience', 'الخبرة'],
+      [pacer.distances?.join(' · '), 'Distances', 'المسافات'],
+      [pace, 'Pacing', 'الوتيرة'],
+      [pacer.availability, 'Availability', 'التوفر'],
+      [pacer.languages?.join(' · '), 'Languages', 'اللغات']
+    ]) {
+      if (!value) continue;
+      const fact = element('div');
+      fact.append(element('dt', translate(en, ar)), authored('dd', value));
+      facts.append(fact);
+    }
+    if (facts.childElementCount) identity.append(facts);
+    hero.append(identity);
+
+    const content = element('div', '', 'pacer-content');
+    const socials = socialLinks(pacer.social_links);
+    if (pacer.bio || socials.childElementCount) {
+      const about = panel('About the Pacer', 'نبذة عن المرافق');
+      if (pacer.bio) about.append(authored('p', pacer.bio));
+      if (socials.childElementCount) about.append(socials);
+      content.append(about);
+    }
+    const achievements = (pacer.achievements || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    if (achievements.length) {
+      const highlights = panel('Key Achievements', 'أبرز الإنجازات');
+      const list = element('ul');
+      for (const achievement of achievements) list.append(authored('li', achievement));
+      highlights.append(list);
+      content.append(highlights);
+    }
+
+    const booking = panel('Book Your Pacer', 'احجز مرافقك', 'pacer-booking');
+    const book = element('a', translate('Request a Pacer', 'اطلب مرافقاً'));
+    book.href = 'pacer.html?provider=' + encodeURIComponent(pacer.id) + '#request';
+    const share = element('button', translate('Share Profile', 'مشاركة الملف'));
+    share.id = 'shareBtn';
+    share.type = 'button';
+    const feedback = element('small');
+    feedback.setAttribute('role', 'status');
+    share.addEventListener('click', async () => {
+      try {
+        if (navigator.share) await navigator.share({ title: pacer.display_name, url: location.href });
+        else {
+          await navigator.clipboard.writeText(location.href);
+          feedback.textContent = translate('Link copied.', 'تم نسخ الرابط.');
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          feedback.textContent = translate('Could not share this profile.', 'تعذرت مشاركة الملف.');
+        }
+      }
+    });
+    booking.append(book, share, element('small', translate('Subject to availability and confirmation.', 'يخضع الطلب للتوفر والتأكيد.')), feedback);
+    content.append(booking);
+    profile.replaceChildren(hero, content);
+  }
+
+  let pacer;
+  let message;
+  function render() {
+    if (pacer) renderPacer(pacer);
+    else if (message) profile.replaceChildren(element('p', translate(...message)));
+  }
+  document.addEventListener('mzactive:language-change', render);
+
+  (async () => {
+    try {
+      if (id) {
+        const response = await fetch(apiBase + '/api/pacers/' + encodeURIComponent(id));
+        if (response.ok) pacer = (await response.json()).pacer;
+        else if (response.status !== 404) throw new Error('Pacer profile fetch failed');
+      }
+      message = ['Pacer profile unavailable.', 'ملف مرافق الجري غير متاح.'];
+    } catch {
+      message = ['Could not load this profile.', 'تعذر تحميل الملف.'];
+    } finally {
+      profile.setAttribute('aria-busy', 'false');
+      render();
+    }
+  })();
+})();
