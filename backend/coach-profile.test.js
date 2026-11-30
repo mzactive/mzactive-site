@@ -28,8 +28,10 @@ test('registered coach can publish, book, edit and re-submit a moderated profile
       }
     }
   };
+  let registrationCount = 0;
   async function call(path,method='GET',body,token,expected=200) {
     const headers = body?.email===env.ADMIN_EMAILS ? {'x-admin-setup-key':'local-test'} : {};
+    if (path === 'auth/register') headers['cf-connecting-ip'] = '192.0.2.' + (++registrationCount);
     if(token) headers.authorization = 'Bearer ' + token;
     const request = new Request('https://example.test/api/'+path,{
       method,headers,body:body instanceof Uint8Array ? body : JSON.stringify(body)
@@ -46,9 +48,14 @@ test('registered coach can publish, book, edit and re-submit a moderated profile
   const edit = {provider_type:'coach',display_name:'Profile test',specialties:['Running'],languages:['Arabic'],
     bio:'Test biography',qualifications:'Test qualification',services:['Session'],coaching_mode:'both',
     whatsapp_number:'+97455555555',whatsapp_public:true,program_durations:[1]};
-  await call('me/profile','PUT',edit,coach);
+  const initial = (await call('me/profile','GET',undefined,coach)).profile;
+  await call('me/profile','PUT',{...edit,expected_updated_at:'stale'},coach,409);
+  await call('me/profile','PUT',{...edit,provider_type:'pacer',expected_updated_at:initial.updated_at},coach,409);
+  const profileSave = await call('me/profile','PUT',{...edit,expected_updated_at:initial.updated_at},coach);
+  assert.equal((await call('me/profile','GET',undefined,coach)).profile.updated_at,profileSave.updated_at);
   const image = new Uint8Array(readFileSync(new URL('../assets/brand/mzactive-logo.webp',import.meta.url)));
-  await call('me/profile/photo','PUT',image,coach);
+  await call('me/profile/photo?expected_updated_at=stale','PUT',image,coach,409);
+  await call('me/profile/photo?expected_updated_at='+encodeURIComponent(profileSave.updated_at),'PUT',image,coach);
   assert.deepEqual(await call('me/profile/photo','GET',undefined,coach),image);
   await call('me/profile/photo','GET',undefined,null,401);
   await call('me/profile/photo','GET',undefined,admin,401);
@@ -66,7 +73,7 @@ test('registered coach can publish, book, edit and re-submit a moderated profile
   assert.equal(p.verified,true);
   assert.equal(p.coaching_mode,'both');
   assert.equal(p.whatsapp_number,'97455555555');
-  assert.deepEqual(p.gallery_slots,[1]);
+  assert.deepEqual(p.gallery_slots,[]);
   assert.deepEqual(await call(path+'/photo'),image);
   assert.deepEqual(await call(path+'/gallery/1'),image);
   const booking = {provider_id:id,customer_name:'Test booking',customer_phone:'55555555',city:'Doha',
@@ -134,5 +141,21 @@ test('registered coach can publish, book, edit and re-submit a moderated profile
   await call('auth/login','POST',{email:'coach@example.test',password:signup.password},null,403);
   await call('admin/'+path,'PATCH',{status:'approved'},admin);
   await call('auth/login','POST',{email:'coach@example.test',password:signup.password});
+  for (const type of ['coach', 'physiotherapist', 'sports_massage_therapist']) {
+    const owner = (await call('auth/register','POST',{...signup,provider_type:type,email:`${type}-publish@example.test`},null,201)).token;
+    const profile = (await call('me/profile','GET',undefined,owner)).profile;
+    const publish = {...edit,provider_type:type,action:'publish'};
+    const missing = await call('me/profile','PUT',publish,owner,422);
+    assert.equal(missing.error,'profile_photo_required');
+    await call('providers/'+profile.id,'GET',undefined,null,404);
+    await call('me/profile/photo','PUT',image,owner);
+    const savedProfile = await call('me/profile','PUT',publish,owner);
+    assert.equal(savedProfile.status,'approved');
+    const {provider} = await call('providers/'+profile.id);
+    assert.equal(provider.provider_type,type);
+    assert.equal(provider.verified,false);
+    assert.equal(provider.license_verified,false);
+    assert.deepEqual(await call('providers/'+profile.id+'/photo'),image);
+  }
   db.close();
 });

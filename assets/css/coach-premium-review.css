@@ -1,0 +1,11 @@
+/* Public profile only; owner workspace and landing page untouched. */
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading{max-width:900px;border:1px solid #b79652;border-radius:16px}
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading .identity-row{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);padding:clamp(16px,4vw,38px);gap:20px;background:linear-gradient(135deg,#091d21,#103538)}
+body.mza-coach-public .public-heading .identity-photo-wrap .portrait{max-height:420px}
+body.mza-coach-public .public-heading .poster-bio:not([hidden]){font-size:15px;line-height:1.6}
+body.mza-coach-public .public-heading .poster-credentials li{font-size:14px}
+body.mza-coach-public .public-heading .profile-actions{gap:10px}
+body.mza-coach-public:not(.home-page) .public-heading .profile-actions .button{font-size:14px;min-height:48px;flex:1 1 145px}
+body.mza-coach-public:not(.home-page) .public-heading .profile-actions #book{order:-1;flex-basis:100%}
+body.mza-coach-public:has(.public-heading) .profile-layout[data-active-panel="overview"]{display:grid}
+@media(max-width:600px){body.mza-coach-public:not(.home-page) .profile-heading.public-heading .identity-row{padding:14px;gap:12px}body.mza-coach-public .public-heading .poster-bio:not([hidden]){font-size:12px}body.mza-coach-public .public-heading .poster-credentials li{font-size:12px}body.mza-coach-public .public-heading .identity-photo-wrap .portrait{max-height:280px}}

@@ -71,7 +71,7 @@ test('registration collects real Pacer details through the shared profile API', 
     assert.ok(html.includes(field), field);
   }
   assert.match(html, /new URLSearchParams\(location\.search\)\.get\('type'\)/);
-  assert.match(html, /submitter\?\.value==='draft'\?'draft':'submit'/);
+  assert.match(html, /submitter\?\.value==='draft'\?'draft':.*\?'publish':'submit'/);
   const dedicated=read('pacer-register.html');
   assert.match(dedicated, /api\/pacer\/register/);
   assert.match(dedicated, /Become a Pacer/);
