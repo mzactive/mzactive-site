@@ -32,5 +32,15 @@
     ].filter(Boolean).join(' ');
   }
 
-  window.MZActiveCoachCopy = { savedBio, overview };
+  function editorialOptions(profile, language) {
+    const english = language !== 'ar';
+    const summary = overview(profile, language);
+    const contact = english
+      ? 'Use the session request to share your training goals and ask about availability.'
+      : 'اذكر أهدافك التدريبية في طلب الجلسة واسأل عن الأوقات المتاحة.';
+    const lines = [summary, summary + ' ' + contact];
+    return [...new Set(lines.map(line => line.trim()))];
+  }
+
+  window.MZActiveCoachCopy = { savedBio, overview, editorialOptions };
 })();

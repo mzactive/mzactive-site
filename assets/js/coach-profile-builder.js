@@ -29,6 +29,9 @@
     stale: ['Your account or profile changed. Reload before saving again.', 'تغيّر حسابك أو ملفك. أعد تحميل الصفحة قبل الحفظ مجدداً.'],
     failed: ['Could not confirm the save. Your edits are still here.', 'تعذر تأكيد الحفظ. ما زالت تعديلاتك هنا.'],
     fillReady: ['MZActive drafted your bio from your coaching details. Edit it or save your profile to keep it.', 'صاغت MZActive نبذتك من بياناتك التدريبية. يمكنك تعديلها أو حفظ الملف للاحتفاظ بها.'],
+    polishBusy: ['MZActive AI is choosing a draft…', 'يختار ذكاء MZActive صياغة للنبذة…'],
+    polishReady: ['AI draft ready. Review it and save to keep it.', 'اقتراح الذكاء الاصطناعي جاهز. راجعه ثم احفظه.'],
+    polishFallback: ['The factual draft is ready. AI polish was unavailable.', 'المسودة المبنية على بياناتك جاهزة. تعذر تحسينها بالذكاء الاصطناعي.'],
     fillKept: ['Your written bio is already in place.', 'نبذتك المكتوبة موجودة بالفعل.'],
     paused: ['Profile updates are temporarily paused. Your edits are still here.', 'تحديثات الملفات متوقفة مؤقتاً. ما زالت تعديلاتك هنا.'],
     photoFailed: ['Details saved. The photo could not be uploaded. Save again to retry.', 'تم حفظ البيانات. تعذر رفع الصورة. احفظ مجدداً لإعادة المحاولة.'],
@@ -203,6 +206,47 @@
     render();
   });
 
+  $('polishProfile').addEventListener('click', async () => {
+    if (!profile || demo || saving) return;
+    const button = $('polishProfile');
+    const field = control('bio');
+    const originalDraft = field.value;
+    if (window.MZActiveCoachCopy.savedBio(originalDraft) && originalDraft !== generatedBio) {
+      say('fillProfileStatus', 'fillKept');
+      return;
+    }
+    const locale = language.get();
+    const data = { ...draft(), provider_type: profile.provider_type };
+    const options = window.MZActiveCoachCopy.editorialOptions(data, locale);
+    const prompt = tr(
+      'Select the clearest professional coaching bio from the numbered options. Return only the option number.',
+      'اختر أوضح نبذة تدريبية احترافية من الخيارات المرقمة. أعد رقم الخيار فقط.'
+    ) + '\n' + options.map((option, index) => (index + 1) + '. ' + option).join('\n');
+    button.disabled = true;
+    say('fillProfileStatus', 'polishBusy');
+    try {
+      const response = await api('/api/dashboard/assistant', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ task: 'help', prompt })
+      });
+      const selected = String((await response.json()).draft || '').trim();
+      const match = /^(?:Option\s+)?([12])[.)]?$/i.exec(selected);
+      if (!match || !options[Number(match[1]) - 1]) throw Error('invalid_polish');
+      if (field.value !== originalDraft || language.get() !== locale) return;
+      generatedBio = options[Number(match[1]) - 1];
+      field.value = generatedBio;
+      say('fillProfileStatus', 'polishReady');
+    } catch {
+      if (field.value === originalDraft && language.get() === locale) {
+        fillProfile();
+        say('fillProfileStatus', 'polishFallback');
+      }
+    } finally {
+      button.disabled = false;
+      render();
+    }
+  });
+
   function render() {
     if (!profile) return;
     const data = draft();
@@ -290,6 +334,7 @@
         if (profile.review_note === 'Removed by owner') throw error('removed', 403);
       }
       fill(profile);
+      $('polishProfile').hidden = demo || profile.status !== 'approved';
       if (!demo && !window.MZActiveCoachCopy.savedBio(control('bio').value)) fillProfile(true);
       if (demo) {
         $('account').hidden = true;
