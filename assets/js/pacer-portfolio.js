@@ -70,8 +70,9 @@
     }
 
     const identity = element('div', '', 'pacer-identity');
-    identity.append(element('p', translate('MZACTIVE · PACER PROFILE', 'إم زد أكتيف · ملف المرافق'), 'pacer-role'));
+    identity.append(element('p', translate('GLOBAL PACER NETWORK', 'الشبكة العالمية لمرافقي الجري'), 'pacer-role'));
     identity.append(authored('h1', pacer.display_name));
+    identity.append(element('p', translate('Race pacing · Endurance running', 'مرافقة السباقات · جري التحمل'), 'pacer-subtitle'));
     if (pacer.verified) {
       identity.append(element('span', translate('✓ Verified Pacer', '✓ مرافق موثّق'), 'pacer-verified'));
     }
@@ -147,7 +148,21 @@
     const note = element('small', translate('Subject to availability and confirmation.', 'يخضع الطلب للتوفر والتأكيد.'), 'pacer-booking-note');
     identity.append(booking, note, feedback);
     profile.replaceChildren(hero);
-    profile.append(content);
+    const distances = panel('Find your distance', 'اختر مسافة سباقك', 'pacer-distance-panel');
+    const distanceGrid = element('div', '', 'pacer-distance-grid');
+    for (const [label, km, ar] of [['5K','5 km','٥ كم'],['10K','10 km','١٠ كم'],['HALF','21.1 km','٢١٫١ كم'],['MARATHON','42.2 km','٤٢٫٢ كم']]) {
+      const tile = element('div', '', 'pacer-distance-tile');
+      tile.append(element('strong', translate(label, label === 'HALF' ? 'نصف ماراثون' : label === 'MARATHON' ? 'ماراثون' : label)), element('span', translate(km, ar)));
+      distanceGrid.append(tile);
+    }
+    distances.append(distanceGrid, element('p', translate('Race distance and target pace are subject to your pacer’s availability and confirmation.', 'تخضع مسافة السباق والوتيرة المستهدفة لتوفر المرافق وتأكيده.'), 'pacer-distance-note'));
+    profile.append(distances);
+    const promise = panel('Every second counts.', 'كل ثانية تصنع الفارق.', 'pacer-promise');
+    promise.append(element('p', translate('Your race. Your rhythm. Your next finish line.', 'سباقك. وتيرتك. خط النهاية القادم.')));
+    const nextBook = element('a', translate('Book Your Pacer', 'احجز مرافقك'), 'pacer-primary-link');
+    nextBook.href = book.href;
+    promise.append(nextBook);
+    profile.append(promise, content);
     if (media) {
       const gallery = panel('Race Gallery', 'صور السباقات', 'pacer-race-photo');
       const racePhoto = element('img');
