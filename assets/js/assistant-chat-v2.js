@@ -314,7 +314,7 @@
     try {
       const response = await fetch(`${API}/api/assistant/chat`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ message, history: chatHistory.slice(-4) }),
+        body: JSON.stringify({ message, language: lang(), history: chatHistory.slice(-4) }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -335,7 +335,7 @@
     } finally {
       send.disabled = false;
       send.textContent = COPY[lang()].send;
-      input.focus();
+      if(!panel.hidden)input.focus();
     }
   });
   function storedInviteState() {
