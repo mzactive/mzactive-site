@@ -32,3 +32,16 @@ test('coach cards use original photos without background replacement',()=>{
  assert.match(home,/\/photo\?v=/);assert.match(directory,/\/photo\?v=/);
  assert.doesNotMatch(home,/\/card-photo\?v=/);assert.doesNotMatch(directory,/\/card-photo\?v=/);
 });
+
+test('coach cards prioritize real booking requests without replacing profile links',()=>{
+ assert.match(home,/node\('article', 'coach-card'\)/);
+ assert.match(home,/book\.href = profileUrl \+ '&contact=coaching'/);
+ assert.match(home,/view\.href = profileUrl/);
+ assert.match(home,/actions\.append\(book, view\)/);
+ assert.match(directory,/request\.href=view\.href\+'&contact=coaching'/);
+ assert.match(directory,/actions\.append\(request,view\)/);
+ assert.match(css,/\.book-coach \{[\s\S]*?display:flex!important/);
+ const profile=read('assets/js/coach-profile.js');
+ assert.match(profile,/intent === 'coaching'/);
+ assert.match(profile,/\/api\/bookings/);
+});

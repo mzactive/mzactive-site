@@ -119,17 +119,28 @@ body:not(.home-page) main.section .grid .card .verified-badge {
   align-self:flex-start;color:#a9e6d0!important;border-color:#5b9c87!important;
   background:#153e39!important;font-size:11px!important;
 }
-.home-page #featuredCoachGrid .coach-info .coach-view,
-body:not(.home-page) main.section .grid .card .profile-actions .view-profile {
+.home-page #featuredCoachGrid .coach-actions,
+body:not(.home-page) main.section .grid .card .profile-actions {
+  display:flex!important;flex-direction:column!important;gap:6px!important;
+  margin-top:auto!important;padding-top:8px!important;
+}
+.home-page #featuredCoachGrid .coach-info .coach-book,
+body:not(.home-page) main.section .grid .card .profile-actions .book-coach {
   display:flex!important;align-items:center;justify-content:center!important;
   min-height:44px!important;width:100%;padding:9px 8px!important;
   border-radius:10px!important;background:#e8c779!important;color:#09272d!important;
   font-weight:800!important;font-size:13px!important;text-align:center;
-  border:1px solid #e8c779!important;
+  border:1px solid #e8c779!important;text-decoration:none!important;box-sizing:border-box;
 }
-.home-page #featuredCoachGrid .coach-info .coach-view {margin-top:auto!important}
-body:not(.home-page) main.section .grid .card .profile-actions {margin-top:auto!important;padding-top:7px!important}
-.home-page #featuredCoachGrid .coach-card:focus-visible,
+.home-page #featuredCoachGrid .coach-info .coach-view,
+body:not(.home-page) main.section .grid .card .profile-actions .view-profile {
+  display:flex!important;align-items:center;justify-content:center!important;
+  min-height:44px!important;width:100%;padding:8px!important;
+  border-radius:10px!important;background:transparent!important;color:#e8c779!important;
+  font-weight:700!important;font-size:13px!important;text-align:center;
+  border:1px solid #668781!important;text-decoration:none!important;box-sizing:border-box;
+}
+.home-page #featuredCoachGrid .coach-card:focus-within,
 body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e8c779!important;outline-offset:3px}
 .home-page .featured-section .section-heading-row {margin-bottom:14px}
 .home-page .featured-section .section-heading-row h2 {font-size:clamp(23px,3vw,34px);line-height:1.2}
