@@ -62,7 +62,7 @@
     </section>
     <details class="card" id="profileEditor">
       <summary data-en="Edit Pacer profile" data-ar="تعديل ملف المرافق">تعديل ملف المرافق</summary>
-      <form id="profileForm"><label><span data-en="Availability" data-ar="التاحة">التاحة</span><textarea id="availabilityInput"></textarea></label><label><span data-en="Bio" data-ar="النبذة">النبذة</span><textarea id="bioInput"></textarea></label><label><span data-en="Experience" data-ar="الخبرة">Experience</span><textarea id="experienceInput"></textarea></label><label><span data-en="Achievements" data-ar="الإنجازات">Achievements</span><textarea id="achievementsInput"></textarea></label><label><span data-en="Distances (comma separated)" data-ar="المسافات (مفصولة بفواصل)">Distances</span><input id="distancesInput" placeholder="5K, 10K, Marathon"></label><label><span data-en="Profile photo (optional)" data-ar="الصورة الشخصية (اختياري)">Profile photo</span><input id="pacerPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><p id="editStatus" role="status"></p><div class="actions"><button class="btn" type="submit" data-en="Save profile" data-ar="حفظ الملف">حفظ الملف</button></div></form>
+      <form id="profileForm"><label><span data-en="Availability" data-ar="التاحة">التاحة</span><textarea id="availabilityInput"></textarea></label><label><span data-en="Bio" data-ar="النبذة">النبذة</span><textarea id="bioInput"></textarea></label><label><span data-en="Experience" data-ar="الخبرة">Experience</span><textarea id="experienceInput"></textarea></label><label><span data-en="Achievements" data-ar="الإنجازات">Achievements</span><textarea id="achievementsInput"></textarea></label><label><span data-en="Distances (comma separated)" data-ar="المسافات (مفصولة بفواصل)">Distances</span><input id="distancesInput" placeholder="5K, 10K, Marathon"></label><label><span data-en="Profile photo (optional)" data-ar="الصورة الشخصية (اختياري)">Profile photo</span><input id="pacerPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"></label><p id="editStatus" role="status"></p><div class="actions"><button class="btn" type="submit" data-en="Save profile" data-ar="حفظ الملف">حفظ الملف</button></div></form>
       <div id="pacesView" class="paces"></div>
     </details>
     <section class="card" id="requests">
@@ -197,7 +197,28 @@ async function load() {
 document.addEventListener('mzactive:language-change', () => {
   if (profile) { renderProfile(); renderRequests(); }
 });
-$('profileForm').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{await api('/api/pacer/profile',{method:'PUT',body:JSON.stringify({availability:$('availabilityInput').value,bio:$('bioInput').value,experience:$('experienceInput').value,achievements:$('achievementsInput').value,distances:$('distancesInput').value.split(',').map(x=>x.trim()).filter(Boolean)})});const photo=$('pacerPhoto').files[0];if(photo){if(photo.size>1000000)throw Error('photo_too_large');const form=new FormData();form.append('photo',photo);const r=await fetch(apiBase+'/api/pacer/profile/photo',{method:'PUT',headers:{authorization:'Bearer '+token()},body:form});if(!r.ok)throw Error('photo_upload_failed');$('pacerPhoto').value='';}$('editStatus').textContent=t('Profile saved.','تم حفظ الملف.');await load();}catch{$('editStatus').textContent=t('Unable to finish saving. Please check your photo and try again.','تعذر إكمال الحفظ. تحقق من الصورة وحاول مجدداً.');}finally{b.disabled=false;}};
+async function preparePacerPhoto(file) {
+  if(file.size>15*1024*1024) throw Error('photo_too_large');
+  const url=URL.createObjectURL(file);
+  try {
+    const image=new Image();
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('photo_format'));image.src=url;});
+    if(!image.naturalWidth||!image.naturalHeight)throw Error('photo_format');
+    const canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('2d');
+    for(const max of [1600,1200,900,640]){
+      const scale=Math.min(1,max/Math.max(image.naturalWidth,image.naturalHeight));
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      for(const quality of [.86,.72,.58]){
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+        if(blob&&blob.size<=900000)return new File([blob],'pacer-photo.jpg',{type:'image/jpeg'});
+      }
+    }
+    throw Error('photo_too_large');
+  }finally{URL.revokeObjectURL(url);}
+}
+$('profileForm').onsubmit=async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{await api('/api/pacer/profile',{method:'PUT',body:JSON.stringify({availability:$('availabilityInput').value,bio:$('bioInput').value,experience:$('experienceInput').value,achievements:$('achievementsInput').value,distances:$('distancesInput').value.split(',').map(x=>x.trim()).filter(Boolean)})});const photo=$('pacerPhoto').files[0];if(photo){const prepared=await preparePacerPhoto(photo);const form=new FormData();form.append('photo',prepared);const r=await fetch(apiBase+'/api/pacer/profile/photo',{method:'PUT',headers:{authorization:'Bearer '+token()},body:form});if(!r.ok)throw Error('photo_upload_failed');$('pacerPhoto').value='';}$('editStatus').textContent=t('Profile saved.','تم حفظ الملف.');await load();}catch(error){$('editStatus').textContent=error.message==='photo_too_large'?t('Choose an image up to 15 MB.','اختر صورة لا تتجاوز 15 ميغابايت.'):error.message==='photo_format'?t('This image cannot be decoded. Try JPEG or PNG.','تعذر قراءة الصورة. جرّب JPEG أو PNG.'):t('Unable to finish saving. Please try again.','تعذر إكمال الحفظ. حاول مجدداً.');}finally{b.disabled=false;}};
 $('signout').onclick=async()=>{try{await fetch(apiBase+'/api/auth/logout',{method:'POST',headers:{authorization:'Bearer '+token()}})}catch{}localStorage.removeItem('mzactive-provider-session');sessionStorage.removeItem('mzactive-provider-session');location.assign('/index.html')};
 load();
 </script>
