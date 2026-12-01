@@ -60,12 +60,17 @@ test('featured coaches are ordered, administrator controlled, and independent of
    for(const [email,label] of [['alpha@example.test','Alpha'],['beta@example.test','Beta'],['gamma@example.test','Gamma']]){
      const user=db.prepare('SELECT id FROM users WHERE email=?').get(email);
      db.prepare("UPDATE users SET account_status='active',profile_visibility='public' WHERE id=?").run(user.id);
-     db.prepare("UPDATE provider_profiles SET status='approved',display_name=? WHERE user_id=?").run(label,user.id);
+     db.prepare("UPDATE provider_profiles SET status='approved',verified=1,display_name=? WHERE user_id=?").run(label,user.id);
      ids.push(db.prepare('SELECT id FROM provider_profiles WHERE user_id=?').get(user.id).id);
    }
    const [a,b,c]=ids;
    const list=async(path='providers?featured=1')=>(await call(env,path)).providers.map(p=>p.id);
    assert.deepEqual(await list(),ids);
+   db.prepare('UPDATE provider_profiles SET verified=0 WHERE id=?').run(b);
+   assert.deepEqual(await list(),[a,c]);
+   assert.deepEqual(await list('providers'),ids);
+   await call(env,'admin/featured-coaches','PUT',{coach_ids:[b]},admin.token,400);
+   db.prepare('UPDATE provider_profiles SET verified=1 WHERE id=?').run(b);
    assert.deepEqual((await call(env,'admin/featured-coaches','GET',undefined,admin.token)).coach_ids,ids);
    await call(env,'admin/featured-coaches','GET',undefined,null,401);
    await call(env,'admin/featured-coaches','PUT',{coach_ids:[c,a]},coachA.token,403);
