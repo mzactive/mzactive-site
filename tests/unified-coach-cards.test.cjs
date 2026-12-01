@@ -27,3 +27,8 @@ test('coach images and logo use existing original sources and genuine public dat
  assert.match(directory,/visible\.has\('profile_photo'\)/);
  assert.match(home,/\['coach', 'bodybuilding_coach'\]\.includes\(profile\.provider_type\)/);
 });
+
+test('coach cards use original photos without background replacement',()=>{
+ assert.match(home,/\/photo\?v=/);assert.match(directory,/\/photo\?v=/);
+ assert.doesNotMatch(home,/\/card-photo\?v=/);assert.doesNotMatch(directory,/\/card-photo\?v=/);
+});
