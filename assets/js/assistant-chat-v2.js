@@ -79,6 +79,15 @@
   #mz-assistant .momo-chat-portrait::before{inset:0;background-size:300% 100%;background-position:0 0}
   #mz-assistant[data-pose=wave] .momo-chat-portrait::before{background-position:100% 0}
   #mz-assistant[data-pose=invite] .momo-chat-portrait::before{background-position:50% 0}
+  /* One tiny transparent sports atlas; the original mascot is retained for rest/wave/invite. */
+  #mz-assistant[data-pose=stretch] .momo-sprite,#mz-assistant[data-pose=stretch] .momo-chat-portrait::before{background-image:url('/assets/brand/momo-sports.webp');background-size:300% 100%;background-position:0% 0%}
+  #mz-assistant[data-pose=run] .momo-sprite,#mz-assistant[data-pose=run] .momo-chat-portrait::before{background-image:url('/assets/brand/momo-sports.webp');background-size:300% 100%;background-position:50% 0%;animation:momoRunFrames .85s steps(1,end) infinite}
+  #mz-assistant[data-pose=run] #mz-assistant-toggle .momo-sprite{animation:momoRunFrames .85s steps(1,end) infinite,momoRunBounce .85s ease-in-out infinite}
+  #mz-assistant[data-pose=stretch] #mz-assistant-toggle .momo-sprite{animation:momoStretch 3.2s ease-in-out infinite}
+  @keyframes momoRunFrames{0%,100%{background-position:50% 0%}50%{background-position:100% 0%}}
+  @keyframes momoRunBounce{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1deg)}}
+  @keyframes momoStretch{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg) translateY(-2px)}}
+  @media(prefers-reduced-motion:reduce){#mz-assistant .momo-chat-portrait::before,#mz-assistant #mz-assistant-toggle .momo-sprite{animation:none!important}}
   @keyframes momoHeaderIdle{0%,100%{transform:translateY(0) rotate(-1deg)}30%{transform:translateY(-3px) rotate(2deg)}66%{transform:translateY(1px) rotate(-2deg)}}
   #mz-assistant .momo-chat-identity strong{color:#163d38}#mz-assistant .momo-chat-identity small{color:#52716b}
   #mz-assistant #mz-assistant-close{background:#f4f6f3;color:#183c39;border:0}
@@ -210,8 +219,8 @@
     if(mascotHidden||document.hidden||motion.matches)return;
     gestureTimer=setTimeout(()=>{
       if(mascotHidden||document.hidden||motion.matches)return;
-      root.dataset.pose=['wave','invite'][poseIndex++%2];root.classList.add('momo-gesture');
-      gestureEnd=setTimeout(()=>{root.dataset.pose='rest';root.classList.remove('momo-gesture');scheduleGesture()},2400);
+      root.dataset.pose=['wave','stretch','invite','run'][poseIndex++%4];root.classList.add('momo-gesture');
+      gestureEnd=setTimeout(()=>{root.dataset.pose='rest';root.classList.remove('momo-gesture');scheduleGesture()},root.dataset.pose==='stretch'?3200:root.dataset.pose==='run'?2800:2200);
     },3000+(poseIndex%3)*1000);
   }
   function refreshMascot(){
