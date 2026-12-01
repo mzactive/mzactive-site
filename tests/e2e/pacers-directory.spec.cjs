@@ -31,7 +31,7 @@ test('approved Pacers render from the independent directory with a working reque
   await expect(page.locator('#pacerGrid')).toContainText('4:30');
   await expect(page.locator('#pacerGrid')).toContainText('5K');
   await expect(page.locator('#pacerEmpty')).toBeHidden();
-  await expect(page.locator('#pacerGrid .pacer-card a.btn')).toHaveAttribute('href', 'pacer.html?provider=pacer-e2e#request');
+  await expect(page.locator('#pacerGrid .pacer-card a.btn')).toHaveAttribute('href', 'pacer-profile.html?id=pacer-e2e&contact=booking');
   assertOfflineSafe(mock);
 });
 
@@ -142,4 +142,25 @@ test('directory filters real profiles and links to public profile', async ({page
   await page.locator('[data-sport-filter="running"]').click();
   await expect(page.locator('#pacerGrid .pacer-card')).toHaveCount(1);
   assertOfflineSafe(mock);
+});
+
+test('individual Pacer opens quick in-site booking and sends the required fields', async ({page}) => {
+  const mock = await installApiMock(page, { overrides: {
+    'GET /api/pacers/pacer-e2e': json({pacer:approvedPacer}),
+    'GET /api/pacers/pacer-e2e/gallery': json({photos:[]}),
+    'POST /api/pacer/requests': json({request_id:'quick-test',status:'received'},201),
+  }});
+  await page.goto('/pacer-profile.html?id=pacer-e2e&contact=booking');
+  const dialog=page.locator('#pacerQuickBooking');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('input[type=text]').nth(0).fill('QA Runner');
+  await dialog.locator('input[type=tel]').fill('55555555');
+  await dialog.locator('input[type=text]').nth(1).fill('10K');
+  const date=new Date();date.setDate(date.getDate()+30);
+  await dialog.locator('input[type=date]').fill(date.toISOString().slice(0,10));
+  await dialog.locator('input[type=checkbox]').check();
+  await dialog.locator('button[type=submit]').click();
+  await expect(dialog.getByRole('status')).toContainText('Request sent');
+  await expect.poll(()=>mock.calls.some(c=>c.path==='/api/pacer/requests'&&c.method==='POST'&&c.body.provider_id==='pacer-e2e'&&c.body.distance==='10K'&&Boolean(c.body.date))).toBe(true);
+  expect(mock.whatsapp).toHaveLength(0);
 });

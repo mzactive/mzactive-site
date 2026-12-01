@@ -48,7 +48,7 @@ test('Pacers page uses only approved directory data and keeps the booking contra
   const html = read('pacer.html');
   assert.match(html, /api\/pacers/);
   assert.match(html, /\/api\/pacers\/'\+encodeURIComponent\(p\.id\)\+'\/photo/);
-  assert.match(html, /pacer\.html\?provider=\'\+encodeURIComponent\(p\.id\)\+\'#request/);
+  assert.match(html, /pacer-profile\.html\?id=\'\+encodeURIComponent\(p\.id\)\+\'&contact=booking/);
   assert.match(html, /The first pacer profiles are being reviewed\./);
   assert.match(html, /ملفات أول المرافقين قيد المراجعة\./);
   assert.match(html, /Pacer listings are temporarily unavailable\./);
@@ -134,7 +134,7 @@ test('Pacers promotes Run IQ near the top without altering discovery', () => {
  test('Pacer cards navigate to profiles except explicit booking links and show uncropped portraits', () => {
   const html = read('pacer.html');
   assert.ok(html.includes("view.href='pacer-profile.html?id='+encodeURIComponent(p.id)"));
-  assert.ok(html.includes("link.href='pacer.html?provider='+encodeURIComponent(p.id)+'#request'"));
+  assert.ok(html.includes("link.href='pacer-profile.html?id='+encodeURIComponent(p.id)+'&contact=booking'"));
   assert.ok(html.includes("event.target.closest('a,button,input,select,textarea,label')"));
   assert.ok(html.includes('window.location.assign(view.href)'));
   assert.match(html, /\.pacer-photo img\{[^}]*object-fit:contain;object-position:center top/);
