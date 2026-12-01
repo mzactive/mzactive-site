@@ -14,9 +14,7 @@
   #mz-assistant-toggle{position:relative;display:grid!important;justify-items:center;gap:0;width:78px!important;height:auto!important;min-height:44px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer;overflow:visible}
   #mz-assistant-toggle .momo-icon{display:none}
   #mz-assistant-toggle .momo-label{position:relative!important;clip:auto!important;width:auto!important;height:auto!important;overflow:visible!important;margin:0!important;padding:3px 8px!important;white-space:nowrap;background:#09272d;border:1px solid #d9ac4c;border-radius:999px;color:#f2d487;font-size:11px;line-height:1.2}
-  #mz-assistant-toggle .momo-sprite{display:block;position:relative;z-index:1;width:78px;height:125.125px;background-image:url('/assets/brand/momo-mascot.svg');background-size:300% 100%;background-repeat:no-repeat;background-position:0% 0%;filter:drop-shadow(0 2px 2px #0007);transform-origin:50% 95%}
-  #mz-assistant[data-pose=invite] .momo-sprite{background-position:50% 0%}
-  #mz-assistant[data-pose=wave] .momo-sprite{background-position:100% 0%}
+  #mz-assistant-toggle .momo-sprite{display:block;position:relative;z-index:1;width:78px;height:125.125px;background-image:url('/assets/brand/momo-workout.avif');background-size:1000% 100%;background-repeat:no-repeat;background-position:0% 0%;filter:drop-shadow(0 2px 2px #0007);transform-origin:50% 95%}
   #mz-assistant-launcher .momo-ring{position:absolute;pointer-events:none;width:68px;height:24px;bottom:17px;border:1px solid #e8c779;border-radius:50%;opacity:0;box-shadow:0 0 9px #e8c77966}
   #mz-assistant.momo-enter .momo-ring{animation:momoPortal 1.3s ease-out both}
   #mz-assistant.momo-enter .momo-sprite{animation:momoRise .75s .15s ease-out both}
@@ -49,7 +47,7 @@
   #mz-assistant #mz-assistant-panel{color:#edf5f1;background:linear-gradient(155deg,#102f32,#092326);border:1px solid #caa75b88;border-radius:22px;box-shadow:0 18px 65px #0008;overflow:hidden;width:min(372px,calc(100vw - 24px));height:min(530px,calc(100dvh - 102px));max-height:calc(100dvh - 102px);z-index:1002}
   #mz-assistant #mz-assistant-panel .momo-chat-header{position:relative!important;inset:auto!important;width:100%!important;min-height:78px;flex:none;display:flex!important;align-items:center;gap:11px;padding:10px 14px!important;background:linear-gradient(115deg,#194e4f,#103539)!important;border:0!important;border-bottom:1px solid #d9ac4c55!important;box-shadow:none!important;backdrop-filter:none!important;z-index:1!important}
   #mz-assistant .momo-chat-portrait{flex:none;display:block;width:46px;height:58px;overflow:hidden;border-radius:12px;border:1px solid #e8c77966;background:#123236;position:relative}
-  #mz-assistant .momo-chat-portrait::before{content:'';display:block;position:absolute;inset:0;background:url('/assets/brand/momo-mascot.svg') no-repeat 100% 0%;background-size:300% 125%}
+  #mz-assistant .momo-chat-portrait::before{content:'';display:block;position:absolute;inset:0;background:url('/assets/brand/momo-workout.avif') no-repeat 100% 0%;background-size:1000% 100%}
   #mz-assistant .momo-chat-identity{flex:1;min-width:0;display:grid;gap:3px;text-align:start}
   #mz-assistant .momo-chat-identity strong{font-size:20px;line-height:1.2;letter-spacing:.2px;color:#f5d48a}
   #mz-assistant .momo-chat-identity small{font-size:11px;font-weight:500;color:#c5dfd6;line-height:1.35}
@@ -76,19 +74,28 @@
   #mz-assistant #mz-assistant-panel{inset-inline-start:auto!important;inset-inline-end:12px!important;inset-block-end:calc(16px + env(safe-area-inset-bottom))!important;width:min(360px,calc(100vw - 24px))!important;height:min(520px,calc(100dvh - 36px))!important;max-height:calc(100dvh - 36px)!important;background:#fff;color:#183c39;border:1px solid #e6e9e6;box-shadow:0 12px 42px #102c3030;border-radius:20px;overflow:visible}
   #mz-assistant #mz-assistant-panel .momo-chat-header{background:#fff!important;border-bottom:1px solid #e9eeea!important;border-radius:20px 20px 0 0;min-height:74px;padding:8px 14px!important}
   #mz-assistant .momo-chat-portrait{width:56px;height:76px;border:0;background:transparent;border-radius:0;overflow:visible;margin-block-start:-16px;transform-origin:50% 95%;animation:momoHeaderIdle 3.8s ease-in-out infinite}
-  #mz-assistant .momo-chat-portrait::before{inset:0;background-size:300% 100%;background-position:0 0}
-  #mz-assistant[data-pose=wave] .momo-chat-portrait::before{background-position:100% 0}
-  #mz-assistant[data-pose=invite] .momo-chat-portrait::before{background-position:50% 0}
-  /* One tiny transparent sports atlas; the original mascot is retained for rest/wave/invite. */
-  #mz-assistant[data-pose=stretch] .momo-sprite,#mz-assistant[data-pose=stretch] .momo-chat-portrait::before{background-image:url('/assets/brand/momo-sports.webp');background-size:300% 100%;background-position:0% 0%}
-  #mz-assistant[data-pose=run] .momo-sprite,#mz-assistant[data-pose=run] .momo-chat-portrait::before{background-image:url('/assets/brand/momo-sports.webp');background-size:300% 100%;background-position:50% 0%;animation:momoRunFrames .85s steps(1,end) infinite}
-  #mz-assistant[data-pose=run] #mz-assistant-toggle .momo-sprite{animation:momoRunFrames .85s steps(1,end) infinite,momoRunBounce .85s ease-in-out infinite}
-  #mz-assistant[data-pose=stretch] #mz-assistant-toggle .momo-sprite{animation:momoStretch 3.2s ease-in-out infinite}
-  @keyframes momoRunFrames{0%,100%{background-position:50% 0%}50%{background-position:100% 0%}}
-  @keyframes momoRunBounce{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1deg)}}
-  @keyframes momoStretch{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg) translateY(-2px)}}
-  @media(prefers-reduced-motion:reduce){#mz-assistant .momo-chat-portrait::before,#mz-assistant #mz-assistant-toggle .momo-sprite{animation:none!important}}
-  @keyframes momoHeaderIdle{0%,100%{transform:translateY(0) rotate(-1deg)}30%{transform:translateY(-3px) rotate(2deg)}66%{transform:translateY(1px) rotate(-2deg)}}
+  /* One transparent atlas for every page and both surfaces; no legacy character. */
+  #mz-assistant #mz-assistant-launcher{width:100px}
+  #mz-assistant #mz-assistant-toggle{width:100px!important}
+  #mz-assistant #mz-assistant-toggle .momo-sprite,
+  #mz-assistant .momo-chat-portrait::before{
+    background-image:url('/assets/brand/momo-workout.avif');
+    background-size:1000% 100%;background-position:var(--momo-position,77.7777778%) 0%;
+    background-repeat:no-repeat
+  }
+  #mz-assistant #mz-assistant-toggle .momo-sprite{width:100px;height:100px;animation:momoWorkoutIdle 3s ease-in-out infinite}
+  #mz-assistant .momo-chat-portrait{width:78px;height:78px;margin-block-start:0;animation:momoWorkoutIdle 3s ease-in-out infinite}
+  #mz-assistant .momo-chat-portrait::before{inset:0}
+  #mz-assistant[data-compact=true] #mz-assistant-toggle .momo-sprite{width:72px!important;height:72px!important}
+  #mz-assistant[data-compact=true] #mz-assistant-toggle{width:72px!important}
+  #mz-assistant[data-compact=true] #mz-assistant-launcher{width:72px}
+  @media(max-width:480px){#mz-assistant #mz-assistant-launcher{width:88px}#mz-assistant #mz-assistant-toggle{width:88px!important}#mz-assistant #mz-assistant-toggle .momo-sprite{width:88px;height:88px}}
+  #mz-assistant.momo-paused .momo-sprite,#mz-assistant.momo-paused .momo-chat-portrait{animation-play-state:paused}
+  #mz-assistant[data-pose=invite] .momo-sprite,#mz-assistant[data-pose=invite] .momo-chat-portrait{animation:momoBeckon 2s ease-in-out infinite}
+  #mz-assistant.momo-greeting-glow .momo-ring{animation:momoPortal 1.3s ease-out both}
+  @keyframes momoWorkoutIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2px) scale(1.015)}}
+  @keyframes momoBeckon{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-2px) rotate(-4deg) scale(1.04)}}
+  @media(prefers-reduced-motion:reduce){#mz-assistant .momo-chat-portrait,#mz-assistant #mz-assistant-toggle .momo-sprite{animation:none!important}}
   #mz-assistant .momo-chat-identity strong{color:#163d38}#mz-assistant .momo-chat-identity small{color:#52716b}
   #mz-assistant #mz-assistant-close{background:#f4f6f3;color:#183c39;border:0}
   #mz-assistant #mz-assistant-note{color:#667a73;border-top:1px solid #e9eeea;border-radius:0 0 20px 20px}
@@ -161,7 +168,7 @@
   const query = new URLSearchParams(location.search);
   const category = /pacer/.test(path) ? 'pacer' : /community|challenge|club|activity/.test(path) ? 'community' : /run-iq|runiq/.test(path) ? 'run' : /recovery|physio|nutrition|massage/.test(path+' '+(query.get('type')||'')) ? 'recovery' : /coach|provider/.test(path) ? 'coach' : 'home';
   const contextCopy = {
-    pacer:{en:['Ready to run? I can help you find the right pacer for your race.','Did you find your pacer? Tell me your distance and target pace and I’ll help you choose.','Need a pacer? I can help you choose!'],ar:['هل أنت مستعد للجري؟ دعني أساعدك في اختيار مرافق السباق المناسب.','هل وجدت مرافقك؟ أخبرني بالمسافة والوتيرة المستهدفة وسأساعدك في الاختيار.','هل تبحث عن مرافق؟ دعني أساعدك!']},
+    pacer:{en:['Come run with us! Find the perfect pacer for your race.','Did you find your pacer? Tell me your distance and target pace and I’ll help you choose.','Come run with us! Find your perfect pacer.'],ar:['هيا لنركض معاً! اكتشف مرافقي السباقات واختر من يساعدك على تحقيق هدفك.','هل وجدت مرافقك؟ أخبرني بالمسافة والوتيرة المستهدفة وسأساعدك في الاختيار.','هيا لنركض معاً! اختر مرافقك المثالي.']},
     coach:{en:['Let’s find the right coach for your goal. What would you like to improve?','Did you find a coach? Tell me your sport and goal and I’ll help you narrow the choices.','Let me help you find your coach!'],ar:['دعنا نجد المدرب المناسب لهدفك. ما الذي تود تطويره؟','هل وجدت مدربك؟ أخبرني برياضتك وهدفك وسأساعدك في الاختيار.','دعني أساعدك في اختيار مدربك!']},
     recovery:{en:['Train hard, recover well! What recovery support are you looking for?','Did you find the right specialist? I can help narrow your search.','Need recovery support?'],ar:['تدرّب بقوة وتعافَ جيداً! ما نوع الدعم الذي تحتاج إليه؟','هل وجدت الأخصائي المناسب؟ يمكنني مساعدتك في الاختيار.','هل تحتاج إلى دعم في التعافي؟']},
     community:{en:['Sports are better together! Explore the MZActive community and connect with fellow athletes.','Have you explored the community yet? I can help you find how to join.','Join our sports community!'],ar:['الرياضة أجمل مع الآخرين! اكتشف مجتمع MZActive وتواصل مع الرياضيين.','هل اكتشفت المجتمع؟ يمكنني مساعدتك في الانضمام.','انضم إلى مجتمعنا الرياضي!']},
@@ -213,16 +220,50 @@
     toggle.setAttribute('aria-label',ar?'تحدث مع مومو':'Chat with Momo');
   }
   function stopGreeting(){clearTimeout(greetingTimer);clearTimeout(greetingEnd);greetingBubble.hidden=true;}
-  function stopGesture(){clearTimeout(gestureTimer);clearTimeout(gestureEnd);clearTimeout(entranceTimer);root.classList.remove('momo-enter','momo-gesture');root.dataset.pose='rest';}
-  function scheduleGesture(){
-    clearTimeout(gestureTimer);
-    if(mascotHidden||document.hidden||motion.matches)return;
-    gestureTimer=setTimeout(()=>{
-      if(mascotHidden||document.hidden||motion.matches)return;
-      root.dataset.pose=['wave','stretch','invite','run'][poseIndex++%4];root.classList.add('momo-gesture');
-      gestureEnd=setTimeout(()=>{root.dataset.pose='rest';root.classList.remove('momo-gesture');scheduleGesture()},root.dataset.pose==='stretch'?3200:root.dataset.pose==='run'?2800:2200);
-    },3000+(poseIndex%3)*1000);
+  // One uninterrupted timeline, shared by the launcher and chat portrait.
+  const sportsAtlas=new Image();
+  sportsAtlas.src='/assets/brand/momo-workout.avif';
+  const HOME_WORKOUT=[
+    {name:'stretch-right',duration:2000,frames:[0]},
+    {name:'stretch-left',duration:2000,frames:[1]},
+    {name:'burpees',duration:4000,frames:[2,3,4,3,2,5]},
+    {name:'push-ups',duration:4000,frames:[3,4,3,4,3]},
+    {name:'free-squats',duration:5000,frames:[7,6,7,6,7]},
+    {name:'wipe-sweat',duration:3000,frames:[8]},
+    {name:'rest',duration:7000,frames:[7]}
+  ];
+  const INVITATION=[
+    {name:'invite',duration:5000,frames:[9]},
+    {name:'rest',duration:5000,frames:[7]}
+  ];
+  const isLanding=path==='/'||path==='/index.html';
+  const activePoses=isLanding?HOME_WORKOUT:INVITATION;
+  root.dataset.momoMode=isLanding?'workout':'invitation';
+  let frameIndex=0;
+  function showFrame(name,frame){
+    root.dataset.pose=name;
+    root.dataset.momoFrame=String(frame);
+    root.style.setProperty('--momo-position',(frame*100/9)+'%');
   }
+  function stopGesture(){
+    clearTimeout(gestureTimer);gestureTimer=0;
+    clearTimeout(gestureEnd);clearTimeout(entranceTimer);
+    root.classList.remove('momo-enter','momo-gesture','momo-greeting-glow');
+    poseIndex=0;frameIndex=0;
+    showFrame('rest',7);
+  }
+  function scheduleGesture(){
+    if(gestureTimer||mascotHidden||document.hidden||motion.matches)return;
+    const pose=activePoses[poseIndex%activePoses.length];
+    showFrame(pose.name,pose.frames[frameIndex]);
+    gestureTimer=setTimeout(()=>{
+      gestureTimer=0;
+      frameIndex++;
+      if(frameIndex>=pose.frames.length){frameIndex=0;poseIndex++}
+      scheduleGesture();
+    },pose.duration/pose.frames.length);
+  }
+  showFrame('rest',7);
   function refreshMascot(){
     launcher.hidden=mascotHidden||!panel.hidden;
     restore.hidden=!mascotHidden||!panel.hidden;
@@ -388,7 +429,7 @@
       if(document.activeElement?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]')||!invite.hidden){scheduleGreeting();return}
       greeted=true;try{sessionStorage.setItem(WELCOME_KEY,'1')}catch{}
       greetingBubble.hidden=false;
-      if(!motion.matches){root.dataset.pose='wave';root.classList.add('momo-enter');entranceTimer=setTimeout(()=>{root.classList.remove('momo-enter');root.dataset.pose='rest'},1500)}
+      if(!motion.matches){root.classList.add('momo-greeting-glow');entranceTimer=setTimeout(()=>root.classList.remove('momo-greeting-glow'),1500)}
       greetingEnd=setTimeout(()=>{greetingBubble.hidden=true},10000);
     },GREETING_DELAY);
   }
