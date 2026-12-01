@@ -89,3 +89,26 @@ test('featured coaches are ordered, administrator controlled, and independent of
    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM account_events WHERE action='homepage_featured_coaches_changed'").get().n,2);
  } finally{db.close()}
 });
+
+test('card portrait derivatives preserve original photos and respect source version and privacy', async()=>{
+ const {db,env}=makeEnv();
+ try {
+   await call(env,'auth/register','POST',{email:'portrait@example.test',password:'feature-selection-test-password',consent:true,provider_type:'coach'},null,201);
+   const user=db.prepare('SELECT id FROM users WHERE email=?').get('portrait@example.test');
+   const id=db.prepare('SELECT id FROM provider_profiles WHERE user_id=?').get(user.id).id;
+   const original=Buffer.from([255,216,255,1,255,217]), card=Buffer.from([255,216,255,2,255,217]);
+   db.prepare("UPDATE users SET account_status='active',profile_visibility='public' WHERE id=?").run(user.id);
+   db.prepare("UPDATE provider_profiles SET status='approved',profile_photo_bytes=?,profile_photo_content_type='image/jpeg',profile_photo_updated_at='v1',public_fields_json=? WHERE id=?").run(original,JSON.stringify(['profile_photo']),id);
+   db.prepare("INSERT INTO provider_card_photos(provider_id,source_updated_at,bytes,created_at) VALUES(?,?,?,?)").run(id,'v1',card,new Date().toISOString());
+   const get=async suffix=>worker.fetch(new Request('https://api.example.test/api/providers/'+id+'/'+suffix),env);
+   assert.deepEqual(Buffer.from(await (await get('card-photo')).arrayBuffer()),card);
+   assert.deepEqual(Buffer.from(await (await get('photo')).arrayBuffer()),original);
+   db.prepare("UPDATE provider_profiles SET profile_photo_updated_at='v2' WHERE id=?").run(id);
+   assert.deepEqual(Buffer.from(await (await get('card-photo')).arrayBuffer()),original);
+   db.prepare("UPDATE provider_profiles SET public_fields_json='[]' WHERE id=?").run(id);
+   assert.equal((await get('card-photo')).status,404);
+   db.prepare("UPDATE provider_profiles SET public_fields_json=? WHERE id=?").run(JSON.stringify(['profile_photo']),id);
+   db.prepare("UPDATE users SET profile_visibility='hidden' WHERE id=?").run(user.id);
+   assert.equal((await get('card-photo')).status,404);
+ } finally {db.close()}
+});
