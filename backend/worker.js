@@ -2425,6 +2425,19 @@ async function ownerCv(request, env, user, method) {
   return reply(request, env, { cv_uploaded: true, file_name: fileName, byte_size: bytes.byteLength, updated_at: now });
 }
 
+async function publicCoachCardPhoto(id, request, env) {
+  const row = await env.DB.prepare(`SELECT p.profile_photo_bytes,p.profile_photo_content_type,p.public_fields_json,c.bytes AS card_bytes
+    FROM provider_profiles p JOIN users u ON u.id=p.user_id
+    LEFT JOIN provider_card_photos c ON c.provider_id=p.id AND c.source_updated_at=p.profile_photo_updated_at
+    WHERE p.id=? AND p.provider_type IN ('coach','bodybuilding_coach') AND p.status='approved'
+      AND u.account_status='active' AND u.profile_visibility='public'`).bind(id).first();
+  if (!row?.profile_photo_bytes || !row.profile_photo_content_type || !cleanPublicFields(safeParse(row.public_fields_json)).includes("profile_photo")) {
+    return reply(request, env, { error: "photo_not_found" }, 404);
+  }
+  return row.card_bytes ? binaryReply(request, env, row.card_bytes, "image/jpeg", "private, no-cache")
+    : binaryReply(request, env, row.profile_photo_bytes, row.profile_photo_content_type, "private, no-cache");
+}
+
 async function publicProfilePhoto(id, request, env) {
   const row = await env.DB.prepare(`SELECT profile_photo_bytes,profile_photo_content_type,public_fields_json FROM provider_profiles
     WHERE id=? AND status='approved' AND NOT EXISTS(SELECT 1 FROM users u WHERE u.id=provider_profiles.user_id AND u.profile_visibility<>'public')`).bind(id).first();
@@ -5655,6 +5668,8 @@ export default {
     if (request.method === "GET" && gallery) return galleryImage(gallery[1], Number(gallery[2]), request, env, true);
     const ownGallery = /^\/api\/me\/profile\/gallery\/([1-3])$/.exec(url.pathname);
     if (ownGallery && ["GET","PUT"].includes(request.method)) return manageGallery(Number(ownGallery[1]), request, env);
+    const publicCardPhotoMatch = /^\/api\/providers\/([\w-]{36})\/card-photo$/.exec(url.pathname);
+    if (request.method === "GET" && publicCardPhotoMatch) return publicCoachCardPhoto(publicCardPhotoMatch[1], request, env);
     const publicPhotoMatch = /^\/api\/providers\/([\w-]{36})\/photo$/.exec(url.pathname);
     if (request.method === "GET" && publicPhotoMatch) return publicProfilePhoto(publicPhotoMatch[1], request, env);
     if (request.method === "POST" && url.pathname === "/api/auth/register") return register(request, env);
