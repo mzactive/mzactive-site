@@ -75,3 +75,5 @@ test('all changed assets carrying behavior changes are version-busted', () => {
   const admin = read('admin.html');
   assert.match(admin, /admin\.js\?v=20261201-featured/);
 });
+
+test('Momo is compact, dismissible, bilingual and respects idle time',()=>{const js=read('assets/js/assistant-chat-v2.js');assert.match(js,/GREETING_DELAY=8000/);assert.match(js,/مرحباً! هل يمكنني مساعدتك؟/);assert.match(js,/Hi! Can I help you\?/);assert.match(js,/prefers-reduced-motion/);assert.match(js,/mzactive-momo-hidden/);assert.match(js,/momoPortal/);assert.match(js,/contact=coaching/);assert.match(js,/pacer\.html\?provider=/);});

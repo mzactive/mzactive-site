@@ -35,7 +35,7 @@ test('public layout fills the page while owner rail remains reserved', () => {
 });
 
 test('Momo assistant is compact, localized, and honest when unavailable', () => {
-  assert.match(assistant, /Ask Momo AI/);
+  assert.match(assistant, /toggle: 'Momo'/);
   assert.match(assistant, /اسأل مومو/);
   assert.match(assistant, /#064541/);
   assert.match(assistant, /min-height:40px/);
