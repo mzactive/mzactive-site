@@ -682,7 +682,7 @@
   async function renderFeaturedCoachSettings(root){
     const panel=node('section',null,'featured-coach-settings');
     panel.style.cssText='border:1px solid #416b65;border-radius:12px;padding:16px;margin:0 0 16px;background:#103538;color:#fff';
-    panel.append(node('h3',t('Homepage · Featured Coaches','الواجهة الرئيسية · المدربون المميزون')),node('p',t('Choose up to four public coaches in the order they should appear. This does not change their directory visibility.','اختر حتى أربعة مدربين بالترتيب المطلوب. لا يؤثر هذا الاختيار على ظهورهم في دليل المدربين.')));
+    panel.append(node('h3',t('Homepage · Featured Coaches','الواجهة الرئيسية · المدربون المميزون')),node('p',t('Choose up to four verified public coaches in the order they should appear. This does not change their directory visibility.','اختر حتى أربعة مدربين موثقين بالترتيب المطلوب. لا يؤثر هذا الاختيار على ظهورهم في دليل المدربين.')));
     const status=node('p',t('Loading selection…','جارٍ تحميل الاختيار…'));status.setAttribute('role','status');panel.append(status);root.append(panel);
     try{
       const data=await api('admin/featured-coaches');
