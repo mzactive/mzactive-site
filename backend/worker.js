@@ -1788,7 +1788,7 @@ async function resetPassword(request, env) {
 }
 
 const FEATURED_COACH_LIMIT = 4;
-const FEATURED_COACH_ELIGIBILITY = "p.provider_type IN ('coach','bodybuilding_coach') AND p.status='approved' AND u.account_status='active' AND u.profile_visibility='public'";
+const FEATURED_COACH_ELIGIBILITY = "p.provider_type IN ('coach','bodybuilding_coach') AND p.status='approved' AND p.verified=1 AND u.account_status='active' AND u.profile_visibility='public'";
 
 async function getFeaturedCoachConfiguration(env) {
   return env.DB.prepare("SELECT coach_ids_json,updated_at FROM homepage_featured_coaches WHERE id=1").first();
@@ -1826,7 +1826,7 @@ async function publicProviders(url, request, env, id = null) {
   const featured = !id && url.searchParams.get("featured") === "1";
   const configuration = featured ? await getFeaturedCoachConfiguration(env) : null;
   const featuredIds = configuration ? safeParse(configuration.coach_ids_json) : [];
-  const featuredCondition = featured ? `AND provider_type IN ('coach','bodybuilding_coach') AND EXISTS(SELECT 1 FROM users u WHERE u.id=provider_profiles.user_id AND u.account_status='active' AND u.profile_visibility='public') ${configuration ? "AND id IN (SELECT value FROM json_each(?))" : ""}` : "";
+  const featuredCondition = featured ? `AND provider_type IN ('coach','bodybuilding_coach') AND verified=1 AND EXISTS(SELECT 1 FROM users u WHERE u.id=provider_profiles.user_id AND u.account_status='active' AND u.profile_visibility='public') ${configuration ? "AND id IN (SELECT value FROM json_each(?))" : ""}` : "";
   const featuredOrder = featured && configuration ? "ORDER BY (SELECT CAST(key AS INTEGER) FROM json_each(?) WHERE value=provider_profiles.id) LIMIT 4" : featured ? "ORDER BY display_name,id LIMIT 4" : "ORDER BY display_name LIMIT 50";
   const type = url.searchParams.get("type") || "", city = text(url.searchParams.get("city") || "",80);
   const query = text(url.searchParams.get("q") || "",80);
