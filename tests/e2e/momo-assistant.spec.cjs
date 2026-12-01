@@ -114,9 +114,9 @@ test('Momo uses one workout atlas with page-specific behavior', async ({ page })
   await page.locator('#mz-assistant-toggle').click();
   const portrait=page.locator('.momo-chat-portrait');
   expect(await portrait.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain('momo-workout.avif');
-  await expect(root).toHaveAttribute('data-pose','burpees',{timeout:6500});
-  await expect(root).toHaveAttribute('data-pose','push-ups',{timeout:6000});
-  await expect(root).toHaveAttribute('data-pose','free-squats',{timeout:6000});
+  await expect(root).toHaveAttribute('data-pose','rest',{timeout:6500});
+  await page.waitForTimeout(4500);
+  await expect(root).toHaveAttribute('data-pose','rest');
   await page.goto('/pacer.html');
   await expect(root).toHaveAttribute('data-momo-mode','invitation');
   await expect(root).toHaveAttribute('data-pose','invite');
