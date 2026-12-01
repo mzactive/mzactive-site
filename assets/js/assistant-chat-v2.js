@@ -10,14 +10,14 @@
   #mz-assistant{position:fixed!important;inset-inline-end:calc(12px + env(safe-area-inset-right));inset-inline-start:auto;inset-block-end:calc(64px + env(safe-area-inset-bottom));width:auto!important;margin:0!important;display:block!important;pointer-events:none;z-index:1001}
   #mz-assistant[dir=rtl]{inset-inline-end:calc(12px + env(safe-area-inset-left))}
   #mz-assistant :is(button,textarea,a,#mz-assistant-panel,#mz-assistant-invite){pointer-events:auto}
-  #mz-assistant-launcher{position:relative;display:grid;justify-items:center;width:66px;isolation:isolate}
-  #mz-assistant-toggle{position:relative;display:grid!important;justify-items:center;gap:0;width:60px!important;height:auto!important;min-height:44px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer;overflow:visible}
+  #mz-assistant-launcher{position:relative;display:grid;justify-items:center;width:84px;isolation:isolate}
+  #mz-assistant-toggle{position:relative;display:grid!important;justify-items:center;gap:0;width:78px!important;height:auto!important;min-height:44px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer;overflow:visible}
   #mz-assistant-toggle .momo-icon{display:none}
   #mz-assistant-toggle .momo-label{position:relative!important;clip:auto!important;width:auto!important;height:auto!important;overflow:visible!important;margin:0!important;padding:3px 8px!important;white-space:nowrap;background:#09272d;border:1px solid #d9ac4c;border-radius:999px;color:#f2d487;font-size:11px;line-height:1.2}
-  #mz-assistant-toggle .momo-sprite{display:block;position:relative;z-index:1;width:60px;height:96.25px;background-image:url('/assets/brand/momo-mascot.svg');background-size:300% 100%;background-repeat:no-repeat;background-position:0% 0%;filter:drop-shadow(0 2px 2px #0007);transform-origin:50% 95%}
+  #mz-assistant-toggle .momo-sprite{display:block;position:relative;z-index:1;width:78px;height:125.125px;background-image:url('/assets/brand/momo-mascot.svg');background-size:300% 100%;background-repeat:no-repeat;background-position:0% 0%;filter:drop-shadow(0 2px 2px #0007);transform-origin:50% 95%}
   #mz-assistant[data-pose=invite] .momo-sprite{background-position:50% 0%}
   #mz-assistant[data-pose=wave] .momo-sprite{background-position:100% 0%}
-  #mz-assistant-launcher .momo-ring{position:absolute;pointer-events:none;width:54px;height:20px;bottom:17px;border:1px solid #e8c779;border-radius:50%;opacity:0;box-shadow:0 0 9px #e8c77966}
+  #mz-assistant-launcher .momo-ring{position:absolute;pointer-events:none;width:68px;height:24px;bottom:17px;border:1px solid #e8c779;border-radius:50%;opacity:0;box-shadow:0 0 9px #e8c77966}
   #mz-assistant.momo-enter .momo-ring{animation:momoPortal 1.3s ease-out both}
   #mz-assistant.momo-enter .momo-sprite{animation:momoRise .75s .15s ease-out both}
   #mz-assistant.momo-gesture .momo-sprite{animation:momoBounce .55s ease-in-out}
@@ -27,18 +27,18 @@
   #mz-assistant-hide{position:absolute;z-index:3;inset-inline-end:-5px;top:-10px;width:26px;height:26px;display:grid;place-items:center;border:1px solid #668781;border-radius:50%;background:#09272d;color:#e8c779;cursor:pointer;font:600 18px/1 Arial}
   #mz-assistant-restore{min-width:44px;min-height:44px;padding:4px 8px;border:1px solid #d9ac4c;border-radius:999px;background:#09272d;color:#e8c779;font-weight:750;cursor:pointer}
   #mz-assistant [hidden]{display:none!important}
-  #mz-assistant[data-compact=true] #mz-assistant-launcher{width:44px}
-  #mz-assistant[data-compact=true] #mz-assistant-toggle{width:44px!important}
-  #mz-assistant[data-compact=true] .momo-sprite{width:36px!important;height:57.75px!important}
-  #mz-assistant[data-compact=true] .momo-ring{width:34px;bottom:18px}
+  #mz-assistant[data-compact=true] #mz-assistant-launcher{width:62px}
+  #mz-assistant[data-compact=true] #mz-assistant-toggle{width:60px!important}
+  #mz-assistant[data-compact=true] .momo-sprite{width:54px!important;height:86.625px!important}
+  #mz-assistant[data-compact=true] .momo-ring{width:48px;bottom:18px}
   #mz-assistant[data-compact=true] #mz-assistant-hide{inset-inline-end:-4px;top:-10px}
   #mz-assistant-panel{position:fixed;inset-inline-start:auto;inset-inline-end:calc(12px + env(safe-area-inset-right));inset-block-end:calc(76px + env(safe-area-inset-bottom));width:min(348px,calc(100vw - 24px));height:min(480px,calc(100dvh - 100px));max-height:calc(100dvh - 100px);border-radius:16px}
   #mz-assistant[dir=rtl] #mz-assistant-panel{inset-inline-end:calc(12px + env(safe-area-inset-left))}
-  #mz-assistant-invite{inset-block-end:100px;width:min(268px,calc(100vw - 28px))}
+  #mz-assistant-invite{inset-block-end:calc(100% + 8px);width:min(268px,calc(100vw - 28px))}
   .mz-assistant-provider-row{display:grid;gap:4px;padding:7px 0;border-bottom:1px solid #66878155}
   .mz-assistant-provider-row:last-child{border-bottom:0}
   #mz-assistant .mz-assistant-book{display:inline-flex;justify-content:center;align-items:center;width:fit-content;min-height:38px;padding:6px 10px;background:#e8c779;color:#09272d;border-radius:8px;text-decoration:none;font-weight:750}
-  @media(max-width:900px){#mz-assistant{inset-inline-end:calc(8px + env(safe-area-inset-right));inset-block-end:calc(76px + env(safe-area-inset-bottom))}#mz-assistant[dir=rtl]{inset-inline-end:calc(8px + env(safe-area-inset-left))}#mz-assistant-panel{inset-inline:10px;width:auto;inset-block-end:calc(76px + env(safe-area-inset-bottom));height:min(62dvh,480px);max-height:calc(100dvh - 100px)}#mz-assistant-launcher{width:52px}#mz-assistant-toggle{width:48px!important}#mz-assistant-toggle .momo-sprite{width:48px;height:77px}#mz-assistant-launcher .momo-ring{width:42px}#mz-assistant-hide{top:-8px;inset-inline-end:-5px}}
+  @media(max-width:900px){#mz-assistant{inset-inline-end:calc(8px + env(safe-area-inset-right));inset-block-end:calc(76px + env(safe-area-inset-bottom))}#mz-assistant[dir=rtl]{inset-inline-end:calc(8px + env(safe-area-inset-left))}#mz-assistant-panel{inset-inline:10px;width:auto;inset-block-end:calc(76px + env(safe-area-inset-bottom));height:min(62dvh,480px);max-height:calc(100dvh - 100px)}#mz-assistant-launcher{width:72px}#mz-assistant-toggle{width:68px!important}#mz-assistant-toggle .momo-sprite{width:68px;height:109.083px}#mz-assistant-launcher .momo-ring{width:60px}#mz-assistant-hide{top:-8px;inset-inline-end:-5px}}
   #mz-momo-greeting{position:absolute;inset-inline-end:0;inset-block-end:calc(100% + 6px);width:max-content;max-width:min(205px,calc(100vw - 28px));padding:7px 10px;border:1px solid #d9ac4c;border-radius:12px;background:#09272d;color:#f0f5f3;font:600 12px/1.4 Arial,sans-serif;box-shadow:0 3px 12px #0004;pointer-events:none}
   @media(max-width:900px){#mz-momo-greeting{max-width:155px;font-size:11px;padding:5px 8px}}
   @media(prefers-reduced-motion:reduce){#mz-assistant *{animation:none!important;transition:none!important}}
