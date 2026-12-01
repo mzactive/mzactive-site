@@ -5,9 +5,9 @@
 .pacer-race-frame{position:relative;isolation:isolate;overflow:hidden;background:repeating-linear-gradient(120deg,#123b3e 0 24px,#174448 25px 26px,#123b3e 27px 52px)}
 .pacer-race-frame:after{content:"";position:absolute;inset-inline:-8%;bottom:-26px;height:62px;border-top:3px solid #e9c779;border-radius:50% 50% 0 0;background:#103538;transform:rotate(-7deg);pointer-events:none;z-index:1}
 [dir=rtl] .pacer-race-frame:after,body.rtl .pacer-race-frame:after{transform:rotate(7deg)}
-.pacer-race-brand{position:absolute;inset-block-start:12px;inset-inline-start:12px;z-index:2;display:grid;justify-items:start;gap:5px;padding:9px 12px;background:#09272deb;border:1px solid #b79a59;border-radius:9px;pointer-events:none}
-.pacer-race-brand img{display:block!important;width:85px!important;height:auto!important;aspect-ratio:auto!important;object-fit:contain!important;border:0!important;border-radius:0!important;background:none!important}
-.pacer-race-brand span{color:#e9c779;font-size:10px;font-weight:800;letter-spacing:.16em;line-height:1.2}
+.pacer-race-brand{position:absolute;inset-block-start:12px;inset-inline-start:12px;z-index:2;display:grid;justify-items:start;gap:3px;padding:0;background:transparent;border:0;border-radius:0;pointer-events:none}
+.pacer-race-brand img{display:block!important;width:68px!important;height:auto!important;aspect-ratio:auto!important;object-fit:contain!important;border:0!important;border-radius:0!important;background:none!important;filter:drop-shadow(0 1px 2px #061a1d)}
+.pacer-race-brand span{color:#e9c779;font-size:9px;font-weight:800;letter-spacing:.12em;line-height:1.2;text-shadow:0 1px 3px #061a1d,0 0 5px #061a1d}
 .pacer-portfolio .pacer-race-frame{align-self:stretch;min-height:360px;display:grid;place-items:center}
 .pacer-portfolio .pacer-hero .pacer-race-frame .pacer-photo{width:100%;height:100%;min-height:0;aspect-ratio:auto;object-fit:contain;object-position:center;border:0;border-radius:0;background:#0d292a}
 .pacer-race-frame .pacer-photo-fallback{display:grid;place-items:center;color:#e9c779;font-size:3rem;font-weight:800;min-height:280px}
@@ -19,12 +19,14 @@ body.pacer-page #champions .pacer-card{border:1px solid #537671;border-radius:16
 body.pacer-page #champions .pacer-photo{height:auto;aspect-ratio:4/4.25;background:#0d292a}
 body.pacer-page #champions .pacer-photo>img{object-fit:contain;object-position:center;width:100%;height:100%}
 body.pacer-page #champions .pacer-body{flex:1;padding:14px;gap:9px}
-body.pacer-page #champions .pacer-card h3{color:#fff;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
-body.pacer-page #champions .pacer-card :is(.pacer-meta,.pacer-facts,.pacer-facts strong){color:#d3e4e0}
+body.pacer-page #champions .pacer-card h3{color:#fff!important;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+body.pacer-page #champions .pacer-card :is(.pacer-meta,.pacer-facts,.pacer-facts strong){color:#d3e4e0!important}
 body.pacer-page #champions .pacer-card .pacer-tags span{background:#164446;color:#f2d487;border:1px solid #64847b;border-radius:6px}
 body.pacer-page #champions .pacer-card .approved-tag{align-self:flex-start;background:#1a4946;color:#f2d487}
 body.pacer-page #champions .pacer-card .profile-link{color:#f2d487;min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid #668781;border-radius:999px;margin-top:auto}
 body.pacer-page #champions .pacer-card .btn{background:#e9c779!important;color:#09272d!important;border-color:#e9c779!important;border-radius:999px;min-height:44px;display:flex;align-items:center;justify-content:center}
 body.pacer-page #champions .pacer-card .btn:hover{background:#f5d98f!important}
 body.pacer-page #champions .pacer-card :is(a):focus-visible{outline:3px solid #f5d98f;outline-offset:2px}
-@media(max-width:720px){.pacer-portfolio .pacer-hero,.pacer-portfolio .pacer-hero:has(.pacer-photo){grid-template-columns:minmax(0,1fr)}.pacer-portfolio .pacer-race-frame{min-height:0;aspect-ratio:4/3}.pacer-portfolio .pacer-hero .pacer-race-frame .pacer-photo{width:100%;height:100%}.pacer-race-brand img{width:70px!important}.pacer-race-brand{padding:7px 9px;inset-block-start:8px;inset-inline-start:8px}}
+@media(max-width:720px){.pacer-portfolio .pacer-hero,.pacer-portfolio .pacer-hero:has(.pacer-photo){grid-template-columns:minmax(0,1fr)}.pacer-portfolio .pacer-race-frame{min-height:0;aspect-ratio:4/3}.pacer-portfolio .pacer-hero .pacer-race-frame .pacer-photo{width:100%;height:100%}.pacer-race-brand img{width:54px!important}.pacer-race-brand{padding:0;inset-block-start:8px;inset-inline-start:8px}}
+
+body.pacer-page #champions .pacer-photo .monogram{color:#e9c779!important}
