@@ -36,6 +36,7 @@
   .paces { display: flex; gap: 4px 14px; flex-wrap: wrap; }
   #editStatus:empty { display: none; }
   :focus-visible { outline: 2px solid #ffd568; outline-offset: 3px; }
+  .gallery-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.gallery-slot{border:1px solid #397779;border-radius:10px;padding:8px;min-width:0}.gallery-slot img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}.gallery-slot input{margin-block:6px}.gallery-slot .btn{margin-block:4px}
   @media (max-width: 520px) { #profileForm { grid-template-columns: 1fr; } }
 </style>
 <link rel="manifest" href="/manifest.json">
@@ -65,6 +66,7 @@
       <form id="profileForm"><label><span data-en="Availability" data-ar="التاحة">التاحة</span><textarea id="availabilityInput"></textarea></label><label><span data-en="Bio" data-ar="النبذة">النبذة</span><textarea id="bioInput"></textarea></label><label><span data-en="Experience" data-ar="الخبرة">Experience</span><textarea id="experienceInput"></textarea></label><label><span data-en="Achievements" data-ar="الإنجازات">Achievements</span><textarea id="achievementsInput"></textarea></label><label><span data-en="Distances (comma separated)" data-ar="المسافات (مفصولة بفواصل)">Distances</span><input id="distancesInput" placeholder="5K, 10K, Marathon"></label><label><span data-en="Profile photo (optional)" data-ar="الصورة الشخصية (اختياري)">Profile photo</span><input id="pacerPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"></label><p id="editStatus" role="status"></p><div class="actions"><button class="btn" type="submit" data-en="Save profile" data-ar="حفظ الملف">حفظ الملف</button></div></form>
       <div id="pacesView" class="paces"></div>
     </details>
+    <section class="card" id="galleryEditor"><h2 data-en="Race gallery" data-ar="معرض صور السباقات">Race gallery</h2><p data-en="Add up to six photos. Images up to 15 MB are resized automatically." data-ar="أضف حتى ست صور. تُصغّر الصور حتى 15 ميغابايت تلقائياً.">Add up to six photos. Images up to 15 MB are resized automatically.</p><p id="galleryStatus" role="status" aria-live="polite"></p><div id="gallerySlots" class="gallery-slots"></div></section>
     <section class="card" id="requests">
       <h2 data-en="Pacing requests" data-ar="طلبات المرافقة">طلبات المرافقة</h2>
       <p id="requestNotice" class="meta" role="status"></p>
@@ -188,6 +190,7 @@ async function load() {
     return;
   }
   try {
+    await loadGallery();
     await loadRequests();
     if (requests.some(q => q.status === 'received')) $('incomingRequests').open = true;
   } catch {
@@ -197,6 +200,28 @@ async function load() {
 document.addEventListener('mzactive:language-change', () => {
   if (profile) { renderProfile(); renderRequests(); }
 });
+let galleryUrls=[];
+async function loadGallery(){
+  const host=$('gallerySlots'),status=$('galleryStatus');
+  let rows;
+  try{rows=(await api('/api/pacer/profile/gallery')).photos||[];}catch{status.textContent=t('Gallery unavailable. Please try again later.','المعرض غير متاح. حاول لاحقاً.');return;}
+  galleryUrls.forEach(url=>URL.revokeObjectURL(url));galleryUrls=[];
+  host.replaceChildren();
+  for(let slot=1;slot<=6;slot++){
+    const box=document.createElement('div');box.className='gallery-slot';
+    const row=rows.find(x=>Number(x.slot)===slot);
+    box.append(textNode('strong',t('Photo ','صورة ')+slot));
+    const endpoint='/api/pacer/profile/gallery/'+slot;
+    if(row){
+      try{const response=await fetch(apiBase+endpoint,{headers:{authorization:'Bearer '+token()},cache:'no-store'});if(response.ok){const img=document.createElement('img');const url=URL.createObjectURL(await response.blob());galleryUrls.push(url);img.src=url;img.alt=t('Gallery photo ','صورة المعرض ')+slot;box.append(img);}}catch{}
+    }
+    const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';input.setAttribute('aria-label',t('Choose photo ','اختر صورة ')+slot);box.append(input);
+    const save=textNode('button',row?t('Replace photo','استبدال الصورة'):t('Add photo','إضافة صورة'));save.className='btn';save.type='button';box.append(save);
+    save.onclick=async()=>{if(!input.files[0]){status.textContent=t('Choose a photo first.','اختر صورة أولاً.');return;}save.disabled=true;try{const file=await preparePacerPhoto(input.files[0]);const response=await fetch(apiBase+endpoint,{method:'PUT',headers:{authorization:'Bearer '+token(),'Content-Type':file.type},body:file});if(!response.ok)throw Error('upload_failed');status.textContent=t('Photo saved.','تم حفظ الصورة.');await loadGallery();}catch(error){status.textContent=error.message==='photo_too_large'?t('Choose an image up to 15 MB.','اختر صورة لا تتجاوز 15 ميغابايت.'):t('Photo upload failed. Try JPEG or PNG.','تعذر رفع الصورة. جرّب JPEG أو PNG.');}finally{save.disabled=false;}};
+    if(row){const remove=textNode('button',t('Remove','حذف'));remove.className='btn secondary';remove.type='button';box.append(remove);remove.onclick=async()=>{if(!confirm(t('Remove this photo?','حذف هذه الصورة؟')))return;remove.disabled=true;try{await api(endpoint,{method:'DELETE'});status.textContent=t('Photo removed.','تم حذف الصورة.');await loadGallery();}catch{status.textContent=t('Could not remove photo.','تعذر حذف الصورة.');}finally{remove.disabled=false;}};}
+    host.append(box);
+  }
+}
 async function preparePacerPhoto(file) {
   if(file.size>15*1024*1024) throw Error('photo_too_large');
   const url=URL.createObjectURL(file);
