@@ -101,7 +101,7 @@
         portrait.append(brand);
         if (profile.has_profile_photo && publicFields.has('profile_photo')) {
           const image = node('img', 'coach-card-photo');
-          image.src = `${api}/api/providers/${encodeURIComponent(profile.id)}/photo?v=${encodeURIComponent(profile.profile_photo_updated_at || '')}`;
+          image.src = `${api}/api/providers/${encodeURIComponent(profile.id)}/card-photo?v=${encodeURIComponent(profile.profile_photo_updated_at || '')}`;
           image.alt = lang === 'ar' ? `صورة الملف الشخصي لـ ${profile.display_name}` : `${profile.display_name} profile photo`;
           image.loading = 'lazy';
           image.addEventListener('error', () => {
