@@ -103,3 +103,18 @@ test('Momo fallback copy and links are localized for Arabic RTL', async ({ page 
   await expect(page.locator('.mz-assistant-provider')).toHaveText(/Approved E2E Runner/);
   await expect(page.locator('#mz-assistant')).toHaveAttribute('dir', 'rtl');
 });
+
+
+test('Momo starts visibly stretching and opening chat does not interrupt the pose', async ({ page }) => {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await openHomepage(page);
+  const root=page.locator('#mz-assistant');
+  await expect(root).toHaveAttribute('data-pose','stretch');
+  await expect(page.locator('.momo-sprite')).toHaveCSS('background-image', /momo-sports/);
+  await page.locator('#mz-assistant-toggle').click();
+  await expect(root).toHaveAttribute('data-pose','stretch');
+  const portrait=page.locator('.momo-chat-portrait');
+  const image=await portrait.evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
+  expect(image).toContain('momo-sports.webp');
+  await expect(root).toHaveAttribute('data-pose','run',{timeout:15000});
+});

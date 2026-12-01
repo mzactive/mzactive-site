@@ -84,9 +84,11 @@
   #mz-assistant[data-pose=run] .momo-sprite,#mz-assistant[data-pose=run] .momo-chat-portrait::before{background-image:url('/assets/brand/momo-sports.webp');background-size:300% 100%;background-position:50% 0%;animation:momoRunFrames .85s steps(1,end) infinite}
   #mz-assistant[data-pose=run] #mz-assistant-toggle .momo-sprite{animation:momoRunFrames .85s steps(1,end) infinite,momoRunBounce .85s ease-in-out infinite}
   #mz-assistant[data-pose=stretch] #mz-assistant-toggle .momo-sprite{animation:momoStretch 3.2s ease-in-out infinite}
+  #mz-assistant[data-pose=stretch] .momo-chat-portrait{animation:momoStretch 3.2s ease-in-out infinite}
+  #mz-assistant.momo-greeting-glow .momo-ring{animation:momoPortal 1.3s ease-out both}
   @keyframes momoRunFrames{0%,100%{background-position:50% 0%}50%{background-position:100% 0%}}
   @keyframes momoRunBounce{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1deg)}}
-  @keyframes momoStretch{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg) translateY(-2px)}}
+  @keyframes momoStretch{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg) translateY(-3px)}}
   @media(prefers-reduced-motion:reduce){#mz-assistant .momo-chat-portrait::before,#mz-assistant #mz-assistant-toggle .momo-sprite{animation:none!important}}
   @keyframes momoHeaderIdle{0%,100%{transform:translateY(0) rotate(-1deg)}30%{transform:translateY(-3px) rotate(2deg)}66%{transform:translateY(1px) rotate(-2deg)}}
   #mz-assistant .momo-chat-identity strong{color:#163d38}#mz-assistant .momo-chat-identity small{color:#52716b}
@@ -213,15 +215,25 @@
     toggle.setAttribute('aria-label',ar?'تحدث مع مومو':'Chat with Momo');
   }
   function stopGreeting(){clearTimeout(greetingTimer);clearTimeout(greetingEnd);greetingBubble.hidden=true;}
-  function stopGesture(){clearTimeout(gestureTimer);clearTimeout(gestureEnd);clearTimeout(entranceTimer);root.classList.remove('momo-enter','momo-gesture');root.dataset.pose='rest';}
+  // Keep one uninterrupted pose clock. Opening chat and showing a greeting must
+  // not restart the clock or replace a sports pose before the visitor sees it.
+  const sportsAtlas = new Image();
+  sportsAtlas.src = '/assets/brand/momo-sports.webp';
+  const activePoses = [
+    {name:'stretch', duration:5500}, {name:'wave', duration:4000},
+    {name:'run', duration:5000}, {name:'invite', duration:4000}
+  ];
+  function stopGesture(){
+    clearTimeout(gestureTimer); gestureTimer=0;
+    clearTimeout(gestureEnd); clearTimeout(entranceTimer);
+    root.classList.remove('momo-enter','momo-gesture','momo-greeting-glow');
+    root.dataset.pose='rest';
+  }
   function scheduleGesture(){
-    clearTimeout(gestureTimer);
-    if(mascotHidden||document.hidden||motion.matches)return;
-    gestureTimer=setTimeout(()=>{
-      if(mascotHidden||document.hidden||motion.matches)return;
-      root.dataset.pose=['wave','stretch','invite','run'][poseIndex++%4];root.classList.add('momo-gesture');
-      gestureEnd=setTimeout(()=>{root.dataset.pose='rest';root.classList.remove('momo-gesture');scheduleGesture()},root.dataset.pose==='stretch'?3200:root.dataset.pose==='run'?2800:2200);
-    },3000+(poseIndex%3)*1000);
+    if(gestureTimer || mascotHidden || document.hidden || motion.matches) return;
+    const pose=activePoses[poseIndex++%activePoses.length];
+    root.dataset.pose=pose.name;
+    gestureTimer=setTimeout(()=>{gestureTimer=0;scheduleGesture()},pose.duration);
   }
   function refreshMascot(){
     launcher.hidden=mascotHidden||!panel.hidden;
@@ -388,7 +400,7 @@
       if(document.activeElement?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]')||!invite.hidden){scheduleGreeting();return}
       greeted=true;try{sessionStorage.setItem(WELCOME_KEY,'1')}catch{}
       greetingBubble.hidden=false;
-      if(!motion.matches){root.dataset.pose='wave';root.classList.add('momo-enter');entranceTimer=setTimeout(()=>{root.classList.remove('momo-enter');root.dataset.pose='rest'},1500)}
+      if(!motion.matches){root.classList.add('momo-greeting-glow');entranceTimer=setTimeout(()=>root.classList.remove('momo-greeting-glow'),1500)}
       greetingEnd=setTimeout(()=>{greetingBubble.hidden=true},10000);
     },GREETING_DELAY);
   }
