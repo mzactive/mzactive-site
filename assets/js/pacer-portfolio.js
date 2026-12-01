@@ -51,6 +51,12 @@
   function renderPacer(pacer) {
     const hero = element('article', '', 'pacer-hero');
     const media = Object.hasOwn(featuredMedia, pacer.id) ? featuredMedia[pacer.id] : null;
+    const frame = element('div', '', 'pacer-race-frame');
+    const fallback = () => element('div', (pacer.display_name || 'MZ').slice(0,2).toUpperCase(), 'pacer-photo-fallback');
+    const brand = element('div', '', 'pacer-race-brand');
+    const logo = element('img'); logo.src = 'assets/brand/mzactive-logo.webp'; logo.alt = 'MZActive';
+    brand.append(logo, element('span', translate('PACER','مرافق')));
+    frame.append(brand);
     if (pacer.has_photo || pacer.has_profile_photo || media) {
       const photo = element('img', '', 'pacer-photo');
       photo.alt = pacer.display_name;
@@ -60,14 +66,15 @@
       };
       photo.addEventListener('error', () => {
         if (media && !photo.classList.contains('pacer-photo-featured')) useFeaturedPortrait();
-        else photo.remove();
+        else photo.replaceWith(fallback());
       });
       if (pacer.has_photo || pacer.has_profile_photo) {
         photo.src = apiBase + '/api/pacers/' + encodeURIComponent(pacer.id) + '/photo?v='
           + encodeURIComponent(pacer.photo_updated_at || '');
       } else useFeaturedPortrait();
-      hero.append(photo);
-    }
+      frame.prepend(photo);
+    } else frame.prepend(fallback());
+    hero.append(frame);
 
     const identity = element('div', '', 'pacer-identity');
     identity.append(element('p', translate('GLOBAL PACER NETWORK', 'الشبكة العالمية لمرافقي الجري'), 'pacer-role'));
