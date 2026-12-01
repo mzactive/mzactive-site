@@ -66,7 +66,10 @@
       input.style.cssText='box-sizing:border-box;width:100%;min-height:44px;padding:10px;border:1px solid #c9d3d0;border-radius:10px;background:#fff;color:#14322e;font-size:16px;';
       label.append(input);form.append(label);return input;
     }
-    const name=field('Your name','اسمك','text','name'),phone=field('Phone number','رقم الهاتف','tel','tel'),goal=field('Distance, target pace or goal','المسافة أو الوتيرة أو الهدف','textarea');
+    const name=field('Your name','اسمك','text','name'),phone=field('Phone number','رقم الهاتف','tel','tel');
+    const distance=field('Distance (e.g. 10K)','المسافة (مثلاً 10 كم)','text');distance.setAttribute('list','pacerBookingDistances');const options=element('datalist');options.id='pacerBookingDistances';for(const d of ['5K','10K','Half Marathon','Marathon'])options.append(new Option(d,d));form.append(options);
+    const date=field('Race or session date','تاريخ السباق أو الجلسة','date');const now=new Date();date.min=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    const goal=field('Target pace or notes (optional)','الوتيرة المستهدفة أو ملاحظات (اختياري)','textarea');goal.required=false;
     const consent=element('input');consent.type='checkbox';consent.required=true;
     const consentLabel=element('label');consentLabel.style.cssText='display:flex;align-items:center;gap:8px;font-size:12px;';
     const privacy=element('a',translate('Privacy notice','إشعار الخصوصية'));privacy.href='privacy.html';privacy.target='_blank';privacy.rel='noopener';
@@ -86,10 +89,10 @@
       if(!/\p{L}/u.test(name.value.trim())){name.setCustomValidity(translate('Enter your name.','أدخل اسمك.'));name.reportValidity();return;}
       const mobile=phone.value.trim().replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15)),digits=mobile.replace(/\D/g,'');
       if(!/^\+?[\d\s()-]+$/.test(mobile)||!/^[0-9]{7,15}$/.test(digits)){phone.setCustomValidity(translate('Enter a valid phone number.','أدخل رقم هاتف صالحاً.'));phone.reportValidity();return;}
-      if(!goal.value.trim()){goal.setCustomValidity(translate('Enter your goal.','أدخل هدفك.'));goal.reportValidity();return;}
+      if(!distance.value.trim()){distance.setCustomValidity(translate('Enter a distance.','أدخل المسافة.'));distance.reportValidity();return;}
       submit.disabled=true;close.disabled=true;status.textContent=translate('Sending…','جارٍ الإرسال…');
       try {
-        const response=await fetch(apiBase+'/api/pacer/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider_id:pacer.id,customer_name:name.value.trim(),customer_phone:(mobile.startsWith('+')?'+':'')+digits,customer_email:'',event_name:'MZ Active pacing request',date:null,distance:'',target_pace:'',target_time:'',location:pacer.city||'To be agreed',message:goal.value.trim(),consent:consent.checked})});
+        const response=await fetch(apiBase+'/api/pacer/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider_id:pacer.id,customer_name:name.value.trim(),customer_phone:(mobile.startsWith('+')?'+':'')+digits,customer_email:'',event_name:'MZ Active pacing request',date:date.value,distance:distance.value.trim(),target_pace:'',target_time:'',location:pacer.city||'To be agreed',message:goal.value.trim(),consent:consent.checked})});
         const data=await response.json();if(!response.ok||!data.request_id)throw Error('request_failed');
         form.hidden=true;form.style.display='none';
         status.textContent=translate('Request sent. This is not a confirmed booking. We will contact you.','تم إرسال الطلب. الحجز غير مؤكد بعد. سنتواصل معك.');
