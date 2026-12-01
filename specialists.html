@@ -143,4 +143,4 @@ function fetchProviders(url){const controller=typeof AbortController==='function
 function loadProviders(){loaded=false;failed=false;render();fetchProviders(`${API_BASE}/api/providers`).then(r=>{if(!r.ok)throw new Error('directory_unavailable');return r.json()}).then(data=>{profiles=Array.isArray(data.providers)?data.providers.filter(p=>['physiotherapist','sports_massage_therapist','nutritionist'].includes(p.provider_type)):[];loaded=true;render();if(location.hash.startsWith('#coach-'))requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView({behavior:'smooth',block:'center'}))}).catch(()=>{loaded=true;failed=true;render()})}loadProviders();
 </script>
 <script src="assets/js/site-language.js?v=20261128a"></script>
-<script src="assets/js/assistant-chat-v2.js?v=20261201-momo" defer></script><script src="assets/js/pwa-install-v2.js?v=20261122a" defer></script></body></html>
+<script src="assets/js/assistant-chat-v2.js?v=20261201-momo-size2" defer></script><script src="assets/js/pwa-install-v2.js?v=20261122a" defer></script></body></html>
