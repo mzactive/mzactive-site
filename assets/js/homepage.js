@@ -175,7 +175,7 @@
       })
       .then(data => {
         if (!Array.isArray(data.providers)) throw new Error('provider_directory_invalid_response');
-        profiles = data.providers.filter(profile => ['coach', 'bodybuilding_coach'].includes(profile.provider_type));
+        profiles = data.providers.filter(profile => ['coach', 'bodybuilding_coach'].includes(profile.provider_type) && profile.verified === true);
         directoryError = false;
         const locations = new Set();
         for (const profile of profiles) {
