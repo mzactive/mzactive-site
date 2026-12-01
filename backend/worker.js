@@ -823,7 +823,7 @@ async function pacerGallery(request, env, id = '', slot = '') {
     if (!profile) return reply(request, env, {error:'pacer_profile_required'}, 404);
     id = profile.id;
   } else {
-    const profile = await env.DB.prepare("SELECT p.id FROM pacer_profiles p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.status='approved' AND u.profile_visibility='public' AND u.account_status='active'").bind(id).first();
+    const profile = await env.DB.prepare("SELECT p.id FROM pacer_profiles p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.status='approved' AND u.profile_visibility='public' AND (u.account_status IS NULL OR u.account_status='active')").bind(id).first();
     if (!profile) return reply(request, env, {error:'pacer_not_found'},404);
   }
   if (!slot) {
