@@ -108,7 +108,7 @@ test('card portrait derivatives preserve original photos and respect source vers
    db.prepare("UPDATE provider_profiles SET public_fields_json='[]' WHERE id=?").run(id);
    assert.equal((await get('card-photo')).status,404);
    db.prepare("UPDATE provider_profiles SET public_fields_json=? WHERE id=?").run(JSON.stringify(['profile_photo']),id);
-   db.prepare("UPDATE users SET profile_visibility='private' WHERE id=?").run(user.id);
+   db.prepare("UPDATE users SET profile_visibility='hidden' WHERE id=?").run(user.id);
    assert.equal((await get('card-photo')).status,404);
  } finally {db.close()}
 });
