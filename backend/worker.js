@@ -813,6 +813,40 @@ async function pacerPhotoUpload(request, env) {
     .bind(image.bytes, image.contentType, now, now, profile.id).run();
   return reply(request, env, { updated: true, photo_updated_at: now });
 }
+
+async function pacerGallery(request, env, id = '', slot = '') {
+  const publicView = Boolean(id);
+  if (!publicView) {
+    const auth = await authenticated(request, env);
+    if (auth.response) return auth.response;
+    const profile = await pacerProfileForUser(env, auth.user.id);
+    if (!profile) return reply(request, env, {error:'pacer_profile_required'}, 404);
+    id = profile.id;
+  } else {
+    const profile = await env.DB.prepare("SELECT p.id FROM pacer_profiles p JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.status='approved' AND u.profile_visibility='public' AND u.account_status='active'").bind(id).first();
+    if (!profile) return reply(request, env, {error:'pacer_not_found'},404);
+  }
+  if (!slot) {
+    const rows = await env.DB.prepare('SELECT slot,updated_at FROM pacer_gallery WHERE pacer_id=? ORDER BY slot').bind(id).all();
+    return reply(request,env,{photos:rows.results||[]});
+  }
+  const n = Number(slot);
+  if (!Number.isInteger(n)||n<1||n>6) return reply(request,env,{error:'invalid_slot'},400);
+  if (request.method==='GET') {
+    const photo = await env.DB.prepare('SELECT photo_bytes,content_type FROM pacer_gallery WHERE pacer_id=? AND slot=?').bind(id,n).first();
+    if (!photo) return reply(request,env,{error:'photo_not_found'},404);
+    return binaryReply(request,env,photo.photo_bytes,photo.content_type,'private, no-store');
+  }
+  if (publicView) return reply(request,env,{error:'forbidden'},403);
+  if (request.method==='DELETE') {
+    await env.DB.prepare('DELETE FROM pacer_gallery WHERE pacer_id=? AND slot=?').bind(id,n).run();
+    return reply(request,env,{removed:true});
+  }
+  const image=await readImageBody(request);
+  if(image.error)return reply(request,env,{error:image.error},image.status);
+  await env.DB.prepare('INSERT INTO pacer_gallery(pacer_id,slot,photo_bytes,content_type,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(pacer_id,slot) DO UPDATE SET photo_bytes=excluded.photo_bytes,content_type=excluded.content_type,updated_at=excluded.updated_at').bind(id,n,image.bytes,image.contentType,new Date().toISOString()).run();
+  return reply(request,env,{saved:true});
+}
 async function pacerRequests(request, env, id = '') {
   const auth = await authenticated(request, env);
   if (auth.response) return auth.response;
@@ -5591,6 +5625,10 @@ export default {
     if (request.method === "POST" && url.pathname === "/api/pacer/register") return pacerRegister(request, env);
     if (url.pathname === "/api/pacer/profile" && ["GET","PUT"].includes(request.method)) return ownerPacer(request, env);
     if (url.pathname === "/api/pacer/profile/photo" && ["PUT","DELETE"].includes(request.method)) return pacerPhotoUpload(request, env);
+    const ownerGalleryMatch = /^\/api\/pacer\/profile\/gallery(?:\/([1-6]))?$/.exec(url.pathname);
+    if (ownerGalleryMatch && (request.method === "GET" || (ownerGalleryMatch[1] && ["PUT","DELETE"].includes(request.method)))) return pacerGallery(request,env,'',ownerGalleryMatch[1]||'');
+    const publicGalleryMatch = /^\/api\/pacers\/([\w-]{1,60})\/gallery(?:\/([1-6]))?$/.exec(url.pathname);
+    if (publicGalleryMatch && request.method === "GET") return pacerGallery(request,env,publicGalleryMatch[1],publicGalleryMatch[2]||'');
     if (url.pathname === "/api/pacer/requests" && ["GET","PATCH"].includes(request.method)) return pacerRequests(request, env);
     if (request.method === "POST" && url.pathname === "/api/pacer/requests") return publicPacerRequest(request, env);
     const pacerRequestMatch = /^\/api\/pacer\/requests\/([\w-]{36})$/.exec(url.pathname);
