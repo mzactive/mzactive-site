@@ -7,7 +7,7 @@ const css = read('assets/css/unified-coach-cards.css');
 const home = read('assets/js/homepage.js');
 const directory = read('coaches.html');
 test('shared coach portrait design is limited to homepage and coach directory',()=>{
- assert.match(directory, /assets\/css\/unified-coach-cards\.css/);
+ const inlineDirectory=directory.match(/<style id="unified-coach-cards">([\s\S]*?)<\/style>/);assert.ok(inlineDirectory);assert.equal(inlineDirectory[1].trim(),css.trim());
  const inline=read('index.html').match(/<style id="unified-coach-cards">([\s\S]*?)<\/style>/);
  assert.ok(inline);assert.equal(inline[1].trim(),css.trim());
  for(const f of ['coach.html','pacer.html','pacer-profile.html','providers.html']) assert.doesNotMatch(read(f), /unified-coach-cards\.css/);
