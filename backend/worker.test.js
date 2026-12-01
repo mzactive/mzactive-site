@@ -310,6 +310,7 @@ function momoDirectoryEnv({ ai } = {}) {
     provider_type: "coach",
     specialties_json: JSON.stringify(["Fitness and running"]),
     services_json: JSON.stringify([]),
+    public_fields_json: JSON.stringify(["city","specialties","services","languages"]),
   };
   return {
     DB: {
@@ -465,4 +466,13 @@ test("AI chat stops at the shared daily cap", async () => {
   assert.equal(response.status, 429);
   assert.deepEqual(await response.json(), { error: "daily_limit_reached" });
   assert.equal(modelCalled, false);
+});
+
+test("Momo never substitutes unrelated profiles for requested sport",async()=>{
+ const res=await worker.fetch(new Request("https://api.example.test/api/assistant/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:"Find a swimming coach in Doha"})}),momoDirectoryEnv());
+ const data=await res.json();assert.equal(res.status,200);assert.deepEqual(data.providers,[]);assert.match(data.answer,/couldn't find a confirmed match/i);
+});
+test("Momo uses the preceding user turn for follow-up matching",async()=>{
+ const res=await worker.fetch(new Request("https://api.example.test/api/assistant/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:"In Doha",history:[{role:"user",content:"I want a running coach"}]})}),momoDirectoryEnv());
+ const data=await res.json();assert.equal(data.providers.length,1);assert.equal(data.providers[0].display_name,"Approved Test Runner");
 });
