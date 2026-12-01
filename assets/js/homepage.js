@@ -94,10 +94,11 @@
       for (const profile of profiles.slice(0, 4)) {
         const publicFields = new Set(Array.isArray(profile.public_fields) ? profile.public_fields : []);
         const card = node('a', 'coach-card');
+        const portrait = node('div', 'mz-coach-portrait');
         const brand = node('img', 'smart-card-brand');
         brand.src = 'assets/brand/mzactive-logo.webp';
         brand.alt = '';
-        card.append(brand);
+        portrait.append(brand);
         if (profile.has_profile_photo && publicFields.has('profile_photo')) {
           const image = node('img', 'coach-card-photo');
           image.src = `${api}/api/providers/${encodeURIComponent(profile.id)}/photo?v=${encodeURIComponent(profile.profile_photo_updated_at || '')}`;
@@ -106,10 +107,11 @@
           image.addEventListener('error', () => {
             image.replaceWith(makePhotoPlaceholder());
           }, { once: true });
-          card.append(image);
+          portrait.append(image);
         } else {
-          card.append(makePhotoPlaceholder());
+          portrait.append(makePhotoPlaceholder());
         }
+        card.append(portrait);
 
         const info = node('div', 'coach-info');
         if (profile.verified === true) {
@@ -173,7 +175,7 @@
       })
       .then(data => {
         if (!Array.isArray(data.providers)) throw new Error('provider_directory_invalid_response');
-        profiles = data.providers;
+        profiles = data.providers.filter(profile => ['coach', 'bodybuilding_coach'].includes(profile.provider_type));
         directoryError = false;
         const locations = new Set();
         for (const profile of profiles) {

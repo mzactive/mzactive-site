@@ -1,0 +1,145 @@
+/* Shared, non-destructive MZActive coach portrait and card system.
+   Only homepage Featured Coaches and coaches.html load this stylesheet. */
+.home-page #featuredCoachGrid,
+main.section #coachGrid, main.section .grid {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: clamp(10px,1.4vw,18px);
+  align-items: stretch;
+}
+.home-page #featuredCoachGrid > .coach-card,
+body:not(.home-page) main.section .grid > .card {
+  --mz-card-base: #092a2c;
+  --mz-card-gold: #e8c779;
+  --mz-card-muted: #c0d3d0;
+  position:relative;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:0!important;
+  min-width:0;
+  height:100%;
+  padding:0!important;
+  overflow:hidden;
+  background:linear-gradient(160deg,#124045 0%,#092a2c 55%,#081e23 100%)!important;
+  color:#f5faf7!important;
+  border:1px solid #416a66!important;
+  border-radius:19px!important;
+  box-shadow:0 6px 20px #04161740!important;
+  transition:border-color .18s,box-shadow .18s,transform .18s;
+}
+.home-page #featuredCoachGrid > .coach-card:hover,
+body:not(.home-page) main.section .grid > .card:hover {
+  border-color:var(--mz-card-gold)!important;
+  box-shadow:0 9px 25px #04161765!important;
+}
+.home-page #featuredCoachGrid .mz-coach-portrait,
+body:not(.home-page) main.section .grid .card .photo {
+  position:relative;
+  isolation:isolate;
+  width:100%!important;
+  height:auto!important;
+  aspect-ratio:4/4.25!important;
+  flex:none;
+  overflow:hidden;
+  display:block!important;
+  border-radius:18px 18px 0 0!important;
+  background:radial-gradient(ellipse at 40% 20%,#2a6464,#123b40 55%,#09272d 100%)!important;
+}
+.home-page #featuredCoachGrid .mz-coach-portrait .coach-card-photo,
+.home-page #featuredCoachGrid .mz-coach-portrait .coach-card-photo-placeholder,
+body:not(.home-page) main.section .grid .card .photo>img:not(.directory-card-brand),
+body:not(.home-page) main.section .grid .card .photo>.professional-initials {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  aspect-ratio:auto!important;
+  object-fit:cover!important;
+  object-position:50% 25%!important;
+  border-radius:0!important;
+  background:transparent!important;
+  margin:0!important;
+}
+.home-page #featuredCoachGrid .mz-coach-portrait .coach-card-photo-placeholder,
+body:not(.home-page) main.section .grid .card .photo>.professional-initials {
+  display:grid!important;place-items:center;color:#e8c779;
+}
+.home-page #featuredCoachGrid .mz-coach-portrait::before,
+body:not(.home-page) main.section .grid .card .photo::before {
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,#081e2355 0%,transparent 28%,transparent 65%,#092a2ca0 100%);
+}
+.home-page #featuredCoachGrid .mz-coach-portrait::after,
+body:not(.home-page) main.section .grid .card .photo::after {
+  content:"";position:absolute;pointer-events:none;z-index:2;
+  inset-inline:-8%;bottom:-21px;height:46px;
+  background:#10383b;
+  border-top:1.5px solid #e8c779;
+  border-radius:50% 50% 0 0 / 42% 42% 0 0;
+  transform:rotate(-4deg);
+}
+[dir="rtl"] .home-page #featuredCoachGrid .mz-coach-portrait::after,
+[dir="rtl"] body:not(.home-page) main.section .grid .card .photo::after {transform:rotate(4deg)}
+.home-page #featuredCoachGrid .mz-coach-portrait .smart-card-brand,
+body:not(.home-page) main.section .grid .card .photo .directory-card-brand {
+  position:absolute!important;z-index:3;top:12px!important;inset-inline-start:12px!important;
+  width:clamp(52px,5.1vw,82px)!important;height:auto!important;max-height:none!important;
+  object-fit:contain!important;aspect-ratio:auto!important;border-radius:6px!important;
+  padding:5px 7px!important;background:#09272de0!important;
+}
+.home-page #featuredCoachGrid .coach-info,
+body:not(.home-page) main.section .grid .card .body {
+  display:flex!important;flex:1;flex-direction:column!important;
+  align-items:stretch!important;gap:8px!important;padding:14px 14px 15px!important;
+  min-width:0;
+}
+.home-page #featuredCoachGrid .coach-card h3,
+body:not(.home-page) main.section .grid .card .name h3 {
+  color:#fff!important;font-size:clamp(15px,1.4vw,20px)!important;
+  font-weight:800;line-height:1.22!important;
+  white-space:normal!important;overflow-wrap:anywhere;
+  margin:0!important;
+}
+.home-page #featuredCoachGrid .coach-card .coach-type {
+  align-self:flex-start;
+  color:#e8c779!important;background:none!important;
+  padding:0!important;font-size:13px!important;font-weight:700;
+}
+body:not(.home-page) main.section .grid .card .specialty {
+  color:#e8c779!important;font-size:13px!important;font-weight:700;margin:0 0 2px!important;
+}
+.home-page #featuredCoachGrid .coach-card :is(.coach-specialty,.coach-location,.coach-experience),
+body:not(.home-page) main.section .grid .card .fact {
+  color:var(--mz-card-muted)!important;font-size:13px!important;line-height:1.45!important;
+  white-space:normal!important;overflow-wrap:anywhere;
+}
+.home-page #featuredCoachGrid .coach-fact-icon svg,
+body:not(.home-page) main.section .grid .card .fact svg {stroke:#e8c779!important}
+.home-page #featuredCoachGrid .coach-verified,
+body:not(.home-page) main.section .grid .card .verified-badge {
+  align-self:flex-start;color:#a9e6d0!important;border-color:#5b9c87!important;
+  background:#153e39!important;font-size:11px!important;
+}
+.home-page #featuredCoachGrid .coach-info .coach-view,
+body:not(.home-page) main.section .grid .card .profile-actions .view-profile {
+  display:flex!important;align-items:center;justify-content:center!important;
+  min-height:44px!important;width:100%;padding:9px 8px!important;
+  border-radius:10px!important;background:#e8c779!important;color:#09272d!important;
+  font-weight:800!important;font-size:13px!important;text-align:center;
+  border:1px solid #e8c779!important;
+}
+.home-page #featuredCoachGrid .coach-info .coach-view {margin-top:auto!important}
+body:not(.home-page) main.section .grid .card .profile-actions {margin-top:auto!important;padding-top:7px!important}
+.home-page #featuredCoachGrid .coach-card:focus-visible,
+body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e8c779!important;outline-offset:3px}
+.home-page .featured-section .section-heading-row {margin-bottom:14px}
+.home-page .featured-section .section-heading-row h2 {font-size:clamp(23px,3vw,34px);line-height:1.2}
+.home-page .featured-section .section-heading-row .coach-featured-subtitle {color:inherit;opacity:.85;font-size:13px;line-height:1.45;margin:6px 0 0}
+@media(max-width:900px) {body:not(.home-page) main.section .grid {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px) {
+  .home-page #featuredCoachGrid,body:not(.home-page) main.section .grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .home-page #featuredCoachGrid .coach-info,body:not(.home-page) main.section .grid .card .body {padding:10px!important;gap:6px!important}
+  .home-page #featuredCoachGrid .mz-coach-portrait .smart-card-brand,body:not(.home-page) main.section .grid .card .photo .directory-card-brand {top:8px!important;inset-inline-start:8px!important;width:55px!important;padding:4px!important}
+  .home-page #featuredCoachGrid .coach-card :is(.coach-specialty,.coach-location,.coach-experience),body:not(.home-page) main.section .grid .card .fact {font-size:12px!important}
+}
+@media(max-width:340px) {.home-page #featuredCoachGrid,body:not(.home-page) main.section .grid {grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce) {.home-page #featuredCoachGrid > .coach-card,body:not(.home-page) main.section .grid > .card {transition:none}}
