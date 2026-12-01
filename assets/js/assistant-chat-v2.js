@@ -41,6 +41,35 @@
   @media(max-width:900px){#mz-assistant{inset-inline-end:calc(8px + env(safe-area-inset-right));inset-block-end:calc(76px + env(safe-area-inset-bottom))}#mz-assistant[dir=rtl]{inset-inline-end:calc(8px + env(safe-area-inset-left))}#mz-assistant-panel{inset-inline:10px;width:auto;inset-block-end:calc(76px + env(safe-area-inset-bottom));height:min(62dvh,480px);max-height:calc(100dvh - 100px)}#mz-assistant-launcher{width:72px}#mz-assistant-toggle{width:68px!important}#mz-assistant-toggle .momo-sprite{width:68px;height:109.083px}#mz-assistant-launcher .momo-ring{width:60px}#mz-assistant-hide{top:-8px;inset-inline-end:-5px}}
   #mz-momo-greeting{position:absolute;inset-inline-end:0;inset-block-end:calc(100% + 6px);width:max-content;max-width:min(205px,calc(100vw - 28px));padding:7px 10px;border:1px solid #d9ac4c;border-radius:12px;background:#09272d;color:#f0f5f3;font:600 12px/1.4 Arial,sans-serif;box-shadow:0 3px 12px #0004;pointer-events:none}
   @media(max-width:900px){#mz-momo-greeting{max-width:155px;font-size:11px;padding:5px 8px}}
+  /* Keep Momo alive through small, alternating gestures rather than a nonstop bounce. */
+  #mz-assistant-toggle .momo-sprite{animation:momoIdle 5s ease-in-out infinite}
+  @keyframes momoIdle{0%,100%{transform:translateY(0) rotate(0deg) scale(1)}40%{transform:translateY(-1px) rotate(-.8deg) scale(1.012)}70%{transform:translateY(0) rotate(.6deg) scale(1.003)}}
+  #mz-assistant.momo-gesture .momo-sprite{animation:momoBounce .9s ease-in-out}
+  #mz-assistant.momo-paused .momo-sprite{animation-play-state:paused}
+  #mz-assistant #mz-assistant-panel{color:#edf5f1;background:linear-gradient(155deg,#102f32,#092326);border:1px solid #caa75b88;border-radius:22px;box-shadow:0 18px 65px #0008;overflow:hidden;width:min(372px,calc(100vw - 24px));height:min(530px,calc(100dvh - 102px));max-height:calc(100dvh - 102px);z-index:1002}
+  #mz-assistant #mz-assistant-panel .momo-chat-header{position:relative!important;inset:auto!important;width:100%!important;min-height:78px;flex:none;display:flex!important;align-items:center;gap:11px;padding:10px 14px!important;background:linear-gradient(115deg,#194e4f,#103539)!important;border:0!important;border-bottom:1px solid #d9ac4c55!important;box-shadow:none!important;backdrop-filter:none!important;z-index:1!important}
+  #mz-assistant .momo-chat-portrait{flex:none;display:block;width:46px;height:58px;overflow:hidden;border-radius:12px;border:1px solid #e8c77966;background:#123236;position:relative}
+  #mz-assistant .momo-chat-portrait::before{content:'';display:block;position:absolute;inset:0;background:url('/assets/brand/momo-mascot.svg') no-repeat 100% 0%;background-size:300% 125%}
+  #mz-assistant .momo-chat-identity{flex:1;min-width:0;display:grid;gap:3px;text-align:start}
+  #mz-assistant .momo-chat-identity strong{font-size:20px;line-height:1.2;letter-spacing:.2px;color:#f5d48a}
+  #mz-assistant .momo-chat-identity small{font-size:11px;font-weight:500;color:#c5dfd6;line-height:1.35}
+  #mz-assistant #mz-assistant-close{width:44px;height:44px;flex:none;border:1px solid #89af9d55;border-radius:50%;background:#0a2a2c88;color:#f5d48a;font-size:24px;line-height:1;display:grid;place-items:center;padding:0}
+  #mz-assistant #mz-assistant-note{background:transparent;border:0;border-top:1px solid #87a59d26;padding:6px 14px 10px;color:#c2d2cc;font-size:10px;line-height:1.5;flex:none}
+  #mz-assistant #mz-assistant-messages{min-height:0;padding:16px 14px;gap:12px;overscroll-behavior:contain;text-align:start;scrollbar-width:thin}
+  #mz-assistant #mz-assistant-messages p{font-size:13px;line-height:1.65;padding:12px 14px;border-radius:16px;max-width:92%;box-shadow:none;text-align:start}
+  #mz-assistant #mz-assistant-messages .mz-assistant-bot{background:#1a4143;border:1px solid #7da69b35;border-start-start-radius:4px;color:#eef7f2}
+  #mz-assistant #mz-assistant-messages .mz-assistant-user{background:#e8c779;border-end-end-radius:4px;color:#102f32;font-weight:550}
+  #mz-assistant .momo-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:2px;flex:none}
+  #mz-assistant .momo-quick-actions button{min-height:44px;padding:8px 10px;border-radius:11px;background:#102c30;border:1px solid #d9ac4c77;color:#f5d48a;font-weight:650;text-align:start;font-size:12px;cursor:pointer;white-space:normal;line-height:1.35}
+  #mz-assistant .momo-quick-actions button:hover,#mz-assistant .momo-quick-actions button:focus-visible{background:#254b47;outline:2px solid #d9ac4c}
+  #mz-assistant #mz-assistant-form{flex:none;align-items:center;gap:8px;padding:10px 14px 8px;border:0;background:#102f32}
+  #mz-assistant #mz-assistant-input{background:#092326;border:1px solid #658f83;color:#fff;min-height:48px;border-radius:15px;padding:12px 13px;font-size:16px;line-height:1.4;min-width:0}
+  #mz-assistant #mz-assistant-send{min-width:60px;min-height:46px;padding:0 9px;flex:none;display:grid;place-items:center;background:#e8c779;color:#09272d;border-radius:14px;box-shadow:0 3px 9px #0003}
+  #mz-assistant #mz-assistant-messages .mz-assistant-suggestions{background:#102d31;border:1px solid #d9ac4c55;border-radius:15px;padding:12px;max-width:100%;width:100%}
+  #mz-assistant .mz-assistant-provider-row{gap:7px;padding:10px 0}
+  #mz-assistant .mz-assistant-provider{font-size:14px;font-weight:700;text-decoration:none}
+  #mz-assistant .mz-assistant-book{min-height:44px;width:100%;border-radius:10px;font-size:12px}
+  @media(max-width:900px){#mz-assistant #mz-assistant-panel{inset-inline:10px;width:auto;height:min(510px,calc(100dvh - 110px));max-height:calc(100dvh - 110px)}}
   @media(prefers-reduced-motion:reduce){#mz-assistant *{animation:none!important;transition:none!important}}
   `;
   document.head.append(style);
@@ -103,10 +132,11 @@
   const root = document.createElement('div');
   root.id = 'mz-assistant';
   root.innerHTML = `<section id="mz-assistant-panel" aria-label="${COPY.en.panel}" data-en-aria-label="${COPY.en.panel}" data-ar-aria-label="${COPY.ar.panel}" hidden>
-    <header><strong data-en="Momo" data-ar="مومو">Momo</strong><button id="mz-assistant-close" type="button" aria-label="${COPY.en.close}" data-en-aria-label="${COPY.en.close}" data-ar-aria-label="${COPY.ar.close}">×</button></header>
-    <p id="mz-assistant-note" data-en="${COPY.en.note}" data-ar="${COPY.ar.note}">${COPY.en.note}</p>
+    <div class="momo-chat-header"><span class="momo-chat-portrait" aria-hidden="true"></span><div class="momo-chat-identity"><strong id="momo-chat-name">Momo</strong><small id="momo-chat-subtitle"></small></div><button id="mz-assistant-close" type="button" aria-label="${COPY.en.close}" data-en-aria-label="${COPY.en.close}" data-ar-aria-label="${COPY.ar.close}">×</button></div>
+    
     <div id="mz-assistant-messages" role="log" aria-live="polite"></div>
     <form id="mz-assistant-form"><textarea id="mz-assistant-input" maxlength="1000" rows="1" aria-label="${COPY.en.input}" data-en-aria-label="${COPY.en.input}" data-ar-aria-label="${COPY.ar.input}" placeholder="${COPY.en.placeholder}" data-en-placeholder="${COPY.en.placeholder}" data-ar-placeholder="${COPY.ar.placeholder}" required></textarea><button id="mz-assistant-send" type="submit" data-en="${COPY.en.send}" data-ar="${COPY.ar.send}">${COPY.en.send}</button></form>
+    <p id="mz-assistant-note" data-en="${COPY.en.note}" data-ar="${COPY.ar.note}">${COPY.en.note}</p>
   </section><div id="mz-assistant-invite" role="status" aria-live="polite" hidden><strong data-en="Need a hand finding someone?" data-ar="هل تحتاج مساعدة في البحث؟">Need a hand finding someone?</strong><p data-en="Momo can help you refine your search using real approved profiles." data-ar="يمكن لمومو مساعدتك في تحسين بحثك باستخدام ملفات معتمدة حقيقية.">Momo can help you refine your search using real approved profiles.</p><div id="mz-assistant-invite-actions"><button id="mz-assistant-invite-accept" type="button" data-en="Ask Momo" data-ar="اسأل مومو">Ask Momo</button><button id="mz-assistant-invite-dismiss" type="button" data-en="Not now" data-ar="ليس الآن">Not now</button></div></div><button id="mz-assistant-toggle" type="button" aria-expanded="false" aria-label="${COPY.en.toggle}"><span class="momo-icon" aria-hidden="true">✦</span><span class="momo-label" data-en="${COPY.en.toggle}" data-ar="${COPY.ar.toggle}">${COPY.en.toggle}</span></button>`;
   document.body.append(root);
   const panel = root.querySelector('#mz-assistant-panel');
@@ -130,6 +160,8 @@
   try { mascotHidden=localStorage.getItem(VISIBILITY_KEY)==='1'; } catch {}
   function mascotCopy(){
     const ar=lang()==='ar';
+    root.querySelector('#momo-chat-name').textContent=ar?'مومو':'Momo';
+    root.querySelector('#momo-chat-subtitle').textContent=ar?'مساعدك الرياضي الذكي':'Your sports concierge · AI';
     greetingBubble.textContent=ar?'مرحباً! هل يمكنني مساعدتك؟':'Hi! Can I help you?';
     hide.setAttribute('aria-label',ar?'إخفاء مومو':'Hide Momo');hide.title=ar?'إخفاء مومو':'Hide Momo';
     restore.textContent=ar?'مومو':'Momo';restore.setAttribute('aria-label',ar?'إظهار مومو':'Show Momo');
@@ -143,8 +175,8 @@
     gestureTimer=setTimeout(()=>{
       if(mascotHidden||!panel.hidden||document.hidden||motion.matches)return;
       root.dataset.pose=['wave','invite'][poseIndex++%2];root.classList.add('momo-gesture');
-      gestureEnd=setTimeout(()=>{root.dataset.pose='rest';root.classList.remove('momo-gesture');scheduleGesture()},1400);
-    },45000+(poseIndex%3)*5000);
+      gestureEnd=setTimeout(()=>{root.dataset.pose='rest';root.classList.remove('momo-gesture');scheduleGesture()},2400);
+    },10000+(poseIndex%3)*3000);
   }
   function refreshMascot(){
     launcher.hidden=mascotHidden||!panel.hidden;
@@ -171,7 +203,7 @@
   let layoutQueued=false;
   function queueCompact(){if(layoutQueued)return;layoutQueued=true;requestAnimationFrame(()=>{layoutQueued=false;compactIfNeeded()})}
   window.addEventListener('resize',queueCompact,{passive:true});window.addEventListener('scroll',queueCompact,{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopGesture();stopGreeting()}else{scheduleGesture();scheduleGreeting()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){root.classList.add('momo-paused');stopGesture();stopGreeting()}else{root.classList.remove('momo-paused');scheduleGesture();scheduleGreeting()}});
   motion.addEventListener?.('change',()=>{stopGesture();scheduleGesture()});
 
   const close = root.querySelector('#mz-assistant-close');
@@ -281,7 +313,21 @@
     }
   }
   addMessage('assistant', '', 'greeting');
-  function setOpen(open) { panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); if(open) hideInvite(); refreshMascot(); if (open) input.focus(); else queueCompact(); }
+  const quick = document.createElement('div');
+  quick.className='momo-quick-actions';quick.id='momo-quick-actions';
+  const choices={
+    coach:{en:['Find a coach','Help me find a coach'],ar:['ابحث عن مدرب','ساعدني في العثور على مدرب']},
+    pacer:{en:['Find a pacer','Help me find a pacer'],ar:['ابحث عن مرافق جري','ساعدني في العثور على مرافق جري']},
+    recovery:{en:['Recovery & nutrition','What recovery and nutrition services can I find?'],ar:['التعافي والتغذية','ما خدمات التعافي والتغذية المتاحة؟']},
+    register:{en:['Join as a coach','How can I register as a coach?'],ar:['انضم كمدرب','كيف أسجل كمدرب؟']}
+  };
+  Object.keys(choices).forEach(key=>{const b=document.createElement('button');b.type='button';b.dataset.choice=key;quick.append(b);});
+  function refreshQuick(){quick.querySelectorAll('button').forEach(b=>b.textContent=choices[b.dataset.choice][lang()][0]);}
+  refreshQuick();messages.append(quick);
+  quick.addEventListener('click',event=>{const b=event.target.closest('button[data-choice]');if(!b||send.disabled)return;input.value=choices[b.dataset.choice][lang()][1];form.requestSubmit();});
+  new MutationObserver(refreshQuick).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+
+  function setOpen(open) { panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); if(open) hideInvite(); refreshMascot(); if (open && !window.matchMedia('(pointer:coarse)').matches) input.focus(); else if(!open) queueCompact(); }
   refreshMascot();queueCompact();
   function scheduleGreeting(){
     clearTimeout(greetingTimer);
@@ -308,6 +354,7 @@
     const message = input.value.trim();
     if (!message || send.disabled) return;
     input.value = '';
+    quick.hidden=true;
     addMessage('user', message);
     send.disabled = true;
     send.textContent = '…';
