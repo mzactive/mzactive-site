@@ -48,6 +48,57 @@
     return links;
   }
 
+
+  function openPacerBooking(pacer) {
+    const old = document.getElementById('pacerQuickBooking');
+    if (old) { if (!old.open) old.showModal(); return; }
+    const dialog = element('dialog'); dialog.id = 'pacerQuickBooking';
+    dialog.style.cssText='width:min(420px,calc(100% - 32px));max-height:85dvh;overflow:auto;border:1px solid #ddd;border-radius:20px;padding:20px;background:#fff;color:#14322e;box-shadow:0 16px 60px #0005;';
+    dialog.dir=document.documentElement.dir||'ltr';
+    const title=element('h2',translate('Book your pacer','احجز مرافقك'));title.id='pacerQuickBookingTitle';
+    dialog.setAttribute('aria-labelledby',title.id);title.style.cssText='font-size:22px;margin:0 0 8px;color:inherit;';
+    const form=element('form');form.style.cssText='display:grid;gap:12px;';
+    function field(en,ar,type,auto) {
+      const label=element('label',translate(en,ar));label.style.cssText='display:grid;gap:5px;font-size:14px;font-weight:600;';
+      const input=element(type==='textarea'?'textarea':'input');
+      if(type!=='textarea')input.type=type;else input.rows=2;
+      input.required=true;if(auto)input.autocomplete=auto;
+      input.style.cssText='box-sizing:border-box;width:100%;min-height:44px;padding:10px;border:1px solid #c9d3d0;border-radius:10px;background:#fff;color:#14322e;font-size:16px;';
+      label.append(input);form.append(label);return input;
+    }
+    const name=field('Your name','اسمك','text','name'),phone=field('Phone number','رقم الهاتف','tel','tel'),goal=field('Distance, target pace or goal','المسافة أو الوتيرة أو الهدف','textarea');
+    const consent=element('input');consent.type='checkbox';consent.required=true;
+    const consentLabel=element('label');consentLabel.style.cssText='display:flex;align-items:center;gap:8px;font-size:12px;';
+    const privacy=element('a',translate('Privacy notice','إشعار الخصوصية'));privacy.href='privacy.html';privacy.target='_blank';privacy.rel='noopener';
+    consentLabel.append(consent,element('span',translate('I agree to store my request.','أوافق على حفظ بيانات طلبي.')),privacy);
+    const submit=element('button',translate('Send request','إرسال الطلب'));submit.type='submit';submit.style.cssText='min-height:46px;border:0;border-radius:12px;background:#e7c570;color:#132f2d;font-weight:800;cursor:pointer;';
+    const close=element('button',translate('Close','إغلاق'));close.type='button';close.style.cssText='min-height:40px;background:transparent;border:0;color:#14322e;cursor:pointer;';
+    const status=element('p');status.setAttribute('role','status');status.style.cssText='font-size:13px;margin:0;';
+    form.append(consentLabel,submit);
+    dialog.append(title,authored('p',pacer.display_name),form,status,close);document.body.append(dialog);
+    const backdrop=element('style');backdrop.textContent='#pacerQuickBooking::backdrop{background:#0a232999}';dialog.append(backdrop);
+    close.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('cancel',e=>{if(submit.disabled)e.preventDefault();});
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    form.addEventListener('input',e=>e.target.setCustomValidity?.(''));
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();if(submit.disabled)return;
+      if(!/\p{L}/u.test(name.value.trim())){name.setCustomValidity(translate('Enter your name.','أدخل اسمك.'));name.reportValidity();return;}
+      const mobile=phone.value.trim().replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15)),digits=mobile.replace(/\D/g,'');
+      if(!/^\+?[\d\s()-]+$/.test(mobile)||!/^[0-9]{7,15}$/.test(digits)){phone.setCustomValidity(translate('Enter a valid phone number.','أدخل رقم هاتف صالحاً.'));phone.reportValidity();return;}
+      if(!goal.value.trim()){goal.setCustomValidity(translate('Enter your goal.','أدخل هدفك.'));goal.reportValidity();return;}
+      submit.disabled=true;close.disabled=true;status.textContent=translate('Sending…','جارٍ الإرسال…');
+      try {
+        const response=await fetch(apiBase+'/api/pacer/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider_id:pacer.id,customer_name:name.value.trim(),customer_phone:(mobile.startsWith('+')?'+':'')+digits,customer_email:'',event_name:'MZ Active pacing request',date:null,distance:'',target_pace:'',target_time:'',location:pacer.city||'To be agreed',message:goal.value.trim(),consent:consent.checked})});
+        const data=await response.json();if(!response.ok||!data.request_id)throw Error('request_failed');
+        form.hidden=true;form.style.display='none';
+        status.textContent=translate('Request sent. This is not a confirmed booking. We will contact you.','تم إرسال الطلب. الحجز غير مؤكد بعد. سنتواصل معك.');
+      } catch { status.textContent=translate('Could not confirm delivery. Please try again.','تعذر تأكيد الإرسال. يرجى المحاولة مرة أخرى.'); }
+      finally {submit.disabled=false;close.disabled=false;}
+    });
+    dialog.showModal();
+  }
+
   function renderPacer(pacer) {
     const hero = element('article', '', 'pacer-hero');
     const media = Object.hasOwn(featuredMedia, pacer.id) ? featuredMedia[pacer.id] : null;
@@ -124,7 +175,8 @@
 
     const booking = element('div', '', 'pacer-booking');
     const book = element('a', translate('Book Your Pacer', 'احجز مرافقك'));
-    book.href = 'pacer.html?provider=' + encodeURIComponent(pacer.id) + '#request';
+    book.href = '#book';
+    book.addEventListener('click', e => { e.preventDefault(); openPacerBooking(pacer); });
     const share = element('button', translate('Share Profile', 'مشاركة الملف'));
     share.id = 'shareBtn';
     share.type = 'button';
@@ -168,6 +220,7 @@
     promise.append(element('p', translate('Your race. Your rhythm. Your next finish line.', 'سباقك. وتيرتك. خط النهاية القادم.')));
     const nextBook = element('a', translate('Book Your Pacer', 'احجز مرافقك'), 'pacer-primary-link');
     nextBook.href = book.href;
+    nextBook.addEventListener('click', e => { e.preventDefault(); openPacerBooking(pacer); });
     promise.append(nextBook);
     profile.append(promise, content);
     if (Array.isArray(pacer.galleryPhotos) && pacer.galleryPhotos.length) {
@@ -227,6 +280,7 @@
     } finally {
       profile.setAttribute('aria-busy', 'false');
       render();
+      if(pacer && new URLSearchParams(location.search).get('contact')==='booking') openPacerBooking(pacer);
     }
   })();
 })();
