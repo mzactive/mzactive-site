@@ -1787,7 +1787,47 @@ async function resetPassword(request, env) {
   return reply(request, env, { ok: true });
 }
 
+const FEATURED_COACH_LIMIT = 4;
+const FEATURED_COACH_ELIGIBILITY = "p.provider_type IN ('coach','bodybuilding_coach') AND p.status='approved' AND u.account_status='active' AND u.profile_visibility='public'";
+
+async function getFeaturedCoachConfiguration(env) {
+  return env.DB.prepare("SELECT coach_ids_json,updated_at FROM homepage_featured_coaches WHERE id=1").first();
+}
+
+async function adminFeaturedCoaches(request, env) {
+  const user = await currentUser(request, env);
+  if (!user) return reply(request, env, { error: "unauthorized" }, 401);
+  if (!await hasManagementPermission(env,user,"management.view") || !await hasManagementPermission(env,user,"management.coaches")) {
+    return reply(request, env, { error: "forbidden" }, 403);
+  }
+  const rows = await env.DB.prepare(`SELECT p.id,p.display_name,p.city,p.country,CASE WHEN p.profile_photo_bytes IS NOT NULL THEN 1 ELSE 0 END AS has_profile_photo
+    FROM provider_profiles p JOIN users u ON u.id=p.user_id WHERE ${FEATURED_COACH_ELIGIBILITY} ORDER BY p.display_name,p.id`).all();
+  const coaches = rows.results || [];
+  const eligible = new Set(coaches.map(p=>p.id));
+  if (request.method === "GET") {
+    const configuration = await getFeaturedCoachConfiguration(env);
+    const ids = configuration ? safeParse(configuration.coach_ids_json).filter(id=>eligible.has(id)) : coaches.slice(0,FEATURED_COACH_LIMIT).map(p=>p.id);
+    return reply(request, env, { coach_ids:ids, coaches, configured:Boolean(configuration), updated_at:configuration?.updated_at || null });
+  }
+  const body = await readJson(request);
+  const ids = body?.coach_ids;
+  if (!Array.isArray(ids) || ids.length > FEATURED_COACH_LIMIT || new Set(ids).size !== ids.length || ids.some(id=>typeof id!=="string" || !eligible.has(id))) {
+    return reply(request,env,{error:"invalid_featured_coaches"},400);
+  }
+  const now = new Date().toISOString();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO homepage_featured_coaches(id,coach_ids_json,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET coach_ids_json=excluded.coach_ids_json,updated_at=excluded.updated_at").bind(JSON.stringify(ids),now),
+    env.DB.prepare("INSERT INTO account_events(id,actor_user_id,subject_user_id,action,detail,created_at) VALUES(?,?,NULL,?,?,?)").bind(randomId(),user.id,"homepage_featured_coaches_changed",JSON.stringify({coach_ids:ids}),now)
+  ]);
+  return reply(request,env,{coach_ids:ids,configured:true,updated_at:now});
+}
+
 async function publicProviders(url, request, env, id = null) {
+  const featured = !id && url.searchParams.get("featured") === "1";
+  const configuration = featured ? await getFeaturedCoachConfiguration(env) : null;
+  const featuredIds = configuration ? safeParse(configuration.coach_ids_json) : [];
+  const featuredCondition = featured ? `AND provider_type IN ('coach','bodybuilding_coach') AND EXISTS(SELECT 1 FROM users u WHERE u.id=provider_profiles.user_id AND u.account_status='active' AND u.profile_visibility='public') ${configuration ? "AND id IN (SELECT value FROM json_each(?))" : ""}` : "";
+  const featuredOrder = featured && configuration ? "ORDER BY (SELECT CAST(key AS INTEGER) FROM json_each(?) WHERE value=provider_profiles.id) LIMIT 4" : featured ? "ORDER BY display_name,id LIMIT 4" : "ORDER BY display_name LIMIT 50";
   const type = url.searchParams.get("type") || "", city = text(url.searchParams.get("city") || "",80);
   const query = text(url.searchParams.get("q") || "",80);
   const viewer = await currentUser(request, env);
@@ -1797,8 +1837,8 @@ async function publicProviders(url, request, env, id = null) {
     AND (provider_type<>'nutritionist' OR license_status='verified')
     AND (provider_type NOT IN ('nutritionist','physiotherapist','sports_massage_therapist') OR license_expires_on IS NULL OR license_expires_on='' OR license_expires_on>=date('now'))
     AND (? IS NULL OR id=?) AND (?='' OR provider_type=?) AND (?='' OR city LIKE ?)
-    AND (?='' OR display_name LIKE ? OR bio LIKE ? OR specialties_json LIKE ? OR qualifications LIKE ? OR services_json LIKE ? OR certificate_name LIKE ?) ORDER BY display_name LIMIT 50`)
-    .bind(id,id,type,type,city,`%${city}%`,query,`%${query}%`,`%${query}%`,`%${query}%`,`%${query}%`,`%${query}%`,`%${query}%`).all();
+    AND (?='' OR display_name LIKE ? OR bio LIKE ? OR specialties_json LIKE ? OR qualifications LIKE ? OR services_json LIKE ? OR certificate_name LIKE ?) ${featuredCondition} ${featuredOrder}`)
+    .bind(id,id,type,type,city,`%${city}%`,query,`%${query}%`,`%${query}%`,`%${query}%`,`%${query}%`,`%${query}%`,`%${query}%`,...(featured && configuration ? [JSON.stringify(featuredIds),JSON.stringify(featuredIds)] : [])).all();
   const viewerKeyPromise = id && viewer?.id ? viewerKey(request, env, viewer) : Promise.resolve("");
   const providers = await Promise.all((rows.results || []).map(async (row) => {
     const fields = cleanPublicFields(safeParse(row.public_fields_json));
@@ -5607,6 +5647,7 @@ export default {
     const adminCampaignMatch = /^\/api\/admin\/campaigns\/([\w-]{1,40})$/.exec(url.pathname);
     if (adminCampaignMatch && ["GET","PATCH"].includes(request.method)) return adminCampaign(request, env);
     if (request.method === "POST" && url.pathname === "/api/samla/ai-strategy") return samlaAiStrategy(request, env);
+    if (url.pathname === "/api/admin/featured-coaches" && ["GET","PUT"].includes(request.method)) return adminFeaturedCoaches(request, env);
     if (request.method === "GET" && url.pathname === "/api/providers") return publicProviders(url, request, env);
     const profileMatch = /^\/api\/providers\/([\w-]{36})$/.exec(url.pathname);
     if (request.method === "GET" && profileMatch) return publicProviders(url, request, env, profileMatch[1]);
