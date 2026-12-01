@@ -163,7 +163,20 @@
     nextBook.href = book.href;
     promise.append(nextBook);
     profile.append(promise, content);
-    if (media) {
+    if (Array.isArray(pacer.galleryPhotos) && pacer.galleryPhotos.length) {
+      const gallery = panel('Race Gallery', 'صور السباقات', 'pacer-gallery-panel');
+      const grid = element('div', '', 'pacer-gallery-grid');
+      grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px';
+      for (const row of pacer.galleryPhotos) {
+        if (!Number.isInteger(Number(row.slot)) || Number(row.slot)<1 || Number(row.slot)>6) continue;
+        const imageUrl=apiBase+'/api/pacers/'+encodeURIComponent(pacer.id)+'/gallery/'+Number(row.slot)+'?v='+encodeURIComponent(row.updated_at||'');
+        const link=element('a');link.href=imageUrl;link.target='_blank';link.rel='noopener noreferrer';
+        const image=element('img');image.src=imageUrl;image.loading='lazy';image.alt=translate('Race photo '+row.slot,'صورة السباق '+row.slot);image.style.cssText='width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px';
+        image.addEventListener('error',()=>{link.remove();if(!grid.childElementCount)gallery.remove();},{once:true});
+        link.append(image);grid.append(link);
+      }
+      if(grid.childElementCount){gallery.append(grid);profile.append(gallery);}
+    } else if (media) {
       const gallery = panel('Race Gallery', 'صور السباقات', 'pacer-race-photo');
       const racePhoto = element('img');
       racePhoto.alt = translate(pacer.display_name + ' running during a race', pacer.display_name + ' أثناء السباق');
@@ -195,7 +208,10 @@
     try {
       if (id) {
         const response = await fetch(apiBase + '/api/pacers/' + encodeURIComponent(id));
-        if (response.ok) pacer = (await response.json()).pacer;
+        if (response.ok) {
+          pacer = (await response.json()).pacer;
+          if(pacer){try{const galleryResponse=await fetch(apiBase+'/api/pacers/'+encodeURIComponent(id)+'/gallery');if(galleryResponse.ok)pacer.galleryPhotos=(await galleryResponse.json()).photos||[];}catch{}}
+        }
         else if (response.status !== 404) throw new Error('Pacer profile fetch failed');
       }
       message = ['Pacer profile unavailable.', 'ملف مرافق الجري غير متاح.'];
