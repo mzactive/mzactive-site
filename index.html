@@ -1444,13 +1444,13 @@ html[dir="rtl"] .footer-install { text-align: right; }
       </div>
     </section>
 
-    <a id="samlaCampaignBanner" class="samla-campaign-banner" href="/samla/" hidden>
+    <a id="pacerDiscoveryBanner" class="samla-campaign-banner" href="pacer.html#champions">
       <span class="wrap samla-campaign-inner">
         <span class="samla-campaign-copy">
-          <h2 id="samla-banner-title" data-en="SAMLA 200 — Every Minute Counts" data-ar="صملة 200 — كل دقيقة تصنع الفرق">SAMLA 200 — Every Minute Counts</h2>
-          <p data-en="Plan your 200 km SAMLA strategy with realistic stage pacing." data-ar="خطط استراتيجية سباق صملة 200 كم بخطوات واقعية.">Plan your 200 km SAMLA strategy with realistic stage pacing.</p>
+          <h2 id="pacer-banner-title" data-en="Your Race. Your Pace." data-ar="سباقك. وتيرتك.">Your Race. Your Pace.</h2>
+          <p data-en="Discover your ideal pacer and run toward your next goal." data-ar="اعثر على مرافق الجري المناسب وانطلق نحو هدفك القادم.">Discover your ideal pacer and run toward your next goal.</p>
         </span>
-        <span class="samla-campaign-cta" data-en="Calculate My Race — FREE" data-ar="احسب استراتيجية سباقك مجاناً">Calculate My Race — FREE</span>
+        <span class="samla-campaign-cta" data-en="Find My Pacer" data-ar="اعثر على مرافق الجري">Find My Pacer</span>
       </span>
     </a>
     <style>
@@ -1476,29 +1476,6 @@ html[dir="rtl"] .footer-install { text-align: right; }
         }
       }
     </style>
-    <script>
-      (function(){
-        const banner=document.getElementById('samlaCampaignBanner');
-        if(!banner) return;
-        const fallbackEnd=new Date('2026-12-03T06:00:00.000Z');
-        function hide(){banner.hidden=true;banner.setAttribute('aria-hidden','true')}
-        function show(){banner.hidden=false;banner.removeAttribute('aria-hidden')}
-        function check(){
-          const apiBase=window.MZACTIVE_API_BASE||'https://mzactive-marketplace-api.mzactive5.workers.dev';
-          fetch(apiBase+'/api/public/campaigns/samla',{cache:'no-store'})
-            .then(r=>r.ok?r.json():null)
-            .then(data=>{
-              const active=!!data?.active && (!data.ends_at || Date.now()<Date.parse(data.ends_at));
-              active?show():hide();
-            })
-            .catch(()=>{Date.now()<fallbackEnd.getTime()?show():hide()});
-        }
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', check, { once: true });
-        else check();
-        const ms=fallbackEnd.getTime()-Date.now();
-        if(ms>0)setTimeout(hide,ms);
-      })();
-    </script>
     <!-- Temporarily hidden; restore section visibility and hero anchor when requested. -->
     <section class="search-section" id="coach-search" aria-labelledby="search-title" hidden style="display:none!important">
       <div class="wrap">
