@@ -39,6 +39,8 @@
   .mz-assistant-provider-row:last-child{border-bottom:0}
   #mz-assistant .mz-assistant-book{display:inline-flex;justify-content:center;align-items:center;width:fit-content;min-height:38px;padding:6px 10px;background:#e8c779;color:#09272d;border-radius:8px;text-decoration:none;font-weight:750}
   @media(max-width:900px){#mz-assistant{inset-inline-end:calc(8px + env(safe-area-inset-right));inset-block-end:calc(76px + env(safe-area-inset-bottom))}#mz-assistant[dir=rtl]{inset-inline-end:calc(8px + env(safe-area-inset-left))}#mz-assistant-panel{inset-inline:10px;width:auto;inset-block-end:calc(76px + env(safe-area-inset-bottom));height:min(62dvh,480px);max-height:calc(100dvh - 100px)}#mz-assistant-launcher{width:52px}#mz-assistant-toggle{width:48px!important}#mz-assistant-toggle .momo-sprite{width:48px;height:77px}#mz-assistant-launcher .momo-ring{width:42px}#mz-assistant-hide{top:-8px;inset-inline-end:-5px}}
+  #mz-momo-greeting{position:absolute;inset-inline-end:0;inset-block-end:calc(100% + 6px);width:max-content;max-width:min(205px,calc(100vw - 28px));padding:7px 10px;border:1px solid #d9ac4c;border-radius:12px;background:#09272d;color:#f0f5f3;font:600 12px/1.4 Arial,sans-serif;box-shadow:0 3px 12px #0004;pointer-events:none}
+  @media(max-width:900px){#mz-momo-greeting{max-width:155px;font-size:11px;padding:5px 8px}}
   @media(prefers-reduced-motion:reduce){#mz-assistant *{animation:none!important;transition:none!important}}
   `;
   document.head.append(style);
@@ -116,18 +118,24 @@
   const sprite = document.createElement('span');sprite.className='momo-sprite';sprite.setAttribute('aria-hidden','true');toggle.prepend(sprite);
   const hide = document.createElement('button');hide.id='mz-assistant-hide';hide.type='button';hide.textContent='×';
   const restore = document.createElement('button');restore.id='mz-assistant-restore';restore.type='button';restore.hidden=true;
-  launcher.append(ring,toggle,hide);root.append(launcher,restore);
+  const greetingBubble=document.createElement('span');greetingBubble.id='mz-momo-greeting';greetingBubble.hidden=true;greetingBubble.setAttribute('aria-hidden','true');
+  launcher.append(ring,toggle,hide,greetingBubble);root.append(launcher,restore);
   const VISIBILITY_KEY='mzactive-momo-hidden';
   const WELCOME_KEY='mzactive-momo-welcomed';
+  const GREETING_DELAY=8000;
+  let greetingTimer=0,greetingEnd=0,greeted=false;
+  try{greeted=sessionStorage.getItem(WELCOME_KEY)==='1'}catch{}
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   let mascotHidden=false,gestureTimer=0,gestureEnd=0,entranceTimer=0,poseIndex=0;
   try { mascotHidden=localStorage.getItem(VISIBILITY_KEY)==='1'; } catch {}
   function mascotCopy(){
     const ar=lang()==='ar';
+    greetingBubble.textContent=ar?'مرحباً! هل يمكنني مساعدتك؟':'Hi! Can I help you?';
     hide.setAttribute('aria-label',ar?'إخفاء مومو':'Hide Momo');hide.title=ar?'إخفاء مومو':'Hide Momo';
     restore.textContent=ar?'مومو':'Momo';restore.setAttribute('aria-label',ar?'إظهار مومو':'Show Momo');
     toggle.setAttribute('aria-label',ar?'تحدث مع مومو':'Chat with Momo');
   }
+  function stopGreeting(){clearTimeout(greetingTimer);clearTimeout(greetingEnd);greetingBubble.hidden=true;}
   function stopGesture(){clearTimeout(gestureTimer);clearTimeout(gestureEnd);clearTimeout(entranceTimer);root.classList.remove('momo-enter','momo-gesture');root.dataset.pose='rest';}
   function scheduleGesture(){
     clearTimeout(gestureTimer);
@@ -141,7 +149,7 @@
   function refreshMascot(){
     launcher.hidden=mascotHidden||!panel.hidden;
     restore.hidden=!mascotHidden||!panel.hidden;
-    if(mascotHidden||!panel.hidden)stopGesture();else scheduleGesture();
+    if(mascotHidden||!panel.hidden){stopGesture();stopGreeting()}else{scheduleGesture();scheduleGreeting()}
     mascotCopy();
   }
   function setMascotHidden(value){
@@ -163,7 +171,7 @@
   let layoutQueued=false;
   function queueCompact(){if(layoutQueued)return;layoutQueued=true;requestAnimationFrame(()=>{layoutQueued=false;compactIfNeeded()})}
   window.addEventListener('resize',queueCompact,{passive:true});window.addEventListener('scroll',queueCompact,{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopGesture();else scheduleGesture()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopGesture();stopGreeting()}else{scheduleGesture();scheduleGreeting()}});
   motion.addEventListener?.('change',()=>{stopGesture();scheduleGesture()});
 
   const close = root.querySelector('#mz-assistant-close');
@@ -275,11 +283,22 @@
   addMessage('assistant', '', 'greeting');
   function setOpen(open) { panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); if(open) hideInvite(); refreshMascot(); if (open) input.focus(); else queueCompact(); }
   refreshMascot();queueCompact();
-  let firstWelcome=false;try{firstWelcome=sessionStorage.getItem(WELCOME_KEY)!=='1';sessionStorage.setItem(WELCOME_KEY,'1')}catch{}
-  if(firstWelcome&&!mascotHidden&&!motion.matches&&!document.hidden){
-    root.dataset.pose='wave';root.classList.add('momo-enter');
-    entranceTimer=setTimeout(()=>{root.classList.remove('momo-enter');root.dataset.pose='rest'},1500);
+  function scheduleGreeting(){
+    clearTimeout(greetingTimer);
+    if(greeted||mascotHidden||!panel.hidden||document.hidden)return;
+    greetingTimer=setTimeout(()=>{
+      if(greeted||mascotHidden||!panel.hidden||document.hidden)return;
+      // Never interrupt a form, text entry or an open dialog.
+      if(document.activeElement?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]')||!invite.hidden){scheduleGreeting();return}
+      greeted=true;try{sessionStorage.setItem(WELCOME_KEY,'1')}catch{}
+      greetingBubble.hidden=false;
+      if(!motion.matches){root.dataset.pose='wave';root.classList.add('momo-enter');entranceTimer=setTimeout(()=>{root.classList.remove('momo-enter');root.dataset.pose='rest'},1500)}
+      greetingEnd=setTimeout(()=>{greetingBubble.hidden=true},4500);
+    },GREETING_DELAY);
   }
+  // A visitor actively scrolling or typing is not interrupted.
+  for(const event of ['scroll','pointerdown','keydown','touchstart'])window.addEventListener(event,()=>{if(!greeted)scheduleGreeting();else if(!greetingBubble.hidden)stopGreeting()},{passive:true});
+
   root.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){setOpen(false);toggle.focus()}});
 
   toggle.addEventListener('click', () => setOpen(panel.hidden));
