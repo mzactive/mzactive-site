@@ -53,7 +53,7 @@
     const old = document.getElementById('pacerQuickBooking');
     if (old) { if (!old.open) old.showModal(); return; }
     const dialog = element('dialog'); dialog.id = 'pacerQuickBooking';
-    dialog.style.cssText='width:min(420px,calc(100% - 32px));max-height:85dvh;overflow:auto;border:1px solid #ddd;border-radius:20px;padding:20px;background:#fff;color:#14322e;box-shadow:0 16px 60px #0005;';
+    dialog.style.cssText='box-sizing:border-box;width:min(460px,calc(100% - 32px));max-height:88dvh;overflow:auto;border:1px solid #537671;border-radius:20px;padding:20px;background:#103538;color:#f0f5f3;box-shadow:0 16px 60px #0005;';
     dialog.dir=document.documentElement.dir||'ltr';
     const title=element('h2',translate('Book your pacer','احجز مرافقك'));title.id='pacerQuickBookingTitle';
     dialog.setAttribute('aria-labelledby',title.id);title.style.cssText='font-size:22px;margin:0 0 8px;color:inherit;';
@@ -75,12 +75,14 @@
     const privacy=element('a',translate('Privacy notice','إشعار الخصوصية'));privacy.href='privacy.html';privacy.target='_blank';privacy.rel='noopener';
     consentLabel.append(consent,element('span',translate('I agree to store my request.','أوافق على حفظ بيانات طلبي.')),privacy);
     const submit=element('button',translate('Send request','إرسال الطلب'));submit.type='submit';submit.style.cssText='min-height:46px;border:0;border-radius:12px;background:#e7c570;color:#132f2d;font-weight:800;cursor:pointer;';
-    const close=element('button',translate('Close','إغلاق'));close.type='button';close.style.cssText='min-height:40px;background:transparent;border:0;color:#14322e;cursor:pointer;';
+    const close=element('button','×');close.id='pacerQuickBookingClose';close.type='button';close.setAttribute('aria-label',translate('Close booking','إغلاق الحجز'));close.title=translate('Close booking','إغلاق الحجز');close.style.cssText='flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid #668781;border-radius:50%;background:#091d21;color:#fff;font-size:26px;line-height:1;cursor:pointer;';
+    const heading=element('div');heading.style.cssText='position:sticky;top:-20px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#103538;padding:4px 0 10px;';heading.append(title,close);
     const status=element('p');status.setAttribute('role','status');status.style.cssText='font-size:13px;margin:0;';
     form.append(consentLabel,submit);
-    dialog.append(title,authored('p',pacer.display_name),form,status,close);document.body.append(dialog);
-    const backdrop=element('style');backdrop.textContent='#pacerQuickBooking::backdrop{background:#0a232999}';dialog.append(backdrop);
+    dialog.append(heading,authored('p',pacer.display_name),form,status);document.body.append(dialog);
+    const backdrop=element('style');backdrop.textContent='#pacerQuickBooking::backdrop{background:#0a232999}#pacerQuickBooking #pacerQuickBookingClose{background:#091d21!important;color:#fff!important;border:1px solid #668781!important;box-shadow:none!important}#pacerQuickBooking #pacerQuickBookingClose:focus-visible{outline:2px solid #e9c779;outline-offset:2px}';dialog.append(backdrop);
     close.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('click',e=>{if(e.target!==dialog||submit.disabled)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
     dialog.addEventListener('cancel',e=>{if(submit.disabled)e.preventDefault();});
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     form.addEventListener('input',e=>e.target.setCustomValidity?.(''));
