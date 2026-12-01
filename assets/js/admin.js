@@ -679,8 +679,38 @@
     }
     root.append(row);
   }
+  async function renderFeaturedCoachSettings(root){
+    const panel=node('section',null,'featured-coach-settings');
+    panel.style.cssText='border:1px solid #416b65;border-radius:12px;padding:16px;margin:0 0 16px;background:#103538;color:#fff';
+    panel.append(node('h3',t('Homepage · Featured Coaches','الواجهة الرئيسية · المدربون المميزون')),node('p',t('Choose up to four public coaches in the order they should appear. This does not change their directory visibility.','اختر حتى أربعة مدربين بالترتيب المطلوب. لا يؤثر هذا الاختيار على ظهورهم في دليل المدربين.')));
+    const status=node('p',t('Loading selection…','جارٍ تحميل الاختيار…'));status.setAttribute('role','status');panel.append(status);root.append(panel);
+    try{
+      const data=await api('admin/featured-coaches');
+      if(!panel.isConnected)return;
+      const coaches=data.coaches||[],selects=[],fields=node('div');
+      fields.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:12px 0';
+      for(let i=0;i<4;i++){
+        const label=node('label',t('Position ','الموضع ')+(i+1));label.style.cssText='display:grid;gap:5px';
+        const select=node('select');select.style.cssText='min-height:44px;width:100%;background:#091d21;color:#fff;border:1px solid #668781;border-radius:8px;padding:8px';
+        const blank=node('option',t('None','لا يوجد'));blank.value='';select.append(blank);
+        for(const p of coaches){const option=node('option',p.display_name+(p.has_profile_photo?'':t(' (no photo)',' (بلا صورة)')));option.value=p.id;select.append(option)}
+        select.value=data.coach_ids?.[i]||'';selects.push(select);label.append(select);fields.append(label);
+      }
+      function syncChoices(){for(const select of selects){const used=new Set(selects.filter(s=>s!==select).map(s=>s.value).filter(Boolean));for(const opt of select.options)opt.disabled=!!opt.value&&used.has(opt.value)}}
+      for(const select of selects)select.onchange=syncChoices;syncChoices();panel.append(fields);
+      status.textContent=data.configured?t('Saved selection.','الاختيار محفوظ.'):t('Currently showing the default selection.','يتم حالياً عرض الاختيار الافتراضي.');
+      const saveButton=node('button',t('Save homepage selection','حفظ اختيار الواجهة الرئيسية'));saveButton.type='button';saveButton.style.cssText='background:#e8c779;color:#09272d;border:0;border-radius:8px;padding:12px 16px;font-weight:800;min-height:44px';
+      saveButton.onclick=async()=>{saveButton.disabled=true;for(const select of selects)select.disabled=true;status.textContent=t('Saving…','جارٍ الحفظ…');try{
+        const ids=selects.map(s=>s.value).filter(Boolean);const result=await api('admin/featured-coaches',{method:'PUT',body:{coach_ids:ids}});
+        selects.forEach((s,i)=>s.value=result.coach_ids[i]||'');syncChoices();
+        status.textContent=t('Saved. The homepage now uses this selection.','تم الحفظ. تستخدم الواجهة الرئيسية هذا الاختيار الآن.');
+      }catch(error){status.textContent=error.message==='invalid_featured_coaches'?t('A selected coach is no longer eligible. Reload this tab.','أحد المدربين غير متاح حالياً. أعد تحميل القسم.'):errorMessage(error)}finally{saveButton.disabled=false;for(const select of selects)select.disabled=false}};
+      panel.append(saveButton);
+    }catch(error){status.textContent=errorMessage(error);panel.append(button(t('Retry','إعادة المحاولة'),()=>{panel.remove();return renderFeaturedCoachSettings(root)}))}
+  }
   function renderCoaches(root,onlyType){
     if(!applications){root.append(node('p',t('Loading applications…','جارٍ تحميل الطلبات…')));return}
+    if(!onlyType)renderFeaturedCoachSettings(root);
     const matching=list=>(list||[]).filter(p=>!onlyType||p.provider_type===onlyType);
     const all={pending:matching(applications.providers).filter(p=>p.profile_complete),incomplete:matching(applications.providers).filter(p=>!p.profile_complete),approved:matching(applications.approved_providers),rejected:[...matching(applications.rejected_providers),...matching(applications.suspended_providers)]};
     const stats=node('div',null,'coach-stat-grid');for(const [key,en,ar,value,ico] of [['total','Loaded profiles','الملفات المحمّلة',Object.values(all).reduce((n,rows)=>n+rows.length,0),'coaches'],['approved','Approved','معتمدون',all.approved.length,'bookings'],['pending','Awaiting review','بانتظار المراجعة',all.pending.length+all.incomplete.length,'programs'],['rejected','Rejected / suspended','مرفوضون / موقوفون',all.rejected.length,'trash']]){const tile=node('article',null,'coach-stat coach-stat-'+key);tile.append(navIcon(ico),node('strong',String(value)),node('span',t(en,ar)));stats.append(tile)}root.append(stats);
