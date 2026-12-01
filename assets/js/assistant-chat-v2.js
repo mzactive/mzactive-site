@@ -72,6 +72,27 @@
   @media(max-width:900px){#mz-assistant #mz-assistant-panel{inset-inline:10px;width:auto;height:min(510px,calc(100dvh - 110px));max-height:calc(100dvh - 110px)}}
   @media(prefers-reduced-motion:reduce){#mz-assistant *{animation:none!important;transition:none!important}}
   `;
+  style.textContent += `
+  #mz-assistant #mz-assistant-panel{inset-inline-start:auto!important;inset-inline-end:12px!important;inset-block-end:calc(16px + env(safe-area-inset-bottom))!important;width:min(360px,calc(100vw - 24px))!important;height:min(520px,calc(100dvh - 36px))!important;max-height:calc(100dvh - 36px)!important;background:#fff;color:#183c39;border:1px solid #e6e9e6;box-shadow:0 12px 42px #102c3030;border-radius:20px;overflow:visible}
+  #mz-assistant #mz-assistant-panel .momo-chat-header{background:#fff!important;border-bottom:1px solid #e9eeea!important;border-radius:20px 20px 0 0;min-height:74px;padding:8px 14px!important}
+  #mz-assistant .momo-chat-portrait{width:56px;height:76px;border:0;background:transparent;border-radius:0;overflow:visible;margin-block-start:-16px;transform-origin:50% 95%;animation:momoHeaderIdle 3.8s ease-in-out infinite}
+  #mz-assistant .momo-chat-portrait::before{inset:0;background-size:300% 100%;background-position:0 0}
+  #mz-assistant[data-pose=wave] .momo-chat-portrait::before{background-position:100% 0}
+  #mz-assistant[data-pose=invite] .momo-chat-portrait::before{background-position:50% 0}
+  @keyframes momoHeaderIdle{0%,100%{transform:translateY(0) rotate(-1deg)}30%{transform:translateY(-3px) rotate(2deg)}66%{transform:translateY(1px) rotate(-2deg)}}
+  #mz-assistant .momo-chat-identity strong{color:#163d38}#mz-assistant .momo-chat-identity small{color:#52716b}
+  #mz-assistant #mz-assistant-close{background:#f4f6f3;color:#183c39;border:0}
+  #mz-assistant #mz-assistant-note{color:#667a73;border-top:1px solid #e9eeea;border-radius:0 0 20px 20px}
+  #mz-assistant #mz-assistant-messages .mz-assistant-bot{background:#f2f5f1;color:#183c39;border:1px solid #e9eeea}
+  #mz-assistant #mz-assistant-messages .mz-assistant-suggestions{background:#fff;color:#183c39;border:1px solid #e5e9e5}
+  #mz-assistant .mz-assistant-providers-title,#mz-assistant .mz-assistant-provider{color:#183c39}
+  #mz-assistant .momo-quick-actions button{background:#fff;color:#183c39;border:1px solid #d8e2dc}
+  #mz-assistant .momo-quick-actions button:hover,#mz-assistant .momo-quick-actions button:focus-visible{background:#f2f5f1}
+  #mz-assistant #mz-assistant-form{background:#fff;border-top:1px solid #edf0ed}
+  #mz-assistant #mz-assistant-input{background:#f7f9f7;color:#183c39;border:1px solid #d8e2dc}
+  @media(max-width:480px){#mz-assistant #mz-assistant-panel{height:min(465px,calc(100dvh - 40px))!important;width:min(340px,calc(100vw - 24px))!important}}
+  @media(prefers-reduced-motion:reduce){#mz-assistant .momo-chat-portrait{animation:none!important}}
+`;
   document.head.append(style);
   const COPY = {
     en: {
@@ -127,6 +148,21 @@
       broaden: 'توسيع البحث',
     },
   };
+  const path = location.pathname.toLowerCase();
+  const query = new URLSearchParams(location.search);
+  const category = /pacer/.test(path) ? 'pacer' : /community|challenge|club|activity/.test(path) ? 'community' : /run-iq|runiq/.test(path) ? 'run' : /recovery|physio|nutrition|massage/.test(path+' '+(query.get('type')||'')) ? 'recovery' : /coach|provider/.test(path) ? 'coach' : 'home';
+  const contextCopy = {
+    pacer:{en:['Ready to run? I can help you find the right pacer for your race.','Did you find your pacer? Tell me your distance and target pace and I’ll help you choose.','Need a pacer? I can help you choose!'],ar:['هل أنت مستعد للجري؟ دعني أساعدك في اختيار مرافق السباق المناسب.','هل وجدت مرافقك؟ أخبرني بالمسافة والوتيرة المستهدفة وسأساعدك في الاختيار.','هل تبحث عن مرافق؟ دعني أساعدك!']},
+    coach:{en:['Let’s find the right coach for your goal. What would you like to improve?','Did you find a coach? Tell me your sport and goal and I’ll help you narrow the choices.','Let me help you find your coach!'],ar:['دعنا نجد المدرب المناسب لهدفك. ما الذي تود تطويره؟','هل وجدت مدربك؟ أخبرني برياضتك وهدفك وسأساعدك في الاختيار.','دعني أساعدك في اختيار مدربك!']},
+    recovery:{en:['Train hard, recover well! What recovery support are you looking for?','Did you find the right specialist? I can help narrow your search.','Need recovery support?'],ar:['تدرّب بقوة وتعافَ جيداً! ما نوع الدعم الذي تحتاج إليه؟','هل وجدت الأخصائي المناسب؟ يمكنني مساعدتك في الاختيار.','هل تحتاج إلى دعم في التعافي؟']},
+    community:{en:['Sports are better together! Explore the MZActive community and connect with fellow athletes.','Have you explored the community yet? I can help you find how to join.','Join our sports community!'],ar:['الرياضة أجمل مع الآخرين! اكتشف مجتمع MZActive وتواصل مع الرياضيين.','هل اكتشفت المجتمع؟ يمكنني مساعدتك في الانضمام.','انضم إلى مجتمعنا الرياضي!']},
+    run:{en:['Let’s work on your running goal together.','Want help finding your next step in running?','Ready to run smarter?'],ar:['دعنا نعمل معاً على هدفك في الجري.','هل تريد المساعدة في تحديد خطوتك التالية؟','هل أنت مستعد للجري بذكاء؟']},
+    home:{en:['Hi! I’m Momo. Let’s find the right sports support for you.','Did you find what you need? I can help you take the next step.','Need a hand? I can help!'],ar:['مرحباً! أنا مومو. دعنا نجد الدعم الرياضي المناسب لك.','هل وجدت ما تحتاج إليه؟ يمكنني مساعدتك في الخطوة التالية.','هل تحتاج إلى المساعدة؟']}
+  };
+  for(const language of ['en','ar']){
+    COPY[language].greeting=contextCopy[category][language][0];
+    COPY[language].contextFollow=contextCopy[category][language][1];
+  }
   const lang = () => document.documentElement.lang === 'ar' ? 'ar' : 'en';
   const t = key => COPY[lang()][key];
   const root = document.createElement('div');
@@ -151,7 +187,7 @@
   const greetingBubble=document.createElement('span');greetingBubble.id='mz-momo-greeting';greetingBubble.hidden=true;greetingBubble.setAttribute('aria-hidden','true');
   launcher.append(ring,toggle,hide,greetingBubble);root.append(launcher,restore);
   const VISIBILITY_KEY='mzactive-momo-hidden';
-  const WELCOME_KEY='mzactive-momo-welcomed';
+  const WELCOME_KEY='mzactive-momo-welcomed-'+category;
   const GREETING_DELAY=8000;
   let greetingTimer=0,greetingEnd=0,greeted=false;
   try{greeted=sessionStorage.getItem(WELCOME_KEY)==='1'}catch{}
@@ -162,7 +198,7 @@
     const ar=lang()==='ar';
     root.querySelector('#momo-chat-name').textContent=ar?'مومو':'Momo';
     root.querySelector('#momo-chat-subtitle').textContent=ar?'مساعدك الرياضي الذكي':'Your sports concierge · AI';
-    greetingBubble.textContent=ar?'مرحباً! هل يمكنني مساعدتك؟':'Hi! Can I help you?';
+    greetingBubble.textContent=contextCopy[category][lang()][2];
     hide.setAttribute('aria-label',ar?'إخفاء مومو':'Hide Momo');hide.title=ar?'إخفاء مومو':'Hide Momo';
     restore.textContent=ar?'مومو':'Momo';restore.setAttribute('aria-label',ar?'إظهار مومو':'Show Momo');
     toggle.setAttribute('aria-label',ar?'تحدث مع مومو':'Chat with Momo');
@@ -171,17 +207,17 @@
   function stopGesture(){clearTimeout(gestureTimer);clearTimeout(gestureEnd);clearTimeout(entranceTimer);root.classList.remove('momo-enter','momo-gesture');root.dataset.pose='rest';}
   function scheduleGesture(){
     clearTimeout(gestureTimer);
-    if(mascotHidden||!panel.hidden||document.hidden||motion.matches)return;
+    if(mascotHidden||document.hidden||motion.matches)return;
     gestureTimer=setTimeout(()=>{
-      if(mascotHidden||!panel.hidden||document.hidden||motion.matches)return;
+      if(mascotHidden||document.hidden||motion.matches)return;
       root.dataset.pose=['wave','invite'][poseIndex++%2];root.classList.add('momo-gesture');
       gestureEnd=setTimeout(()=>{root.dataset.pose='rest';root.classList.remove('momo-gesture');scheduleGesture()},2400);
-    },10000+(poseIndex%3)*3000);
+    },3000+(poseIndex%3)*1000);
   }
   function refreshMascot(){
     launcher.hidden=mascotHidden||!panel.hidden;
     restore.hidden=!mascotHidden||!panel.hidden;
-    if(mascotHidden||!panel.hidden){stopGesture();stopGreeting()}else{scheduleGesture();scheduleGreeting()}
+    if(mascotHidden){stopGesture();stopGreeting()}else{scheduleGesture();if(panel.hidden)scheduleGreeting();else stopGreeting()}
     mascotCopy();
   }
   function setMascotHidden(value){
@@ -286,7 +322,7 @@
       link.href = pacer ? `/pacer-profile.html?id=${id}` : `/coach.html?id=${id}`;
       link.textContent = `${provider.display_name} ↗`;
       const book=document.createElement('a');book.className='mz-assistant-book';
-      book.href=pacer?`/pacer.html?provider=${id}#request`:`/coach.html?id=${id}&contact=coaching`;
+      book.href=pacer?`/pacer-profile.html?id=${id}&contact=booking`:`/coach.html?id=${id}&contact=coaching`;
       book.dataset.en=pacer?'Book a pacer':'Request a session';book.dataset.ar=pacer?'احجز مرافق جري':'اطلب جلسة';
       book.textContent=lang()==='ar'?book.dataset.ar:book.dataset.en;
       row.append(link,book);block.append(row);
@@ -300,7 +336,7 @@
       const response = await fetch(`${API}/api/providers`, { cache: 'no-store' });
       if (!response.ok) return false;
       const data = await response.json().catch(() => ({}));
-      const providers = validProviders(data.providers);
+      const providers = validProviders(data.providers).filter(p=>category==='pacer'?p.provider_type==='pacer':category==='coach'?['coach','bodybuilding_coach'].includes(p.provider_type):category==='recovery'?['nutritionist','physiotherapist','sports_massage_therapist'].includes(p.provider_type):category==='home');
       if (!providers.length) {
         addMessage('assistant', '', 'directoryEmpty');
         return true;
@@ -319,15 +355,20 @@
     coach:{en:['Find a coach','Help me find a coach'],ar:['ابحث عن مدرب','ساعدني في العثور على مدرب']},
     pacer:{en:['Find a pacer','Help me find a pacer'],ar:['ابحث عن مرافق جري','ساعدني في العثور على مرافق جري']},
     recovery:{en:['Recovery & nutrition','What recovery and nutrition services can I find?'],ar:['التعافي والتغذية','ما خدمات التعافي والتغذية المتاحة؟']},
+    community:{en:['Explore community','How can I join the MZActive community?'],ar:['اكتشف المجتمع','كيف أنضم إلى مجتمع MZActive؟']},
+    run:{en:['Running goals','Help me improve my running'],ar:['أهداف الجري','ساعدني في تحسين مستواي في الجري']},
     register:{en:['Join as a coach','How can I register as a coach?'],ar:['انضم كمدرب','كيف أسجل كمدرب؟']}
   };
-  Object.keys(choices).forEach(key=>{const b=document.createElement('button');b.type='button';b.dataset.choice=key;quick.append(b);});
+  const pageChoices={pacer:['pacer'],coach:['coach','register'],recovery:['recovery'],community:['community'],run:['run'],home:['coach','pacer','recovery','register']};
+  (pageChoices[category]||pageChoices.home).forEach(key=>{const b=document.createElement('button');b.type='button';b.dataset.choice=key;quick.append(b);});
   function refreshQuick(){quick.querySelectorAll('button').forEach(b=>b.textContent=choices[b.dataset.choice][lang()][0]);}
   refreshQuick();messages.append(quick);
   quick.addEventListener('click',event=>{const b=event.target.closest('button[data-choice]');if(!b||send.disabled)return;input.value=choices[b.dataset.choice][lang()][1];form.requestSubmit();});
   new MutationObserver(refreshQuick).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 
-  function setOpen(open) { panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); if(open) hideInvite(); refreshMascot(); if (open && !window.matchMedia('(pointer:coarse)').matches) input.focus(); else if(!open) queueCompact(); }
+  let followTimer=0,followed=false;
+  function scheduleFollow(){clearTimeout(followTimer);if(followed||panel.hidden||document.hidden)return;followTimer=setTimeout(()=>{if(followed||panel.hidden||document.hidden||send.disabled||input.value.trim()||document.querySelector('dialog[open]'))return;followed=true;addMessage('assistant','','contextFollow');},10000)}
+  function setOpen(open) { if(!open)clearTimeout(followTimer); panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); if(open) hideInvite(); refreshMascot(); if (open && !window.matchMedia('(pointer:coarse)').matches) input.focus(); else if(!open) queueCompact(); }
   refreshMascot();queueCompact();
   function scheduleGreeting(){
     clearTimeout(greetingTimer);
@@ -339,7 +380,7 @@
       greeted=true;try{sessionStorage.setItem(WELCOME_KEY,'1')}catch{}
       greetingBubble.hidden=false;
       if(!motion.matches){root.dataset.pose='wave';root.classList.add('momo-enter');entranceTimer=setTimeout(()=>{root.classList.remove('momo-enter');root.dataset.pose='rest'},1500)}
-      greetingEnd=setTimeout(()=>{greetingBubble.hidden=true},4500);
+      greetingEnd=setTimeout(()=>{greetingBubble.hidden=true},10000);
     },GREETING_DELAY);
   }
   // A visitor actively scrolling or typing is not interrupted.
@@ -353,6 +394,7 @@
     event.preventDefault();
     const message = input.value.trim();
     if (!message || send.disabled) return;
+    clearTimeout(followTimer);
     input.value = '';
     quick.hidden=true;
     addMessage('user', message);
@@ -361,7 +403,7 @@
     try {
       const response = await fetch(`${API}/api/assistant/chat`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ message, language: lang(), history: chatHistory.slice(-4) }),
+        body: JSON.stringify({ message, language: lang(), history: chatHistory.slice(-4), page_context: category }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -382,7 +424,7 @@
     } finally {
       send.disabled = false;
       send.textContent = COPY[lang()].send;
-      if(!panel.hidden)input.focus();
+      if(!panel.hidden){input.focus();scheduleFollow();}
     }
   });
   function storedInviteState() {
@@ -408,7 +450,7 @@
       for (const provider of providerData.slice(0, 4)) {
         const link = document.createElement('a');
         link.className = 'mz-assistant-provider';
-        link.href = `/coach.html?id=${encodeURIComponent(String(provider.id))}`;
+        link.href = category==='pacer'?`/pacer-profile.html?id=${encodeURIComponent(String(provider.id))}`:`/coach.html?id=${encodeURIComponent(String(provider.id))}`;
         link.textContent = `${provider.display_name} ↗`;
         block.append(link);
       }
