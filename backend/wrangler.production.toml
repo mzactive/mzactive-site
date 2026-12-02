@@ -4,6 +4,8 @@ compatibility_date = "2026-11-18"
 preview_urls = false
 
 [vars]
+MOMO_COACH_REMINDER_EMAILS = "true"
+MOMO_AUTO_APPROVE_COACHES = "true"
 # Management contact details are supplied as Worker secrets outside this repo:
 # MANAGEMENT_CONTACT_EMAIL, MANAGEMENT_CONTACT_WHATSAPP. No values are stored here.
 DATA_COLLECTION_ENABLED = "true"

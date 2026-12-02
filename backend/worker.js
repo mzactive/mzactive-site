@@ -1599,7 +1599,7 @@ async function runMomoCoachFollowUps(env) {
       }
       continue;
     }
-    if (existing?.status === "dismissed") continue;
+    if (existing?.status === "dismissed" || (env.MOMO_COACH_REMINDER_EMAILS === "true" && existing?.status === "contacted")) continue;
     if (existing && existing.next_check_at && Date.parse(existing.next_check_at) > Date.parse(now)) continue;
     const missing = completion.required.length ? completion.required : completion.recommended.slice(0, 4);
     const priority = momoPriority(completion, existing, now);
@@ -1641,6 +1641,39 @@ async function runMomoCoachFollowUps(env) {
     created += 1;
   }
   return { created, resolved, checked: (rows.results || []).length };
+}
+
+async function sendMomoSignupReminders(env, scheduledTime) {
+  if (env.MOMO_COACH_REMINDER_EMAILS !== "true" || !emailDeliveryConfigured(env)) return;
+  const due = new Date(scheduledTime - 24 * 3600000).toISOString();
+  const oldest = new Date(scheduledTime - 47 * 3600000).toISOString();
+  const rows = await env.DB.prepare(`SELECT p.*,u.email,
+    CASE WHEN p.profile_photo_bytes IS NOT NULL THEN 1 ELSE 0 END AS has_profile_photo
+    FROM provider_profiles p JOIN users u ON u.id=p.user_id
+    LEFT JOIN momo_coach_followups f ON f.coach_profile_id=p.id
+    WHERE p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
+      AND (u.account_status IS NULL OR u.account_status='active')
+      AND u.created_at>? AND u.created_at<=?
+      AND f.last_contacted_at IS NULL AND COALESCE(f.status,'open') NOT IN ('dismissed','resolved')
+    ORDER BY u.created_at,p.id`).bind(oldest,due).all();
+  for (const row of rows.results || []) {
+    const email = emailValue(row.email);
+    const missing = profileCompletion(row).required;
+    if (!row.has_profile_photo) missing.push("profile_photo");
+    if (!email || !missing.length) continue;
+    const english = `Hi ${row.display_name || "Coach"}, I’m Momo, your MZActive assistant. Need a hand completing your profile?\n\n${missing.map(field => "- " + (MOMO_FIELD_LABELS[field]?.[0] || field)).join("\n")}\n\nFinish your profile: ${COACH_PROFILE_URL}`;
+    const arabic = `مرحباً ${row.display_name || "أيها المدرب"}، أنا مومو، مساعدك في MZActive. هل تحتاج إلى مساعدة في إكمال ملفك؟\n\n${missing.map(field => "• " + (MOMO_FIELD_LABELS[field]?.[1] || field)).join("\n")}\n\nأكمل ملفك: ${COACH_PROFILE_URL}`;
+    const result = await sendManagementEmail(env,email,"MZActive | Complete your coach profile · أكمل ملفك التدريبي",
+      english + "\n\n" + arabic,`momo-signup-profile/${row.id}`);
+    if (!result.ok) continue;
+    const now = new Date(scheduledTime).toISOString();
+    await env.DB.prepare(`INSERT INTO momo_coach_followups
+      (id,coach_profile_id,missing_fields_json,priority,message_en,message_ar,status,attempt_count,last_contacted_at,created_at,updated_at)
+      VALUES(?,?,?,'high',?,?,'contacted',1,?,?,?)
+      ON CONFLICT(coach_profile_id) DO UPDATE SET status='contacted',last_contacted_at=excluded.last_contacted_at,updated_at=excluded.updated_at
+      WHERE momo_coach_followups.status NOT IN ('dismissed','resolved')`)
+      .bind(randomId(),row.id,JSON.stringify(missing),english,arabic,now,now,now).run();
+  }
 }
 
 async function coachContactTargets(env, profileId) {
@@ -2535,10 +2568,16 @@ async function saveProfile(request, env, user) {
   const typeChanged = Boolean(existing && existing.provider_type && existing.provider_type !== type);
   const licensedNeedsReview = LICENSED_PROVIDER_TYPES.includes(type) && existing?.license_status !== "verified";
   const reReview = Boolean(existing && (credentialsChanged || typeChanged || licensedNeedsReview || pacerDetailsChanged));
-  const nextStatus = selfPublish || (existing?.status === "approved" && !reReview) ? "approved" : "pending";
+  const autoApproveCoach = env.MOMO_AUTO_APPROVE_COACHES === "true"
+    && !savingDraft && existing?.status === "pending" && existing.provider_type === type
+    && ["coach", "bodybuilding_coach"].includes(type)
+    && existing.has_photo && publicFields.includes("profile_photo")
+    && bio && bio !== "Profile awaiting completion by the provider."
+    && cleanList(body.specialties,12,60).length;
+  const nextStatus = selfPublish || autoApproveCoach || (existing?.status === "approved" && !reReview) ? "approved" : "pending";
   const now = new Date().toISOString();
   const result = await env.DB.prepare(`UPDATE provider_profiles SET provider_type=?,display_name=CASE WHEN ?='' THEN display_name ELSE ? END,country=?,city=?,specialties_json=?,languages_json=?,bio=?,experience_years=?,indicative_rate_qar=?,program_durations_json=?,pacer_details_json=?,whatsapp_number=?,whatsapp_public=?,social_links_json=?,public_fields_json=?,qualifications=COALESCE(?,qualifications),services_json=COALESCE(?,services_json),coaching_mode=COALESCE(?,coaching_mode),certificate_name=CASE WHEN ?=1 THEN ? ELSE certificate_name END,certificate_issuer=CASE WHEN ?=1 THEN ? ELSE certificate_issuer END,certificate_number=CASE WHEN ?=1 THEN ? ELSE certificate_number END,license_number=CASE WHEN ?=1 THEN ? ELSE license_number END,license_issuer=CASE WHEN ?=1 THEN ? ELSE license_issuer END,license_country=CASE WHEN ?=1 THEN ? ELSE license_country END,license_expires_on=CASE WHEN ?=1 THEN ? ELSE license_expires_on END,license_status=CASE WHEN ?=1 THEN 'pending' ELSE license_status END,license_review_note=CASE WHEN ?=1 THEN '' ELSE license_review_note END,submission_state=?,submitted_at=?,status=?,review_note=NULL,updated_at=? WHERE user_id=?` +
-    (expected === undefined && !selfPublish ? "" : " AND updated_at=? AND COALESCE(review_note,'')!='Removed by owner'"))
+    (expected === undefined && !selfPublish && !autoApproveCoach ? "" : " AND updated_at=? AND COALESCE(review_note,'')!='Removed by owner'"))
     .bind(type,name,name,text(body.country,80)||"Qatar",city,JSON.stringify(cleanList(body.specialties,12,60)),JSON.stringify(cleanList(body.languages,8,40)),bio,clampInt(body.experience_years,0,60),clampNullableInt(body.indicative_rate_qar,0,100000),JSON.stringify(programDurations),JSON.stringify(type === "pacer" ? pacerDetails : {}),canPublishWhatsApp?whatsapp:null,canPublishWhatsApp?1:0,JSON.stringify(socialLinks||[]),JSON.stringify(publicFields),
       qualifications,services === null ? null : JSON.stringify(services),body.coaching_mode === undefined ? null : body.coaching_mode,
       Number(credentialsSubmitted),credentials.certificate_name,
@@ -2548,8 +2587,8 @@ async function saveProfile(request, env, user) {
       Number(credentialsSubmitted),credentials.license_issuer,
       Number(credentialsSubmitted),credentials.license_country,
       Number(credentialsSubmitted),credentials.license_expires_on || null,
-      Number(reReview),Number(reReview),submissionState,submittedAt,nextStatus,now,user.id,...(expected === undefined && !selfPublish ? [] : [expected ?? existing.updated_at])).run();
-  if ((expected !== undefined || selfPublish) && !result.meta?.changes) return reply(request, env, { error: "profile_changed" }, 409);
+      Number(reReview),Number(reReview),submissionState,submittedAt,nextStatus,now,user.id,...(expected === undefined && !selfPublish && !autoApproveCoach ? [] : [expected ?? existing.updated_at])).run();
+  if ((expected !== undefined || selfPublish || autoApproveCoach) && !result.meta?.changes) return reply(request, env, { error: "profile_changed" }, 409);
   return reply(request, env, { status: nextStatus === "approved" ? "approved" : "pending_review", submission_state: submissionState, submitted_at: submittedAt, updated_at: now, warnings, profile_updated: nextStatus === "approved" });
 }
 
@@ -5777,6 +5816,8 @@ export default {
     try { await deliverCommunityEventAlerts(env, communityEventAlertApi); } catch { /* never block other scheduled tasks */ }
     // Failed welcome deliveries retry safely; approval itself is never retried.
     try { await retryCoachWelcomeEmails(env); } catch { /* never block the scheduled analysis */ }
+    try { await sendMomoSignupReminders(env, event.scheduledTime || Date.now()); }
+    catch (error) { console.error("Momo signup reminder:", error.message); }
     try { await runMomoCoachFollowUps(env); } catch { /* never block the scheduled analysis */ }
     try { await runAiBrainDailyReport(env, event.scheduledTime || Date.now()); }
     catch (error) { try { await recordAiBrainError(env, "daily_report", error.message, {}, true); } catch { /* never block */ } }
