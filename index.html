@@ -1535,6 +1535,23 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
 @media(max-width:340px) {.home-page #featuredCoachGrid,body:not(.home-page) main.section .grid {grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce) {.home-page #featuredCoachGrid > .coach-card,body:not(.home-page) main.section .grid > .card {transition:none}}
 </style>
+
+  <style>
+    .running-assessment-banner { margin-block: 16px 24px; }
+    .running-assessment-banner .assessment-card {
+      display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between;
+      padding: 16px clamp(16px, 3vw, 28px); border: 1px solid #debe77; border-radius: 16px;
+      background: #103538; color: #fff;
+    }
+    .running-assessment-banner .assessment-copy { flex: 1 1 260px; }
+    .running-assessment-banner h2 { margin: 0 0 4px; color: #fff; font-size: clamp(1.15rem, 3vw, 1.5rem); }
+    .running-assessment-banner p { margin: 0; color: #ecf3f1; }
+    .running-assessment-banner a {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+      padding: 8px 16px; border-radius: 9px; background: #edce88; color: #142e2a; font-weight: 700;
+    }
+    .running-assessment-banner a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  </style>
 </head>
 <body class="home-page">
   <a class="skip-link" href="#main-content" data-en="Skip to main content" data-ar="انتقل إلى المحتوى الرئيسي">Skip to main content</a>
@@ -1635,6 +1652,16 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
       }
     </style>
     <!-- Temporarily hidden; restore section visibility and hero anchor when requested. -->
+    <section class="running-assessment-banner wrap" aria-labelledby="running-assessment-title">
+      <div class="assessment-card">
+        <div class="assessment-copy">
+          <h2 id="running-assessment-title" data-en="Meet Mohcine for a running assessment" data-ar="التقِ بمحسن في جلسة لتقييم الجري">Meet Mohcine for a running assessment</h2>
+          <p data-en="Tell me about your running goal. We’ll review your training and plan your first week together." data-ar="أخبرني عن هدفك في الجري. سنراجع تدريبك ونخطط لأسبوعك الأول معاً.">Tell me about your running goal. We’ll review your training and plan your first week together.</p>
+        </div>
+        <a href="coach.html?id=52b8dcc5-ddeb-4a84-b449-3168931a15bb&amp;contact=coaching" data-en="Request a session" data-ar="اطلب جلسة">Request a session</a>
+      </div>
+    </section>
+
     <section class="search-section" id="coach-search" aria-labelledby="search-title" hidden style="display:none!important">
       <div class="wrap">
         <h2 class="sr-only" id="search-title" data-en="Find coaches by sport, location and training type" data-ar="ابحث عن مدربين حسب الرياضة والموقع ونوع التدريب">Find coaches by sport, location and training type</h2>
