@@ -2568,10 +2568,16 @@ async function saveProfile(request, env, user) {
   const typeChanged = Boolean(existing && existing.provider_type && existing.provider_type !== type);
   const licensedNeedsReview = LICENSED_PROVIDER_TYPES.includes(type) && existing?.license_status !== "verified";
   const reReview = Boolean(existing && (credentialsChanged || typeChanged || licensedNeedsReview || pacerDetailsChanged));
-  const nextStatus = selfPublish || (existing?.status === "approved" && !reReview) ? "approved" : "pending";
+  const autoApproveCoach = env.MOMO_AUTO_APPROVE_COACHES === "true"
+    && !savingDraft && existing?.status === "pending" && existing.provider_type === type
+    && ["coach", "bodybuilding_coach"].includes(type)
+    && existing.has_photo && publicFields.includes("profile_photo")
+    && bio && bio !== "Profile awaiting completion by the provider."
+    && cleanList(body.specialties,12,60).length;
+  const nextStatus = selfPublish || autoApproveCoach || (existing?.status === "approved" && !reReview) ? "approved" : "pending";
   const now = new Date().toISOString();
   const result = await env.DB.prepare(`UPDATE provider_profiles SET provider_type=?,display_name=CASE WHEN ?='' THEN display_name ELSE ? END,country=?,city=?,specialties_json=?,languages_json=?,bio=?,experience_years=?,indicative_rate_qar=?,program_durations_json=?,pacer_details_json=?,whatsapp_number=?,whatsapp_public=?,social_links_json=?,public_fields_json=?,qualifications=COALESCE(?,qualifications),services_json=COALESCE(?,services_json),coaching_mode=COALESCE(?,coaching_mode),certificate_name=CASE WHEN ?=1 THEN ? ELSE certificate_name END,certificate_issuer=CASE WHEN ?=1 THEN ? ELSE certificate_issuer END,certificate_number=CASE WHEN ?=1 THEN ? ELSE certificate_number END,license_number=CASE WHEN ?=1 THEN ? ELSE license_number END,license_issuer=CASE WHEN ?=1 THEN ? ELSE license_issuer END,license_country=CASE WHEN ?=1 THEN ? ELSE license_country END,license_expires_on=CASE WHEN ?=1 THEN ? ELSE license_expires_on END,license_status=CASE WHEN ?=1 THEN 'pending' ELSE license_status END,license_review_note=CASE WHEN ?=1 THEN '' ELSE license_review_note END,submission_state=?,submitted_at=?,status=?,review_note=NULL,updated_at=? WHERE user_id=?` +
-    (expected === undefined && !selfPublish ? "" : " AND updated_at=? AND COALESCE(review_note,'')!='Removed by owner'"))
+    (expected === undefined && !selfPublish && !autoApproveCoach ? "" : " AND updated_at=? AND COALESCE(review_note,'')!='Removed by owner'"))
     .bind(type,name,name,text(body.country,80)||"Qatar",city,JSON.stringify(cleanList(body.specialties,12,60)),JSON.stringify(cleanList(body.languages,8,40)),bio,clampInt(body.experience_years,0,60),clampNullableInt(body.indicative_rate_qar,0,100000),JSON.stringify(programDurations),JSON.stringify(type === "pacer" ? pacerDetails : {}),canPublishWhatsApp?whatsapp:null,canPublishWhatsApp?1:0,JSON.stringify(socialLinks||[]),JSON.stringify(publicFields),
       qualifications,services === null ? null : JSON.stringify(services),body.coaching_mode === undefined ? null : body.coaching_mode,
       Number(credentialsSubmitted),credentials.certificate_name,
@@ -2581,8 +2587,8 @@ async function saveProfile(request, env, user) {
       Number(credentialsSubmitted),credentials.license_issuer,
       Number(credentialsSubmitted),credentials.license_country,
       Number(credentialsSubmitted),credentials.license_expires_on || null,
-      Number(reReview),Number(reReview),submissionState,submittedAt,nextStatus,now,user.id,...(expected === undefined && !selfPublish ? [] : [expected ?? existing.updated_at])).run();
-  if ((expected !== undefined || selfPublish) && !result.meta?.changes) return reply(request, env, { error: "profile_changed" }, 409);
+      Number(reReview),Number(reReview),submissionState,submittedAt,nextStatus,now,user.id,...(expected === undefined && !selfPublish && !autoApproveCoach ? [] : [expected ?? existing.updated_at])).run();
+  if ((expected !== undefined || selfPublish || autoApproveCoach) && !result.meta?.changes) return reply(request, env, { error: "profile_changed" }, 409);
   return reply(request, env, { status: nextStatus === "approved" ? "approved" : "pending_review", submission_state: submissionState, submitted_at: submittedAt, updated_at: now, warnings, profile_updated: nextStatus === "approved" });
 }
 
