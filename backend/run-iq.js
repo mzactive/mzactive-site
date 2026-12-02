@@ -336,7 +336,12 @@ export function analyzeAssessment(a) {
 }
 
 export function buildStarterPlan(a, analysis, weekStart) {
-  const days = a.days.length >= 3 ? a.days.slice(0, Math.min(6, a.frequency || a.days.length)) : ["monday", "wednesday", "saturday"];
+  let days = a.days.slice(0, Math.min(6, a.frequency || a.days.length));
+  if (!days.length) {
+    if (a.frequency === 1) days = ["monday"];
+    else if (a.frequency === 2) days = ["monday", "saturday"];
+    else days = ["monday", "wednesday", "saturday"];
+  }
   const base = analysis.base;
   const longKm = Math.max(3, Math.round(base * 0.32));
   const easyKm = Math.max(2, Math.round(base * 0.16));
