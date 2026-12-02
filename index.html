@@ -1537,7 +1537,12 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
 </style>
 
   <style>
-    .running-assessment-banner { margin-block: 16px 24px; }
+    .running-assessment-banner {
+      position: fixed; z-index: 30; inset-block-start: calc(72px + env(safe-area-inset-top));
+      inset-inline: 0; width: min(680px, calc(100% - 24px)); margin-inline: auto;
+    }
+    .running-assessment-banner[hidden] { display: none; }
+    .running-assessment-banner .assessment-card { box-shadow: 0 8px 26px #081d2240; }
     .running-assessment-banner .assessment-card {
       display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between;
       padding: 16px clamp(16px, 3vw, 28px); border: 1px solid #debe77; border-radius: 16px;
@@ -1652,7 +1657,7 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
       }
     </style>
     <!-- Temporarily hidden; restore section visibility and hero anchor when requested. -->
-    <section class="running-assessment-banner wrap" aria-labelledby="running-assessment-title">
+    <section id="running-assessment-banner" class="running-assessment-banner" aria-labelledby="running-assessment-title" hidden>
       <div class="assessment-card">
         <div class="assessment-copy">
           <h2 id="running-assessment-title" data-en="Meet Mohcine for a running assessment" data-ar="التقِ بمحسن في جلسة لتقييم الجري">Meet Mohcine for a running assessment</h2>
@@ -1661,6 +1666,25 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
         <a href="coach.html?id=52b8dcc5-ddeb-4a84-b449-3168931a15bb&amp;contact=coaching" data-en="Request a session" data-ar="اطلب جلسة">Request a session</a>
       </div>
     </section>
+
+    <script>
+      window.addEventListener('load', () => {
+        const banner = document.getElementById('running-assessment-banner');
+        const key = 'mzactive-running-assessment-seen-v1';
+        try {
+          if (sessionStorage.getItem(key)) return;
+          sessionStorage.setItem(key, '1');
+        } catch { /* Display once on this page if storage is unavailable. */ }
+        banner.hidden = false;
+        window.setTimeout(() => {
+          if (!banner.contains(document.activeElement)) {
+            banner.hidden = true;
+            return;
+          }
+          banner.addEventListener('focusout', () => { banner.hidden = true; }, { once: true });
+        }, 5000);
+      }, { once: true });
+    </script>
 
     <section class="search-section" id="coach-search" aria-labelledby="search-title" hidden style="display:none!important">
       <div class="wrap">
