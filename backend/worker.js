@@ -796,6 +796,9 @@ async function publicPacerRequest(request, env) {
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',?,?)`)
     .bind(id, providerId, viewer?.id || null, name, email || null, phone, location, event, date, distance, pace || null, targetTime || null, message, now, now).run();
   try { await createNotification(env, provider.user_id, 'pacer_request_received', 'New pacing request', `${name} · ${distance}`, 'pacer_request', id); } catch {}
+  const owner = await env.DB.prepare("SELECT email FROM users WHERE id=?").bind(provider.user_id).first();
+  if (owner?.email) await momoBookingEmail(env,id,"pacer","provider",owner.email);
+  await momoBookingEmail(env,id,"pacer","received",email);
   return reply(request, env, { request_id: id, status: 'received' }, 201);
 }
 async function pacerPhotoUpload(request, env) {
@@ -864,6 +867,7 @@ async function pacerRequests(request, env, id = '') {
   const updated = await env.DB.prepare('UPDATE pacer_requests SET status=?,updated_at=? WHERE id=? AND pacer_id=?').bind(status, new Date().toISOString(), id, profile.id).run();
   if (!updated.meta.changes) return reply(request, env, { error: 'request_not_found' }, 404);
   const row = await env.DB.prepare('SELECT customer_user_id FROM pacer_requests WHERE id=?').bind(id).first();
+  await momoBookingEmail(env,id,"pacer",status);
   if (row?.customer_user_id) await createNotification(env, row.customer_user_id, 'pacer_request_updated', 'Pacing request updated', `Your request is now ${status}.`, 'pacer_request', id);
   return reply(request, env, { updated: true, status });
 }
@@ -1544,6 +1548,57 @@ async function queueCoachEmail(env, { eventKey, to, subject, body }) {
   await env.DB.prepare("UPDATE coach_notification_outbox SET status='failed',error=? WHERE id=?")
     .bind(result.error || "email_delivery_failed", id).run();
   return { ok: false, error: result.error };
+}
+
+
+async function momoBookingEmail(env, id, type, status, recipient) {
+  const labels = {
+    received: ["Request received. It is awaiting a response.", "استلمنا طلبك، وهو بانتظار الرد."],
+    provider: ["You have a new pacing request.", "لديك طلب جديد لمرافقة متسابق."],
+    reminder: ["A request is awaiting your response.", "هناك طلب بانتظار ردك."],
+    accepted: ["Your request was accepted. Contact your provider to agree on the details.", "تم قبول طلبك. تواصل مع مقدم الخدمة للاتفاق على التفاصيل."],
+    declined: ["Your request was declined.", "تم رفض طلبك."],
+    cancelled: ["Your request was cancelled.", "تم إلغاء طلبك."],
+    completed: ["Your request was marked complete.", "تم تسجيل طلبك كمكتمل."],
+  };
+  const label = labels[status];
+  if (!label || !emailDeliveryConfigured(env)) return;
+  try {
+    const pacer = type === "pacer";
+    const table = pacer ? "pacer_requests" : "booking_requests";
+    const to = emailValue(recipient || (await env.DB.prepare(
+      `SELECT COALESCE(b.customer_email,u.email) AS email FROM ${table} b
+        LEFT JOIN users u ON u.id=b.customer_user_id WHERE b.id=?`).bind(id).first())?.email);
+    if (!to) return;
+    const inbox = pacer ? "pacer-dashboard.html" : "dashboard.html?view=requests#coachBookingInbox";
+    const link = status === "reminder" || status === "provider" ? "\n\nhttps://mzactive.com/" + inbox : "";
+    await queueCoachEmail(env, {
+      eventKey: `momo_booking:${type}:${id}:${status}`,
+      to, subject: "Momo | MZActive booking update · تحديث طلب الحجز",
+      body: label.join("\n\n") + link + "\n\nMomo · MZActive",
+    });
+  } catch (error) { console.error("Momo booking email:", error.message); }
+}
+
+async function momoBookingReminders(env, time) {
+  if (!emailDeliveryConfigured(env)) return;
+  const due = new Date(time - 24 * 3600000).toISOString();
+  const oldest = new Date(time - 72 * 3600000).toISOString();
+  const rows = await env.DB.prepare(`WITH pending AS (
+    SELECT b.id,b.created_at,u.email,'coach' AS type
+      FROM booking_requests b JOIN provider_profiles p ON p.id=b.provider_id JOIN users u ON u.id=p.user_id
+      WHERE b.status IN ('received','reviewing') AND p.status='approved' AND COALESCE(u.account_status,'active')='active' AND b.created_at>? AND b.created_at<=?
+    UNION ALL
+    SELECT b.id,b.created_at,u.email,'pacer' AS type
+      FROM pacer_requests b JOIN pacer_profiles p ON p.id=b.pacer_id JOIN users u ON u.id=p.user_id
+      WHERE b.status='pending' AND p.status='approved' AND COALESCE(u.account_status,'active')='active' AND b.created_at>? AND b.created_at<=?
+  ) SELECT id,email,type FROM pending WHERE NOT EXISTS (SELECT 1 FROM coach_notification_outbox o
+    WHERE o.event_key='momo_booking:'||pending.type||':'||pending.id||':reminder')
+    ORDER BY created_at,id LIMIT 25`).bind(oldest,due,oldest,due).all();
+  for (const row of rows.results || []) {
+    const recipient = emailValue(row.email);
+    if (recipient) await momoBookingEmail(env,row.id,row.type,"reminder",recipient);
+  }
 }
 
 const COACH_CONTACT_PURPOSES = ["profile_support","bookings","programs","technical_issue","other"];
@@ -2668,6 +2723,7 @@ async function createBooking(request, env) {
       });
     } catch { /* A saved booking must remain successful if email delivery is unavailable. */ }
   }
+  await momoBookingEmail(env,id,"coach","received",email);
   return reply(request, env, { request_id: id, connection_id: coachConnectionId, status: "received_pending_payment", provider_name: body.provider_name || "MZ Active Champion Pacer", provider_category: body.provider_category || "Sports Coach", provider_whatsapp: body.provider_whatsapp || null, provider_type: coachOwnerType || null, deep_link: deepLink }, 201);
 }
 
@@ -4621,6 +4677,7 @@ async function adminApplications(request, env, user) {
         .bind(randomId(),user.id,bookingMatch[1],previous.status,status,new Date().toISOString())
     ]);
     if (!result.meta.changes) return reply(request,env,{error:"booking_status_changed"},409);
+    await momoBookingEmail(env,bookingMatch[1],"coach",status);
     if (status === "accepted") {
       const workspace = await activateWorkspaceForBooking(env, bookingMatch[1]);
       return reply(request,env,{updated:true,status,workspace});
@@ -5418,6 +5475,7 @@ async function handleCommunityApi(request, env, url) {
         .bind(randomId(), auth.user.id, booking.id, booking.status, status, new Date().toISOString()),
     ]);
     if (!updated.meta?.changes) return reply(request, env, { error: "booking_status_changed" }, 409);
+    await momoBookingEmail(env,booking.id,"coach",status);
     if (status === "accepted") {
       const workspace = await activateWorkspaceForBooking(env, booking.id);
       return reply(request, env, { updated: true, status, workspace });
@@ -5823,6 +5881,8 @@ export default {
     try { await sendMomoSignupReminders(env, event.scheduledTime || Date.now()); }
     catch (error) { console.error("Momo signup reminder:", error.message); }
     try { await runMomoCoachFollowUps(env); } catch { /* never block the scheduled analysis */ }
+    try { await momoBookingReminders(env, event.scheduledTime || Date.now()); }
+    catch (error) { console.error("Momo booking reminders:", error.message); }
     try { await runAiBrainDailyReport(env, event.scheduledTime || Date.now()); }
     catch (error) { try { await recordAiBrainError(env, "daily_report", error.message, {}, true); } catch { /* never block */ } }
     const hour = Math.floor((event.scheduledTime || Date.now()) / 3600000);

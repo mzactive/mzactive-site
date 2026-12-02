@@ -67,6 +67,7 @@
       label.append(input);form.append(label);return input;
     }
     const name=field('Your name','اسمك','text','name'),phone=field('Phone number','رقم الهاتف','tel','tel');
+    const email=field('Email for booking updates (optional)','البريد الإلكتروني لتحديثات الحجز (اختياري)','email','email');email.required=false;
     const distance=field('Distance (e.g. 10K)','المسافة (مثلاً 10 كم)','text');distance.setAttribute('list','pacerBookingDistances');const options=element('datalist');options.id='pacerBookingDistances';for(const d of ['5K','10K','Half Marathon','Marathon'])options.append(new Option(d,d));form.append(options);
     const date=field('Race or session date','تاريخ السباق أو الجلسة','date');const now=new Date();date.min=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
     const goal=field('Target pace or notes (optional)','الوتيرة المستهدفة أو ملاحظات (اختياري)','textarea');goal.required=false;
@@ -94,7 +95,7 @@
       if(!distance.value.trim()){distance.setCustomValidity(translate('Enter a distance.','أدخل المسافة.'));distance.reportValidity();return;}
       submit.disabled=true;close.disabled=true;status.textContent=translate('Sending…','جارٍ الإرسال…');
       try {
-        const response=await fetch(apiBase+'/api/pacer/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider_id:pacer.id,customer_name:name.value.trim(),customer_phone:(mobile.startsWith('+')?'+':'')+digits,customer_email:'',event_name:'MZ Active pacing request',date:date.value,distance:distance.value.trim(),target_pace:'',target_time:'',location:pacer.city||'To be agreed',message:goal.value.trim(),consent:consent.checked})});
+        const response=await fetch(apiBase+'/api/pacer/requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider_id:pacer.id,customer_name:name.value.trim(),customer_phone:(mobile.startsWith('+')?'+':'')+digits,customer_email:email.value.trim(),event_name:'MZ Active pacing request',date:date.value,distance:distance.value.trim(),target_pace:'',target_time:'',location:pacer.city||'To be agreed',message:goal.value.trim(),consent:consent.checked})});
         const data=await response.json();if(!response.ok||!data.request_id)throw Error('request_failed');
         form.hidden=true;form.style.display='none';
         status.textContent=translate('Request sent. This is not a confirmed booking. We will contact you.','تم إرسال الطلب. الحجز غير مؤكد بعد. سنتواصل معك.');
