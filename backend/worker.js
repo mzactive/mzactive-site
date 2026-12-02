@@ -748,6 +748,10 @@ async function pacerRegister(request, env) {
       pacerText(body?.experience, 2000), pacerText(body?.achievements, 2000),
       JSON.stringify(distances), JSON.stringify(paces), pacerText(body?.availability, 2000),
       JSON.stringify(cleanSocialLinks(body?.social_links)), now, now).run();
+  if (!viewer) {
+    try { await notifyAiBrainRegistration(env, user.id, "Pacer"); }
+    catch (error) { await recordAiBrainError(env, "registration_notification", error.message, { user_id: user.id }, true); }
+  }
   try { await createNotification(env, user.id, 'pacer_application_received', 'Pacer application received', 'Your Pacer profile is pending review.', 'pacer_profile', id); } catch {}
   return reply(request, env, { created: true, id, status: 'pending' }, 201);
 }
