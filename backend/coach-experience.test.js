@@ -160,8 +160,12 @@ test('coaching booking creates an actionable coach connection and deep link hand
     assert.equal(connection.source, 'booking');
     assert.equal(connection.booking_id, saved.request_id);
     assert.equal(connection.coach_user_id, coach.user.id);
-    const email = emails.at(-1);
+    const bookingEmails = emails.slice(beforeBookingEmails);
+    const email = bookingEmails.find(message => message.body.to.includes('coach@example.test'));
+    assert.ok(email, 'the coach should receive a booking email');
     assert.match(email.body.text, new RegExp(`connection=${saved.connection_id}`));
+    const receipt = bookingEmails.find(message => message.body.to.includes('athlete@example.test'));
+    assert.match(receipt?.body.text || '', /awaiting a response/);
     assert.ok(!email.body.text.includes(saved.request_id), 'coach handoff must not expose a raw request id');
     assert.equal(db.prepare('SELECT COUNT(*) AS count FROM coach_notification_outbox WHERE event_key=?').get(`booking_received:${saved.request_id}`).count, 1);
     assert.ok(emails.length > beforeBookingEmails, 'coaching booking should notify the coach by email');

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png?v=20261120c">
+  <meta name="apple-mobile-web-app-title" content="MZA">
+  <meta name="theme-color" content="#081b1d">
+  <meta name="robots" content="noindex">
+  <script src="/assets/js/pwa-register.js?v=20261128a" defer></script>
+  <title>Coach Profile Builder | MZActive</title>
+  <link rel="stylesheet" href="assets/css/coach-profile-builder.css">
+  <script src="assets/js/language-preference.js"></script>
+  <script src="assets/js/api-base.js" defer></script>
+  <script src="assets/js/auth-session.js" defer></script>
+  <script src="assets/js/coach-profile-copy.js?v=2" defer></script>
+  <script src="assets/js/profile-photo-upload.js?v=1" defer></script>
+  <script src="assets/js/coach-profile-builder.js?v=photo-1" defer></script>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <img id="brand" src="assets/brand/mzactive-logo.webp" alt="MZActive">
+      <nav aria-label="Account and language" data-label-en="Account and language" data-label-ar="الحساب واللغة">
+        <a id="account" href="dashboard.html" data-en="My account" data-ar="حسابي">My account</a>
+        <button id="language" type="button" class="secondary" lang="ar">العربية</button>
+      </nav>
+    </header>
+    <h1 data-en="Coach Profile Builder" data-ar="منشئ الملف الاحترافي للمدرب">Coach Profile Builder</h1>
+    <p class="intro" data-en="Update your coaching details, preview your profile and download a branded PNG." data-ar="حدّث بياناتك التدريبية، وعاين ملفك الشخصي، ونزّل صورة PNG تحمل شعار MZActive.">Update your coaching details, preview your profile and download a branded PNG.</p>
+    <p id="demoNotice" class="notice" hidden data-en="Review mode. Sample profile and booking activity are stored in this browser." data-ar="وضع المراجعة. يُحفظ الملف التجريبي ونشاط الحجز في هذا المتصفح."></p>
+    <section id="gate" class="panel">
+      <p id="gateStatus" role="status"></p>
+      <a id="signIn" class="button" href="dashboard.html?next=%2Fcoach-profile-builder.html#loginForm" hidden data-en="Sign in as a coach" data-ar="سجّل الدخول كمدرب">Sign in as a coach</a>
+      <button id="retry" type="button" class="secondary" hidden data-en="Retry" data-ar="إعادة المحاولة">Retry</button>
+    </section>
+    <div id="workspace" class="workspace" hidden>
+      <form id="editor" class="panel">
+        <h2 data-en="Coaching details" data-ar="البيانات التدريبية">Coaching details</h2>
+        <fieldset id="fields">
+          <div class="fields">
+            <label class="wide"><span data-en="Full name" data-ar="الاسم الكامل"></span><input name="display_name" required maxlength="100" autocomplete="name" dir="auto"></label>
+            <label><span data-en="City" data-ar="المدينة"></span><input name="city" maxlength="80" dir="auto"></label>
+            <label><span data-en="Country" data-ar="الدولة"></span><input name="country" maxlength="80" dir="auto"></label>
+            <label class="wide"><span data-en="Specialties (comma separated)" data-ar="التخصصات (افصل بينها بفواصل)"></span><input name="specialties" maxlength="744" dir="auto"></label>
+            <label class="wide"><span data-en="Languages (comma separated)" data-ar="اللغات (افصل بينها بفواصل)"></span><input name="languages" maxlength="336" dir="auto"></label>
+            <label><span data-en="Years of experience" data-ar="سنوات الخبرة"></span><input name="experience_years" type="number" min="0" max="60"></label>
+            <label><span data-en="Session rate (QAR, optional)" data-ar="سعر الحصة (بالريال القطري، اختياري)"></span><input name="indicative_rate_qar" type="number" min="0" max="100000"></label>
+            <label class="wide"><span data-en="Coaching format" data-ar="طريقة التدريب"></span>
+              <select name="coaching_mode">
+                <option value="" data-en="Choose a format" data-ar="اختر طريقة التدريب"></option>
+                <option value="online" data-en="Online" data-ar="عن بُعد"></option>
+                <option value="in-person" data-en="In person" data-ar="حضوري"></option>
+                <option value="both" data-en="Online and in person" data-ar="عن بُعد وحضوري"></option>
+              </select>
+            </label>
+            <fieldset id="durations" class="wide">
+              <legend data-en="Program lengths" data-ar="مدد البرامج"></legend>
+              <div class="choices">
+                <label><input type="checkbox" name="program_durations" value="1"><span data-en="1 month" data-ar="شهر واحد"></span></label>
+                <label><input type="checkbox" name="program_durations" value="2"><span data-en="2 months" data-ar="شهران"></span></label>
+                <label><input type="checkbox" name="program_durations" value="3"><span data-en="3 months" data-ar="ثلاثة أشهر"></span></label>
+              </div>
+            </fieldset>
+            <div class="wide actions">
+              <button id="fillProfile" type="button" class="secondary" data-en="Fill with MZActive" data-ar="أكمل ملفك مع MZActive"></button>
+              <button id="polishProfile" type="button" class="secondary" hidden data-en="Polish with MZActive AI" data-ar="حسّن الصياغة بذكاء MZActive"></button>
+              <p id="fillProfileStatus" class="hint" role="status"></p>
+            </div>
+            <label class="wide"><span data-en="About" data-ar="نبذة عن المدرب"></span><textarea name="bio" maxlength="4000" rows="4" dir="auto"></textarea></label>
+            <label class="wide"><span data-en="Qualifications and achievements" data-ar="المؤهلات والإنجازات"></span><textarea name="qualifications" maxlength="1500" rows="3" dir="auto"></textarea></label>
+            <label class="wide"><span data-en="Services (one per line)" data-ar="الخدمات (خدمة واحدة في كل سطر)"></span><textarea name="services" maxlength="1452" rows="3" dir="auto"></textarea></label>
+            <label class="wide"><span data-en="Profile photo" data-ar="صورة الملف الشخصي"></span><input id="photoFile" type="file" accept="image/*,.heic,.heif"></label>
+          </div>
+          <p id="photoHint" class="hint" data-en="Choose a photo up to 20 MB. Large photos are resized automatically." data-ar="اختر صورة بحجم لا يتجاوز ٢٠ ميغابايت. يُصغّر حجم الصور الكبيرة تلقائيًا."></p>
+          <div class="actions">
+            <button id="savePhoto" class="secondary" type="button" disabled data-en="Save photo only" data-ar="حفظ الصورة فقط">Save photo only</button>
+            <button id="save" type="submit" data-en="Save profile" data-ar="حفظ الملف"></button>
+            <a id="advanced" href="providers.html?edit=1#provider-portal" data-en="Privacy and contact settings" data-ar="إعدادات الخصوصية والتواصل"></a>
+          </div>
+        </fieldset>
+        <p id="saveStatus" role="status"></p>
+      </form>
+      <section class="preview">
+        <div class="preview-title">
+          <h2 data-en="Live preview" data-ar="معاينة مباشرة"></h2>
+          <button id="export" type="button" class="secondary" data-en="Download PNG" data-ar="تنزيل PNG"></button>
+        </div>
+        <article class="card">
+          <div class="card-identity">
+            <div id="portrait" class="portrait">
+              <img id="previewPhoto" alt="" hidden>
+              <span id="initials" aria-hidden="true"></span>
+            </div>
+            <div class="identity">
+              <p class="role" data-en="MZActive coach" data-ar="مدرب MZActive"></p>
+              <h3 id="previewName" dir="auto"></h3>
+              <p id="previewSpecialties" dir="auto"></p>
+              <p id="previewLocation" dir="auto"></p>
+            </div>
+          </div>
+          <div class="card-content">
+            <dl id="previewFacts"></dl>
+            <section id="about"><h4 data-en="About" data-ar="نبذة عن المدرب"></h4><p dir="auto"></p></section>
+            <section id="qualifications"><h4 data-en="Qualifications and achievements" data-ar="المؤهلات والإنجازات"></h4><p dir="auto"></p></section>
+            <section id="services"><h4 data-en="Services" data-ar="الخدمات"></h4><ul></ul></section>
+            <div class="actions">
+              <a id="publicProfile" class="button secondary" target="_blank" rel="noopener" hidden data-en="View public profile" data-ar="عرض الملف العام"></a>
+              <button id="bookingLink" type="button" class="secondary" hidden data-en="Copy booking link" data-ar="نسخ رابط الحجز"></button>
+              <button id="demoBook" type="button" hidden data-en="Request a session" data-ar="اطلب جلسة تدريبية"></button>
+            </div>
+            <label id="bookingFallback" hidden><span data-en="Booking link" data-ar="رابط الحجز"></span><input id="bookingUrl" dir="ltr" readonly></label>
+            <p id="bookingStatus" class="hint" role="status"></p>
+          </div>
+        </article>
+        <p id="exportStatus" role="status"></p>
+        <a id="download" class="button secondary" hidden download="mzactive-coach-profile.png" data-en="Save PNG image" data-ar="حفظ صورة PNG"></a>
+      </section>
+    </div>
+    <dialog id="booking">
+      <form id="bookForm">
+        <h2 data-en="Request a session" data-ar="اطلب جلسة تدريبية"></h2>
+        <label><span data-en="Your name" data-ar="اسمك"></span><input name="name" required maxlength="100"></label>
+        <label><span data-en="Program length" data-ar="مدة البرنامج"></span><select name="duration"></select></label>
+        <label><span data-en="Your training goal" data-ar="هدفك التدريبي"></span><textarea name="goal" required maxlength="1000"></textarea></label>
+        <div class="actions">
+          <button type="submit" data-en="Send demo request" data-ar="إرسال طلب تجريبي"></button>
+          <button id="closeBooking" type="button" class="secondary" data-en="Cancel" data-ar="إلغاء"></button>
+        </div>
+        <p id="demoBookingError" role="status"></p>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

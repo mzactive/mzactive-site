@@ -35,7 +35,8 @@
         coach: 'Sports Coach',
         pacer: 'Champion Pacer',
         location: 'Location not listed',
-        view: 'View profile'
+        view: 'View profile',
+        book: 'Book a Coach'
       },
       ar: {
         loading: 'جارٍ تحميل المدربين المعتمدين…',
@@ -44,7 +45,8 @@
         coach: 'مدرب رياضي',
         pacer: 'مرافق جري',
         location: 'الموقع غير مذكور',
-        view: 'عرض الملف'
+        view: 'عرض الملف',
+        book: 'احجز مع مدرب'
       }
     };
     let lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
@@ -93,11 +95,12 @@
 
       for (const profile of profiles.slice(0, 4)) {
         const publicFields = new Set(Array.isArray(profile.public_fields) ? profile.public_fields : []);
-        const card = node('a', 'coach-card');
+        const card = node('article', 'coach-card');
+        const portrait = node('div', 'mz-coach-portrait');
         const brand = node('img', 'smart-card-brand');
         brand.src = 'assets/brand/mzactive-logo.webp';
         brand.alt = '';
-        card.append(brand);
+        portrait.append(brand);
         if (profile.has_profile_photo && publicFields.has('profile_photo')) {
           const image = node('img', 'coach-card-photo');
           image.src = `${api}/api/providers/${encodeURIComponent(profile.id)}/photo?v=${encodeURIComponent(profile.profile_photo_updated_at || '')}`;
@@ -106,10 +109,11 @@
           image.addEventListener('error', () => {
             image.replaceWith(makePhotoPlaceholder());
           }, { once: true });
-          card.append(image);
+          portrait.append(image);
         } else {
-          card.append(makePhotoPlaceholder());
+          portrait.append(makePhotoPlaceholder());
         }
+        card.append(portrait);
 
         const info = node('div', 'coach-info');
         if (profile.verified === true) {
@@ -146,11 +150,21 @@
           row.prepend(icon('list', 'coach-fact-icon'));
           info.append(row);
         }
-        info.append(node('span', 'coach-view', currentLabels().view + ' ↗'));
+        const profileUrl = `coach.html?id=${encodeURIComponent(profile.id)}`;
+        const actions = node('div', 'coach-actions');
+        const book = node('a', 'coach-book', currentLabels().book);
+        book.href = profileUrl + '&contact=coaching';
+        book.setAttribute('aria-label', currentLabels().book + ' · ' + profile.display_name);
+        const view = node('a', 'coach-view', currentLabels().view + ' ↗');
+        view.href = profileUrl;
+        view.setAttribute('aria-label', currentLabels().view + ' · ' + profile.display_name);
+        actions.append(book, view);
+        info.append(actions);
         card.append(info);
-
-        card.href = `coach.html?id=${encodeURIComponent(profile.id)}`;
-        card.setAttribute('aria-label', currentLabels().view + ' · ' + profile.display_name);
+        card.addEventListener('click', event => {
+          if (event.defaultPrevented || event.target.closest('a,button,input,select,textarea,label') || window.getSelection()?.toString()) return;
+          window.location.assign(profileUrl);
+        });
         directory.append(card);
       }
     }
@@ -165,7 +179,7 @@
     renderFeatured();
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timeout = controller ? setTimeout(() => controller.abort(), 8000) : null;
-    fetch(`${api}/api/providers`, controller ? { signal: controller.signal } : {})
+    fetch(`${api}/api/providers?featured=1`, controller ? { signal: controller.signal } : {})
       .finally(() => { if (timeout) clearTimeout(timeout); })
       .then(response => {
         if (!response.ok) throw new Error(`provider_directory_http_${response.status}`);
@@ -173,7 +187,7 @@
       })
       .then(data => {
         if (!Array.isArray(data.providers)) throw new Error('provider_directory_invalid_response');
-        profiles = data.providers;
+        profiles = data.providers.filter(profile => ['coach', 'bodybuilding_coach'].includes(profile.provider_type) && profile.verified === true);
         directoryError = false;
         const locations = new Set();
         for (const profile of profiles) {

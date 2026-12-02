@@ -89,6 +89,7 @@
       return;
     }
     const p = profile;
+    const publicCoach = !p.viewer?.owner && ['coach', 'bodybuilding_coach'].includes(p.provider_type || 'coach');
     q('.load-notice').hidden = true;
     q('.profile-page').hidden = false;
     q('.profile-page').setAttribute('aria-busy', 'false');
@@ -99,16 +100,27 @@
     if (posterName) posterName.textContent = p.display_name || '';
     if (posterSpecialty) posterSpecialty.textContent = roleName(p);
     const posterBio = $('#posterBio'), posterCredentials = $('#posterCredentials');
-    if (posterBio) { const description=String(p.bio||'').trim(); const meaningful=description&&!/^Profile awaiting completion by the provider\.?$/i.test(description); posterBio.textContent=meaningful?description:''; posterBio.hidden=!meaningful; }
+    const savedBio = window.MZActiveCoachCopy.savedBio(p.bio);
+    const visibleBio = savedBio || (publicCoach
+      ? window.MZActiveCoachCopy.overview(p, language.get(), roleName(p)) : '');
+    if (posterBio) {
+      posterBio.textContent = visibleBio;
+      posterBio.hidden = !visibleBio;
+    }
     if (posterCredentials) {
-      const entries = [Number(p.experience_years)>0 ? p.experience_years+t(' years experience',' سنوات خبرة') : '', String(p.qualifications || '').trim(), p.credentials?.certificate_name, p.credentials?.certificate_issuer, p.credentials?.license_issuer, ...(p.specialties || [])].filter(Boolean);
-      posterCredentials.replaceChildren(...entries.slice(0,5).map(value=>node('li',value)));
+      const entries = [
+        Number(p.experience_years) > 0 ? p.experience_years + t(' years of experience', ' سنوات خبرة') : '',
+        String(p.qualifications || '').trim(),
+        p.credentials?.certificate_name,
+        ...(p.achievements || []).map(achievement => achievement?.title).filter(Boolean).slice(0, 3)
+      ].filter(Boolean);
+      posterCredentials.replaceChildren(...[...new Set(entries)].map(value => node('li', value)));
       posterCredentials.hidden = !posterCredentials.children.length;
     }
     const details=$('#posterDetails');
     if(details){
       details.replaceChildren();
-      addFact(details,t('Location','الموقع'),[p.city,p.country].filter(Boolean).join(', '));
+      addFact(details, t('Location', 'الموقع'), [p.city, p.country].filter(Boolean).join(t(', ', '، ')));
       addFact(details,t('Languages','اللغات'),(p.languages||[]).join(' · '));
       addFact(details,t('Session format','نوع الجلسة'),({online:t('Online','عن بُعد'),'in-person':t('In person','حضوري'),both:t('Online & in person','عن بُعد وحضوري')}[p.coaching_mode]||''));
       addFact(details,t('Program lengths','مدد البرامج'),(p.program_durations||[]).map(m=>m+t(' mo',' شهر')).join(' · '));
@@ -128,16 +140,40 @@
     $('#coachType').textContent = roleName(p);
 
     const cover = $('#coverPhoto');
-    q('.cover-wrap')?.classList.toggle('no-personal-cover', !(p.has_cover || privateCoverPreview));
+    const coverWrap = q('.cover-wrap');
+    const sport = [p.provider_type, p.sport, p.sports, ...(p.specialties || [])].flat().filter(Boolean).join(' ').toLowerCase();
+    const coverOptions = [
+      [/physio|علاج طبيعي/, 'physiotherapy-640w'],
+      [/massage|تدليك/, 'sports-massage-640w'],
+      [/nutrition|تغذية/, 'sports-nutrition-640w'],
+      [/triathlon|ترايثلون|ثلاثي/, 'triathlon-960w'],
+      [/running|endurance|marathon|track|جري|تحمل|ماراثون/, 'running-960w'],
+      [/swim|سباحة/, 'swimming-960w'],
+      [/cycl|دراج/, 'cycling-960w'],
+      [/hyrox|هايروكس/, 'hyrox-960w'],
+      [/crossfit|كروس/, 'crossfit-960w'],
+      [/boxing|kickboxing|ملاكمة/, 'boxing-960w'],
+      [/bodybuilding|strength|fitness|كمال الأجسام|لياقة/, 'bodybuilding-960w'],
+      [/football|basketball|handball|team.sport|كرة/, 'team-sports-960w']
+    ];
+    const defaultCover = 'assets/images/responsive/sports/' + (coverOptions.find(([pattern]) => pattern.test(sport))?.[1] || 'running-960w') + '.webp';
+    const hasCustomCover = Boolean(p.has_cover || privateCoverPreview);
+    coverWrap?.classList.remove('no-personal-cover');
+    coverWrap?.classList.toggle('automatic-cover', !hasCustomCover);
     if (cover) {
       cover.onerror = () => {
-        cover.onerror = null;
-        q('.cover-wrap')?.classList.add('no-personal-cover');
+        coverWrap?.classList.add('automatic-cover');
+        cover.onerror = () => {
+          cover.onerror = null;
+          cover.removeAttribute('src');
+          coverWrap?.classList.add('no-personal-cover');
+        };
+        cover.src = defaultCover;
       };
       cover.closest('picture')?.querySelectorAll('source').forEach(source => source.remove());
       if (privateCoverPreview) cover.src = privateCoverPreview;
       else if (p.has_cover) cover.src = `${endpoint}/cover?v=${encodeURIComponent(p.cover_updated_at || '')}`;
-      else cover.removeAttribute('src');
+      else cover.src = defaultCover;
     }
     const avatarFallback = $('#avatarFallback');
     avatarFallback.textContent = initials(p.display_name);
@@ -162,9 +198,9 @@
     $('#connectCoach').hidden = !canContact;
     if ($('#coachContact').open) paintContactCopy();
     const bio = $('#bio');
-    bio.textContent = p.bio || '';
-    bio.hidden = !p.bio;
-    $('#bioEmpty').hidden = Boolean(p.bio);
+    bio.textContent = visibleBio;
+    bio.hidden = !visibleBio;
+    $('#bioEmpty').hidden = Boolean(visibleBio);
 
     const facts = $('#facts');
     facts.replaceChildren();
@@ -235,7 +271,13 @@
     q('.profile-layout')?.classList.add('public-layout');
     const layout=q('.profile-layout');if(layout&&!layout.dataset.activePanel)layout.dataset.activePanel='overview';
     if (p.viewer?.owner) q('.profile-heading')?.classList.add('owner-preview');
-    q('.profile-heading')?.classList.toggle('public-heading', !(p.viewer?.owner));
+    const heading = q('.profile-heading');
+    heading?.classList.toggle('public-heading', !(p.viewer?.owner));
+    heading?.classList.toggle('coach-editorial', publicCoach);
+    const whatsapp = $('#portfolioWhatsApp');
+    whatsapp.hidden = !publicCoach || !/^\d{8,15}$/.test(number);
+    if (!whatsapp.hidden) whatsapp.href = 'https://wa.me/' + number;
+
   }
 
   function actionButton(label, className, id) {
@@ -260,7 +302,7 @@
     const photoInput = node('input');
     photoInput.id = 'photoInput';
     photoInput.type = 'file';
-    photoInput.accept = 'image/jpeg,image/png,image/webp';
+    photoInput.accept = 'image/*,.heic,.heif';
     photoInput.hidden = true;
     actions.append(edit, changePhoto, photoInput);
     const cover = q('.cover-wrap');
@@ -649,18 +691,11 @@
   async function uploadPhoto(file) {
     const output = $('#photoStatus');
     if (!file) return;
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
-      output.textContent = t('Choose a JPG, PNG or WebP photo. Your existing photo was kept.','اختر صورة JPG أو PNG أو WebP. تم الاحتفاظ بصورتك الحالية.');
-      return;
-    }
-    if (file.size > 1_000_000) {
-      output.textContent = t('The photo is larger than 1 MB. Choose a smaller image; your existing photo was kept.','حجم الصورة أكبر من ١ ميغابايت. اختر صورة أصغر؛ تم الاحتفاظ بصورتك الحالية.');
-      return;
-    }
     $('#changePhoto').disabled = true;
     output.textContent = t('Uploading photo…','جارٍ تحميل الصورة…');
     try {
-      const result = await api('/api/me/profile/photo', ownerToken, { method:'PUT', headers:{ 'content-type':file.type }, body:file });
+      const photo = await window.MZActiveProfilePhoto.prepare(file);
+      const result = await api('/api/me/profile/photo', ownerToken, { method:'PUT', headers:{ 'content-type':photo.type }, body:photo });
       const awaitingReview = result.status === 'pending_review';
       output.textContent = awaitingReview
         ? t('Photo saved for review. The current API returns the profile to pending review before it can appear publicly again.','تم حفظ الصورة للمراجعة. يعيد الخادم الحالي الملف إلى حالة انتظار المراجعة قبل ظهوره للعامة مجدداً.')
@@ -671,14 +706,14 @@
       }
       const image = $('#portrait');
       if (privatePhotoPreview) URL.revokeObjectURL(privatePhotoPreview);
-      privatePhotoPreview = URL.createObjectURL(file);
+      privatePhotoPreview = URL.createObjectURL(photo);
       image.onerror = () => { image.hidden = true; $('#avatarFallback').hidden = false; };
       image.src = privatePhotoPreview;
       image.hidden = false;
       $('#avatarFallback').hidden = true;
     } catch (err) {
       output.textContent = err.message === 'photo_too_large'
-        ? t('The photo is larger than 1 MB. Your existing photo was kept.','حجم الصورة أكبر من ١ ميغابايت. تم الاحتفاظ بصورتك الحالية.')
+        ? t('Choose a photo up to 20 MB. Your existing photo was kept.','اختر صورة بحجم لا يتجاوز ٢٠ ميغابايت. تم الاحتفاظ بصورتك الحالية.')
         : err.message === 'invalid_photo'
           ? t('Choose a valid JPG, PNG or WebP photo. Your existing photo was kept.','اختر صورة JPG أو PNG أو WebP صالحة. تم الاحتفاظ بصورتك الحالية.')
           : err.message === 'unauthorized'
@@ -708,7 +743,7 @@
       privateCoverPreview = URL.createObjectURL(file);
       $('#coverPhoto').src = privateCoverPreview;
       profile.has_cover = true;
-      q('.cover-wrap')?.classList.remove('no-personal-cover');
+      q('.cover-wrap')?.classList.remove('no-personal-cover', 'automatic-cover');
       profile.cover_updated_at = result.updated_at;
       output.textContent = result.status === 'approved'
         ? t('Cover photo published.','تم نشر صورة الغلاف.')

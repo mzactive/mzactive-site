@@ -30,14 +30,14 @@ test('homepage featured coaches use branded portrait cards', () => {
   const js = read('assets/js/homepage.js');
   assert.match(html, /\.featured-grid \.coach-info\{display:flex!important/);
   assert.match(html, /\.coach-verified\{display:inline-flex/);
-  assert.match(html, /aspect-ratio:4\/3!important/);
+  assert.match(html, /aspect-ratio:4\/4\.25!important/);
   assert.match(html, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(js, /const info = node\('div', 'coach-info'\)/);
   assert.match(js, /icon\('pin'/);
   assert.match(js, /icon\('clock'/);
   assert.match(js, /icon\('globe'/);
   assert.match(js, /icon\('list'/);
-  assert.match(html, /homepage\.js\?v=20261125-smart/);
+  assert.match(html, /homepage\.js\?v=20261201-cards/);
   assert.match(html, /id="smart-featured-coaches"/);
   assert.match(js, /smart-card-brand/);
   assert.doesNotMatch(js, /⌖|🏃|🏁|📍/);

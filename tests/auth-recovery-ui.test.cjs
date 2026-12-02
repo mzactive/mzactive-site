@@ -77,7 +77,7 @@ test('login pages use shared auth UI; provider registration links to the central
     if(name!=='providers.html')assert.match(html, /data-forgot-password/, name);
   }
   assert.match(dashboardHtml, /data-en="Forgot password\?" data-ar="هل نسيت كلمة المرور\؟"/);
-  assert.match(providersHtml, /href="\/dashboard\.html#loginForm"/);
+  assert.match(providersHtml, /href="\/dashboard\.html\?next=%2Fproviders\.html#loginForm"/);
   assert.doesNotMatch(providersHtml, /<form[^>]+id="providerLogin"/);
   assert.equal((authUi.match(/id: 'forgotPasswordDialog'/g) || []).length, 1);
   assert.match(authUi, /\/api\/auth\/forgot-password/);

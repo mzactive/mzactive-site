@@ -103,3 +103,22 @@ test('Momo fallback copy and links are localized for Arabic RTL', async ({ page 
   await expect(page.locator('.mz-assistant-provider')).toHaveText(/Approved E2E Runner/);
   await expect(page.locator('#mz-assistant')).toHaveAttribute('dir', 'rtl');
 });
+
+
+test('Momo uses one workout atlas with page-specific behavior', async ({ page }) => {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await openHomepage(page);
+  const root=page.locator('#mz-assistant');
+  await expect(root).toHaveAttribute('data-momo-mode','workout');
+  await expect(page.locator('.momo-sprite')).toHaveCSS('background-image', /momo-workout/);
+  await page.locator('#mz-assistant-toggle').click();
+  const portrait=page.locator('.momo-chat-portrait');
+  expect(await portrait.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain('momo-workout.avif');
+  await expect(root).toHaveAttribute('data-pose','rest',{timeout:6500});
+  await page.waitForTimeout(4500);
+  await expect(root).toHaveAttribute('data-pose','rest');
+  await page.goto('/pacer.html');
+  await expect(root).toHaveAttribute('data-momo-mode','invitation');
+  await expect(root).toHaveAttribute('data-pose','invite');
+  await expect(page.locator('.momo-sprite')).toHaveCSS('background-image', /momo-workout/);
+});

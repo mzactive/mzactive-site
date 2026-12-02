@@ -1,70 +1,33 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title data-en="Pacer profile | MZ Active" data-ar="ملف منظّم الوتيرة | MZ Active">ملف منظّم الوتيرة | MZ Active</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title data-en="Pacer profile | MZ Active" data-ar="ملف مرافق الجري | MZ Active">ملف مرافق الجري | MZ Active</title>
 <link rel="stylesheet" href="assets/css/site-theme.css?v=20261120h">
-<script src="assets/js/api-base.js?v=20261120f"></script>
-<script src="assets/js/language-preference.js?v=20261120c"></script>
-<style>
-body{margin:0;background:#091d21;color:#f0f5f3;font:16px/1.6 Arial,sans-serif}
-.wrap{width:min(900px,92%);margin:auto;padding:24px 0 60px}
-.card{background:#103538;border:1px solid #2e6567;border-radius:16px;padding:20px;margin-bottom:16px}
-.head{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center}
-.photo{width:120px;height:160px;object-fit:cover;border-radius:12px;border:1px solid #f2b718;background:#205456}
-h1{margin:0;color:#f2b718;font-size:clamp(24px,4vw,36px)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
-.metric{background:#091d21;border:1px solid #2e6567;border-radius:12px;padding:12px;text-align:center}
-.metric b{display:block;color:#f2b718;overflow-wrap:anywhere}
-.metric span{display:block;color:#b8cbc6;font-size:12px;margin-top:4px}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 20px;border-radius:12px;background:#f2b718;color:#091d21;font-weight:900;text-decoration:none;border:0;cursor:pointer}
-.button.secondary{background:#103538;color:#f0f5f3;border:1px solid #2e6567}
-@media(max-width:600px){.head{grid-template-columns:88px 1fr}.photo{width:88px;height:118px}}
-</style>
+<link rel="stylesheet" href="assets/css/pacer-portfolio.css?v=6-universal">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png?v=20261120c">
 <meta name="apple-mobile-web-app-title" content="MZA">
+<script src="assets/js/api-base.js?v=20261120f"></script>
+<script src="assets/js/language-preference.js?v=20261120c"></script>
 <script src="/assets/js/pwa-register.js?v=20261128a" defer></script>
-<link rel="stylesheet" href="assets/css/smart-profile.css?v=20261125a">
+<link rel="stylesheet" href="assets/css/pacer-race-frame.css?v=20261201-contrast">
 </head>
-<body class="smart-pacer-profile"><header class="smart-pacer-header"><a href="index.html"><img src="assets/brand/mzactive-logo.webp" alt="MZActive"></a><a href="pacer.html" data-en="All Pacers" data-ar="جميع المرافقين">All Pacers</a></header><div class="wrap">
-<a href="pacer.html" style="color:#f2b718">Pacers</a>
-<section class="card" id="profileCard"><p data-en="Loading Pacer profile…" data-ar="جارٍ تحميل ملف منظّم الوتيرة…">جارٍ التحميل…</p></section>
-</div>
+<body class="pacer-portfolio">
+<header class="pacer-profile-header">
+  <div class="pacer-shell">
+    <a href="index.html"><img src="assets/brand/mzactive-logo.webp" width="687" height="216" alt="MZActive"></a>
+    <nav>
+      <a href="pacer.html" data-en="All Pacers" data-ar="جميع المرافقين">جميع المرافقين</a>
+      <button id="lang" type="button">English</button>
+    </nav>
+  </div>
+</header>
+<main class="pacer-shell" id="profileCard" aria-busy="true">
+  <p role="status" data-en="Loading pacer profile…" data-ar="جارٍ تحميل ملف مرافق الجري…">جارٍ تحميل ملف مرافق الجري…</p>
+</main>
 <script src="assets/js/site-language.js?v=20261128a"></script>
-<script>
-const apiBase=window.MZACTIVE_API_BASE||'';
-const t=(en,ar)=>document.documentElement.lang==='ar'?ar:en;
-const id=new URLSearchParams(location.search).get('id')||'';
-const card=document.getElementById('profileCard');
-(async()=>{
- try{
-  const r=await fetch(apiBase+'/api/pacers/'+encodeURIComponent(id));const d=await r.json();
-  if(!r.ok||!d.pacer){card.textContent=t('Pacer profile unavailable.','ملف منظّم الوتيرة غير متاح.');return}
-  const p=d.pacer;
-  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
-  const photo=el(p.has_photo?'img':'div',undefined,'photo');
-  if(p.has_photo){photo.alt=p.display_name;photo.onerror=()=>photo.replaceWith(el('div',undefined,'photo'));photo.src=apiBase+'/api/pacers/'+encodeURIComponent(p.id)+'/photo?v='+encodeURIComponent(p.photo_updated_at||'');}
-  const head=el('div',undefined,'head'),info=el('div',undefined,'pacer-identity');
-  const brand=el('div',undefined,'smart-profile-brand');const logo=el('img');logo.src='assets/brand/mzactive-logo.webp';logo.alt='MZActive';brand.append(logo,el('span',t('Pacer profile','ملف المرافق')));info.append(brand);
-  info.append(el('h1',p.display_name),el('p',[p.city,p.country].filter(Boolean).join(', ')));
-  if(p.verified)info.append(el('p',t('✓ Verified Pacer','✓ مرافق موثّق')));
-  if(p.bio)info.append(el('p',p.bio));if(p.achievements)info.append(el('p',p.achievements));head.append(photo,info);
-  const metrics=[];
-  if(p.experience)metrics.push([p.experience,t('Experience','الخبرة')]);
-  if((p.distances||[]).length)metrics.push([p.distances.join(' · '),t('Supported distances','المسافات المدعومة')]);
-  const paces=Object.entries(p.paces||{}).map(([k,v])=>k+': '+v).join(' · ');
-  if(paces)metrics.push([paces,t('Sustainable pace','الوتيرة المستدامة')]);
-  if(p.availability)metrics.push([p.availability,t('Availability','التوفر')]);
-  if((p.languages||[]).length)metrics.push([p.languages.join(' · '),t('Languages','اللغات')]);
-  const grid=el('div',undefined,'grid');for(const [value,label] of metrics){const item=el('div',undefined,'metric');item.append(el('b',value),el('span',label));grid.append(item);}
-  const actions=el('div',undefined,'actions'),book=el('a',t('Request a Pacer','اطلب مرافقاً'),'button'),share=el('button',t('Share Profile','مشاركة الملف'),'button secondary');
-  book.href='pacer.html?provider='+encodeURIComponent(p.id)+'#request';share.type='button';share.id='shareBtn';actions.append(book,share);card.replaceChildren(head,grid,actions);
-  share.onclick=async()=>{try{if(navigator.share)await navigator.share({title:p.display_name,url:location.href});else{await navigator.clipboard.writeText(location.href);share.textContent=t('Link copied.','تم نسخ الرابط.')}}catch{}};
-
- }catch(e){card.textContent=t('Could not load this profile.','تعذر تحميل الملف.')}
-})();
-</script>
-</body>
+<script src="assets/js/pacer-portfolio.js?v=11-booking-email"></script>
+<script src="/assets/js/assistant-chat-v2.js?v=20261201-momo-quiet" defer></script></body>
 </html>

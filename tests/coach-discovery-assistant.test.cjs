@@ -73,5 +73,7 @@ test('all changed assets carrying behavior changes are version-busted', () => {
   assert.match(html, /assistant-chat-v2\.js\?v=/);
   assert.match(read('providers.html'), /password-policy\.js\?v=/);
   const admin = read('admin.html');
-  assert.match(admin, /admin\.js\?v=20261128-pacer-profile/);
+  assert.match(admin, /admin\.js\?v=20261201-featured/);
 });
+
+test('Momo is compact, dismissible, bilingual and respects idle time',()=>{const js=read('assets/js/assistant-chat-v2.js');assert.match(js,/GREETING_DELAY=8000/);assert.match(js,/contextCopy\[category\]\[lang\(\)\]\[2\]/);assert.match(js,/Join our sports community!/);assert.match(js,/انضم إلى مجتمعنا الرياضي!/);assert.match(js,/HOME_WORKOUT/);assert.match(js,/INVITATION/);assert.match(js,/momo-workout\.avif/);assert.doesNotMatch(js,/momo-mascot\.svg|momo-sports\.webp/);assert.match(js,/prefers-reduced-motion/);assert.match(js,/mzactive-momo-hidden/);assert.match(js,/momoPortal/);assert.match(js,/contact=coaching/);assert.match(js,/pacer-profile\.html\?id=\$\{id\}&contact=booking/);});

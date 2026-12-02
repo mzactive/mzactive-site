@@ -209,7 +209,8 @@ function renderProfile(){
  identityText.append(title,node('p',T('Approved coach','مدرب معتمد')+' · '+[p.city,p.country].filter(Boolean).join(' · '),'muted'));identity.append(avatar,identityText);panel.append(identity,node('h3',T('About','نبذة')),node('p',p.bio||T('No biography added yet.','لم تُضف نبذة بعد.')));
  for(const [label,value] of [[T('Specialties','التخصصات'),(p.specialties||[]).join(' · ')],[T('Languages','اللغات'),(p.languages||[]).join(' · ')],[T('Qualifications','المؤهلات'),p.qualifications],[T('Services','الخدمات'),(p.services||[]).join(' · ')]]){if(value){panel.append(node('h3',label),node('p',value))}}
  const actions=node('div',undefined,'controls');if(p.id){const publicLink=node('a',T('View public profile','عرض الملف العام'),'primary');publicLink.href='/coach.html?id='+encodeURIComponent(p.id);actions.append(publicLink)}
- actions.append(btn(T('Edit profile','تعديل الملف'),editProfile));panel.append(actions);host.append(panel)
+ const builder=node('a',T('Coach Profile Builder','منشئ ملف المدرب'),'secondary');builder.href='/coach-profile-builder.html';
+ actions.append(builder,btn(T('Edit profile','تعديل الملف'),editProfile));panel.append(actions);host.append(panel)
 }
 function editProfile(){
  const p=myProfile;if(!p||!valid())return;

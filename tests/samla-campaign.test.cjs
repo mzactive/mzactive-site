@@ -8,14 +8,12 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('homepage has a removable SAMLA 200 campaign banner', () => {
+test('homepage now promotes pacer discovery instead of the retired SAMLA banner', () => {
   const html = read('index.html');
-  assert.match(html, /id="samlaCampaignBanner"/);
-  assert.match(html, /data-ar="صملة 200 — كل دقيقة تصنع الفرق"/);
-  assert.match(html, /data-ar="احسب استراتيجية سباقك مجاناً"/);
-  assert.match(html, /href="\/samla\/"/);
-  assert.match(html, /api\/public\/campaigns\/samla/);
-  assert.match(html, /2026-12-03T06:00:00\.000Z/);
+  assert.match(html, /id="pacerDiscoveryBanner"/);
+  assert.match(html, /data-en="Find My Pacer"/);
+  assert.match(html, /href="pacer.html#champions"/);
+  assert.doesNotMatch(html, /id="samlaCampaignBanner"/);
 });
 
 test('SAMLA calculator locks official stage distances and keeps tools independent', () => {

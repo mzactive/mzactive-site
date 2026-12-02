@@ -1,0 +1,104 @@
+/* Public profile only; owner workspace and landing page untouched. */
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading{max-width:900px;border:1px solid #b79652;border-radius:16px}
+body.mza-coach-public:not(.home-page) .profile-heading.public-heading .identity-row{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);padding:clamp(16px,4vw,38px);gap:20px;background:linear-gradient(135deg,#091d21,#103538)}
+body.mza-coach-public .public-heading .identity-photo-wrap .portrait{max-height:420px}
+body.mza-coach-public .public-heading .poster-bio:not([hidden]){font-size:15px;line-height:1.6}
+body.mza-coach-public .public-heading .poster-credentials li{font-size:14px}
+body.mza-coach-public .public-heading .profile-actions{gap:10px}
+body.mza-coach-public:not(.home-page) .public-heading .profile-actions .button{font-size:14px;min-height:48px;flex:1 1 145px}
+body.mza-coach-public:not(.home-page) .public-heading .profile-actions #book{order:-1;flex-basis:100%}
+body.mza-coach-public:has(.public-heading) .profile-layout[data-active-panel="overview"]{display:grid}
+@media(max-width:600px){body.mza-coach-public:not(.home-page) .profile-heading.public-heading .identity-row{padding:14px;gap:12px}body.mza-coach-public .public-heading .poster-bio:not([hidden]){font-size:12px}body.mza-coach-public .public-heading .poster-credentials li{font-size:12px}body.mza-coach-public .public-heading .identity-photo-wrap .portrait{max-height:280px}}
+
+/* The approved card, with a clearer type hierarchy for public coach pages. */
+body.mza-coach-public .coach-editorial .poster-title {
+  font-family: system-ui, sans-serif;
+  line-height: 1;
+  font-weight: 850;
+  letter-spacing: -.045em;
+}
+html[dir="rtl"] body.mza-coach-public .coach-editorial .poster-title { letter-spacing: normal; }
+body.mza-coach-public .coach-editorial .poster-person strong {
+  font-family: system-ui, sans-serif;
+  font-weight: 850;
+  line-height: 1.12;
+}
+body.mza-coach-public:not(.home-page) .coach-editorial .poster-bio:not([hidden]) {
+  color: #e5eee9 !important;
+  font-size: clamp(.875rem, 1.5vw, 1rem);
+  line-height: 1.66;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+body.mza-coach-public .coach-editorial .poster-credentials li { line-height: 1.5; }
+body.mza-coach-public:not(.home-page) .coach-editorial .poster-details dt { font-weight: 750; }
+body.mza-coach-public .coach-editorial .identity-photo-wrap:not(:has(.portrait:not([hidden]))) .avatar-fallback:not([hidden]) {
+  display: grid;
+  place-items: center;
+  width: min(100%, 5rem);
+  height: auto;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: .75rem;
+  font-size: 1.45rem;
+}
+
+/* One physical left-hand gold accent in both reading directions. */
+body.mza-coach-public .coach-editorial .poster-title {
+  width: fit-content;
+  max-width: 100%;
+  border-left: 4px solid #e8c779;
+  padding-left: .6rem;
+}
+body.mza-coach-public:has(.coach-editorial) .profile-layout.public-layout {
+  max-width: 900px;
+  margin-inline: auto;
+}
+body.mza-coach-public:has(.coach-editorial) .profile-layout.public-layout .surface h2 {
+  width: fit-content;
+  max-width: 100%;
+  border-left: 2px solid #a47d34;
+  padding-left: .48rem;
+}
+
+@font-face {
+  font-family: "MZA Kufi";
+  src: url("../fonts/noto-kufi-arabic-bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+body.mza-coach-public:not(.home-page) .coach-editorial .poster-title {
+  font-size: clamp(1.65rem, 4vw, 3.15rem);
+  line-height: 1.04;
+}
+html[dir="ltr"] body.mza-coach-public .coach-editorial .poster-title {
+  font-family: "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.05em;
+  padding-left: .78rem;
+}
+body.mza-coach-public .coach-editorial .poster-title > span { color: #fff8e9 !important; }
+body.mza-coach-public .coach-editorial .poster-person strong {
+  font-family: "MZA Kufi", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  font-size: clamp(1.1rem, 2.6vw, 2.15rem);
+  overflow-wrap: anywhere;
+}
+body.mza-coach-public .coach-editorial .poster-person > span {
+  color: #dce9e6;
+  font-weight: 600;
+  font-size: .88rem;
+}
+html[dir="rtl"] body.mza-coach-public:not(.home-page) .coach-editorial .poster-title {
+  font-family: "MZA Kufi", "Noto Sans Arabic", sans-serif;
+  font-size: clamp(1.25rem, 3.2vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.36;
+  letter-spacing: normal;
+}
+body.mza-coach-public:has(.coach-editorial) .profile-layout.public-layout .surface h2 {
+  font-family: "MZA Kufi", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.45;
+}
