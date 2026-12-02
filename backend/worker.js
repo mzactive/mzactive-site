@@ -1599,7 +1599,7 @@ async function runMomoCoachFollowUps(env) {
       }
       continue;
     }
-    if (existing?.status === "dismissed") continue;
+    if (existing?.status === "dismissed" || (env.MOMO_COACH_REMINDER_EMAILS === "true" && existing?.status === "contacted")) continue;
     if (existing && existing.next_check_at && Date.parse(existing.next_check_at) > Date.parse(now)) continue;
     const missing = completion.required.length ? completion.required : completion.recommended.slice(0, 4);
     const priority = momoPriority(completion, existing, now);
@@ -1641,6 +1641,39 @@ async function runMomoCoachFollowUps(env) {
     created += 1;
   }
   return { created, resolved, checked: (rows.results || []).length };
+}
+
+async function sendMomoSignupReminders(env, scheduledTime) {
+  if (env.MOMO_COACH_REMINDER_EMAILS !== "true" || !emailDeliveryConfigured(env)) return;
+  const due = new Date(scheduledTime - 24 * 3600000).toISOString();
+  const oldest = new Date(scheduledTime - 47 * 3600000).toISOString();
+  const rows = await env.DB.prepare(`SELECT p.*,u.email,
+    CASE WHEN p.profile_photo_bytes IS NOT NULL THEN 1 ELSE 0 END AS has_profile_photo
+    FROM provider_profiles p JOIN users u ON u.id=p.user_id
+    LEFT JOIN momo_coach_followups f ON f.coach_profile_id=p.id
+    WHERE p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
+      AND (u.account_status IS NULL OR u.account_status='active')
+      AND u.created_at>? AND u.created_at<=?
+      AND f.last_contacted_at IS NULL AND COALESCE(f.status,'open') NOT IN ('dismissed','resolved')
+    ORDER BY u.created_at,p.id`).bind(oldest,due).all();
+  for (const row of rows.results || []) {
+    const email = emailValue(row.email);
+    const missing = profileCompletion(row).required;
+    if (!row.has_profile_photo) missing.push("profile_photo");
+    if (!email || !missing.length) continue;
+    const english = `Hi ${row.display_name || "Coach"}, I’m Momo, your MZActive assistant. Need a hand completing your profile?\n\n${missing.map(field => "- " + (MOMO_FIELD_LABELS[field]?.[0] || field)).join("\n")}\n\nFinish your profile: ${COACH_PROFILE_URL}`;
+    const arabic = `مرحباً ${row.display_name || "أيها المدرب"}، أنا مومو، مساعدك في MZActive. هل تحتاج إلى مساعدة في إكمال ملفك؟\n\n${missing.map(field => "• " + (MOMO_FIELD_LABELS[field]?.[1] || field)).join("\n")}\n\nأكمل ملفك: ${COACH_PROFILE_URL}`;
+    const result = await sendManagementEmail(env,email,"MZActive | Complete your coach profile · أكمل ملفك التدريبي",
+      english + "\n\n" + arabic,`momo-signup-profile/${row.id}`);
+    if (!result.ok) continue;
+    const now = new Date(scheduledTime).toISOString();
+    await env.DB.prepare(`INSERT INTO momo_coach_followups
+      (id,coach_profile_id,missing_fields_json,priority,message_en,message_ar,status,attempt_count,last_contacted_at,created_at,updated_at)
+      VALUES(?,?,?,'high',?,?,'contacted',1,?,?,?)
+      ON CONFLICT(coach_profile_id) DO UPDATE SET status='contacted',last_contacted_at=excluded.last_contacted_at,updated_at=excluded.updated_at
+      WHERE momo_coach_followups.status NOT IN ('dismissed','resolved')`)
+      .bind(randomId(),row.id,JSON.stringify(missing),english,arabic,now,now,now).run();
+  }
 }
 
 async function coachContactTargets(env, profileId) {
@@ -5777,6 +5810,8 @@ export default {
     try { await deliverCommunityEventAlerts(env, communityEventAlertApi); } catch { /* never block other scheduled tasks */ }
     // Failed welcome deliveries retry safely; approval itself is never retried.
     try { await retryCoachWelcomeEmails(env); } catch { /* never block the scheduled analysis */ }
+    try { await sendMomoSignupReminders(env, event.scheduledTime || Date.now()); }
+    catch (error) { console.error("Momo signup reminder:", error.message); }
     try { await runMomoCoachFollowUps(env); } catch { /* never block the scheduled analysis */ }
     try { await runAiBrainDailyReport(env, event.scheduledTime || Date.now()); }
     catch (error) { try { await recordAiBrainError(env, "daily_report", error.message, {}, true); } catch { /* never block */ } }
