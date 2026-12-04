@@ -41,7 +41,7 @@ test('Arabic AI grant shows Isak without admin settings',()=>{
 });
 test('admin source parses and assets share the updated version',()=>{
   new vm.Script(source);
-  assert.equal((read('admin.html').match(/20261204-operations-v3/g)||[]).length,2);
+  assert.equal((read('admin.html').match(/20261204-operations-v4/g)||[]).length,2);
   assert.match(source,/coachFilter='all'/);
   assert.match(source,/coach-fullscreen/);
   assert.match(read('assets/css/admin.css'),/operations-shortcuts/);
@@ -54,4 +54,12 @@ test('publication control remains owner-only and uses scheduled eligibility',()=
   assert.match(route,/prepareMomoCoachDrafts\(env, now\)/);
   assert.match(route,/publishMomoCoachProfiles\(env, now\)/);
   assert.match(source,/async function momoPublicationPanel\(root\)/);
+});
+
+test('Isak is the visible assistant identity in both languages',()=>{
+  const chat=read('assets/js/assistant-chat-v2.js');
+  assert.match(chat,/panel: 'Isak'/);
+  assert.match(chat,/panel: 'إيساك'/);
+  assert.match(source,/Isak — your digital manager/);
+  assert.match(read('backend/worker.js'),/You are Isak,/);
 });
