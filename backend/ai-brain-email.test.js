@@ -281,7 +281,7 @@ test('Momo reminders honor both opt-outs, skip completed profiles and deduplicat
     }
     const tick = { scheduledTime: Date.now() };
     await Promise.all([worker.scheduled(tick, env), worker.scheduled(tick, env)]);
-    const reminders = emails.filter(({ body }) => body.subject.includes('Complete your coach profile') || (body.text || '').includes('A request is awaiting your response'));
+    const reminders = emails.filter(({ body }) => (body.subject || '').includes('Complete your coach profile') || (body.text || '').includes('A request is awaiting your response'));
     assert.equal(reminders.length, 2);
     assert.ok(reminders.every(({ body }) => body.to[0] === 'due-momo@example.test' && body.text.includes('momo=onboarding')));
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM coach_notification_outbox WHERE status='sent' AND event_key LIKE 'momo%'").get().count, 2);
@@ -382,7 +382,7 @@ test('Momo completes missing coach fields, generates a factual bio and accepts a
   assert.deepEqual((await call(env, 'momo/onboarding', 'GET', undefined, coach.token)).required, []);
 });
 
-test('unfinished coaches and athlete accounts are reminded every 48 hours until completion or opt-out', async (t) => {
+test('unfinished coaches, Pacers and community members are reminded every 48 hours until completion or opt-out', async (t) => {
   const { env, db } = makeEnv();
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-04T10:00:00Z') });
   const emails = [], restore = mockResend(emails);
@@ -396,28 +396,30 @@ test('unfinished coaches and athlete accounts are reminded every 48 hours until 
       email: 'pacer-cycle@example.test', display_name: 'Synthetic Pacer', password: PASSWORD, consent: true,
     }, null, 201);
     const tick = () => worker.scheduled({ scheduledTime: Date.now() }, env);
-    const reminders = () => emails.filter(({ body }) => /Complete your (coach|athlete) profile/.test(body.subject));
+    const reminders = () => emails.filter(({ body }) => /Complete your (coach|athlete|Pacer) profile/.test(body.subject || ''));
     t.mock.timers.tick(47 * 3600000);
     await tick();
     assert.equal(reminders().length, 0);
     t.mock.timers.tick(3600000);
     await Promise.all([tick(), tick()]);
-    assert.equal(reminders().length, 2);
+    assert.equal(reminders().length, 3);
     assert.ok(reminders().some(({ body }) => body.to[0] === 'athlete-cycle@example.test' && body.text.includes('momo=onboarding')));
+    assert.ok(reminders().some(({ body }) => body.to[0] === 'pacer-cycle@example.test' && body.text.includes('pacer-dashboard.html') && body.text.includes('profile photo')));
     t.mock.timers.tick(47 * 3600000);
     await tick();
-    assert.equal(reminders().length, 2);
+    assert.equal(reminders().length, 3);
+    db.prepare("UPDATE pacer_profiles SET bio='Pacing experience',city='Doha',distances_json='[\"10K\"]',photo_bytes=? WHERE email=?").run(new Uint8Array([1,2,3]),'pacer-cycle@example.test');
     db.prepare("UPDATE provider_profiles SET bio='Completed bio',specialties_json='[\"Running\"]',profile_photo_url='https://example.test/photo.jpg' WHERE user_id=?").run(coach.user.id);
     t.mock.timers.tick(3600000);
     await tick();
-    assert.equal(reminders().length, 3);
+    assert.equal(reminders().length, 4);
     assert.equal(reminders().at(-1).body.to[0], 'athlete-cycle@example.test');
     const login = await call(env, 'auth/login', 'POST', { email: 'athlete-cycle@example.test', password: PASSWORD });
     assert.equal(login.user.id, athlete.user.id);
     await call(env, 'momo/onboarding', 'PATCH', { reminders_enabled: false }, login.token);
     t.mock.timers.tick(48 * 3600000);
     await tick();
-    assert.equal(reminders().length, 3);
+    assert.equal(reminders().length, 4);
   } finally { restore(); }
 });
 
