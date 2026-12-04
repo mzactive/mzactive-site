@@ -1,0 +1,45 @@
+/* Unified public profile presentation. The original media, data and actions remain unchanged. */
+body.mza-coach-public:not(.home-page):has(.coach-editorial),body.pacer-portfolio{background:#0a201e!important;color:#f1f5f0!important;color-scheme:dark}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .page-shell,body.pacer-portfolio .pacer-shell{width:min(960px,100%);box-sizing:border-box;margin-inline:auto;padding-inline:16px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .back-to-coaches{color:#e8c779!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-heading.coach-editorial,body.pacer-portfolio .pacer-hero{max-width:960px;background:#102e29!important;border:1px solid #b7965266;border-radius:20px;overflow:hidden;box-shadow:none}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-heading.coach-editorial .identity-row,body.pacer-portfolio .pacer-hero,body.pacer-portfolio .pacer-hero:has(.pacer-photo){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:24px;padding:clamp(16px,3vw,32px);background:linear-gradient(135deg,#163b33,#0d2623)}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-heading.coach-editorial .identity-row{grid-template-areas:"photo copy" "actions actions"}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-photo-wrap,body.pacer-portfolio .pacer-hero .pacer-race-frame{display:flex;flex-direction:column;align-items:center;justify-content:center;align-self:center;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto;padding:0;margin:0;border:0;box-shadow:none;overflow:visible;background:transparent}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-photo-wrap .portrait:not([hidden]),body.pacer-portfolio .pacer-hero .pacer-race-frame .pacer-photo{display:block;width:auto;height:auto;max-width:100%;max-height:480px;aspect-ratio:auto!important;object-fit:contain!important;object-position:center;border:0;border-radius:14px;background:transparent}
+body.pacer-portfolio .pacer-hero .pacer-race-frame::after,body.pacer-portfolio .pacer-hero .pacer-race-brand{display:none}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-copy,body.pacer-portfolio .pacer-identity{justify-content:center;align-self:center;min-width:0;padding:0}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .smart-profile-brand,body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .poster-person,body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial :is(.poster-bio,.poster-credentials){display:none!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .name-line{position:static!important;width:auto!important;height:auto!important;overflow:visible!important;clip-path:none!important;margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .name-line h1,body.pacer-portfolio .pacer-identity h1{color:#f5f7f3!important;font-size:clamp(1.7rem,4vw,2.7rem);line-height:1.16;overflow-wrap:anywhere;margin:0}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .headline,body.pacer-portfolio .pacer-subtitle{display:block!important;color:#e8c779!important;font-size:clamp(1rem,2vw,1.2rem);line-height:1.45;margin:10px 0 15px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .poster-details:not([hidden]){font-size:14px;gap:8px;margin:0 0 14px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .specialty-list:not(:empty){display:flex!important;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .specialty-list .service-chip{border:1px solid #b7965288;background:transparent!important;color:#f4d995!important;border-radius:999px;padding:7px 12px;font-size:12px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-stats:not(:empty){display:flex!important;flex-wrap:wrap;gap:12px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-stats>div{background:transparent!important;color:#f1f5f0!important;border-color:#b7965255}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-stats :is(b,span){color:#e0eae1!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .cover-wrap.automatic-cover{height:90px;min-height:90px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .cover-wrap:not(.automatic-cover) .cover-photo{object-fit:contain}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-actions .button,body.pacer-portfolio .pacer-hero .pacer-booking :is(a,button){min-height:48px;border-radius:10px;background:#173c34!important;border-color:#b7965266!important;color:#f5f3e7!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-actions #book,body.pacer-portfolio .pacer-hero .pacer-booking>a:first-child,body.pacer-portfolio .pacer-primary-link{background:linear-gradient(100deg,#e7cc8b,#b79652)!important;color:#092720!important;border-color:#e8c779!important;font-weight:800;border-radius:10px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-social-tabs{background:#102e29!important;border-top:1px solid #b7965244}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-social-tabs .social-tab{color:#d0e0d7!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-social-tabs .social-tab[aria-selected=true]{color:#e8c779!important;border-bottom-color:#e8c779!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout{max-width:960px;gap:16px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface,body.pacer-portfolio .pacer-panel{background:#14362f!important;border:1px solid #416356!important;border-radius:16px;color:#f1f5f0!important;padding:clamp(16px,3vw,24px)}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface :is(h2,h3,dt),body.pacer-portfolio .pacer-panel h2{color:#e8c779!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface :is(p,dd,li,.empty-copy){color:#d9e7de!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .service-chip{background:#20463b!important;color:#f5ecd4!important;border:1px solid #b7965266}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout :is(.text-link,.social-link){color:#e8c779!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .gallery img,body.pacer-portfolio .pacer-gallery-grid img,body.pacer-portfolio .pacer-race-photo img{height:auto!important;max-height:440px;max-width:100%;width:auto!important;aspect-ratio:auto!important;object-fit:contain!important;border-radius:10px}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .gallery,body.pacer-portfolio .pacer-gallery-grid{align-items:start}
+@media(max-width:720px){
+ body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-heading.coach-editorial .identity-row,body.pacer-portfolio .pacer-hero,body.pacer-portfolio .pacer-hero:has(.pacer-photo){grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}
+ body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-heading.coach-editorial .identity-row{grid-template-areas:"photo" "copy" "actions"}
+ body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-photo-wrap .portrait:not([hidden]),body.pacer-portfolio .pacer-hero .pacer-race-frame .pacer-photo{width:auto;max-width:100%;max-height:340px}
+ body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout,body.pacer-portfolio .pacer-content{grid-template-columns:minmax(0,1fr)}
+ body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .main-column{order:0}
+ body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .left-rail{order:1}
+ body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .poster-details>div{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+}
