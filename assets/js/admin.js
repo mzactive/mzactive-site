@@ -603,6 +603,20 @@
       }));
     }
     if(status!=='removed'&&status!=='rejected'){const media=node('div',null,'drawer-section-title');media.dataset.drawerSection='media';media.append(node('h4',t('Profile media','صور الملف')));c.append(media);upload(c,p);upload(c,p,'cover',t('Upload or replace cover (1 MB)','رفع صورة الغلاف أو استبدالها (١ ميغابايت)'))}
+    if(canAi()&&['pending','approved'].includes(status)&&['coach','bodybuilding_coach'].includes(p.provider_type)
+      &&(!String(p.bio||'').trim()||p.bio==='Profile awaiting completion by the provider.')){
+      const bioAsk=button(t('Ask Momo to write the bio','اطلب من مومو كتابة النبذة'),async()=>{
+        bioAsk.disabled=true;
+        try{
+          const result=await api('admin/momo-bio-requests/'+encodeURIComponent(p.id),{method:'POST',body:{}});
+          if(!result.created)notice(t('This biography was already requested or is complete.','طُلبت هذه النبذة مسبقاً أو اكتملت بالفعل.'));
+          else if(result.email_accepted)notice(t('Momo’s questions were sent to the coach.','أُرسلت أسئلة مومو إلى المدرب.'),'success');
+          else if(result.dashboard_notified)notice(t('The coach has a Momo request in their account.','يظهر طلب مومو في حساب المدرب.'),'success');
+          else notice(t('The request is available in the coach’s Momo panel.','الطلب متاح في لوحة مومو بحساب المدرب.'));
+        }catch(error){bioAsk.disabled=false;notice(errorMessage(error),'error')}
+      });
+      c.append(bioAsk);
+    }
     if(p.submission_state==='draft')c.append(node('small',t('Draft — not yet submitted for review.','مسودة — لم تُرسل للمراجعة بعد.')));
     if(p.has_cv)cvLink(c,p);
     const account=node('div');account.dataset.drawerSection='account';c.append(account);mountManageAccount(account,p.user_id,{name:p.display_name,city:p.city,country:p.country},()=>{applications=null;return render()});
@@ -755,7 +769,42 @@
   }
   function agentName(task){return name(parse(task.input_json)?.agent||task.agent_type)}
   function phase(task){const out=parse(task.output_json);if(task.status==='failed')return name('failed');if(out?.answer)return t('AI analysis completed','اكتمل التحليل الذكي');if(out?.snapshot)return t('Data collected','تم جمع البيانات');return name(task.status)}
-  function taskCard(root,task){const output=parse(task.output_json),c=card(root,agentName(task),[date(task.created_at),task.source==='scheduled'?t('Automatic','تلقائي'):t('Manual','يدوي'),phase(task)].join(' · '),task.id);if(task.status==='failed'){c.append(node('p',errorMessage(Error(task.error_message))));return}if(!output?.answer)return;c.append(node('p',output.answer),node('strong',task.approval_status==='pending'?t('Awaiting approval','بانتظار الموافقة'):name(task.approval_status)));if(task.approval_status==='pending')for(const decision of ['approved','rejected'])c.append(button(decision==='approved'?t('Approve draft','اعتماد المسودة'):t('Reject draft','رفض المسودة'),()=>save('admin/agents/'+task.id,{decision})))}
+  function taskCard(root,task){
+    const output=parse(task.output_json),c=card(root,agentName(task),[date(task.created_at),task.source==='scheduled'?t('Automatic','تلقائي'):t('Manual','يدوي'),phase(task)].join(' · '),task.id);
+    if(task.status==='failed'){c.append(node('p',errorMessage(Error(task.error_message))));return}
+    if(!output?.answer)return;
+    const content=output.content;
+    if(content){
+      const copy=t(content.en,content.ar);
+      for(const [key,label] of [
+        ['community_post',['Community post','منشور المجتمع']],
+        ['website_promo',['Website promotion','ترويج الموقع']],
+        ['ad_headline',['Ad headline','عنوان الإعلان']],
+        ['ad_copy',['Ad copy','نص الإعلان']],
+      ]) if(copy?.[key])c.append(node('strong',t(...label)),node('p',copy[key]));
+      if(['/coaches.html','/community.html'].includes(content.href)){
+        const link=node('a',t('Campaign destination','وجهة الحملة'));
+        link.href=content.href;c.append(link);
+      }
+    }else c.append(node('p',output.answer));
+    if(content){
+      if(output.content_review?.reviewer==='momo')c.append(node('p',t('Momo approved the community post and website promotion.','اعتمد مومو منشور المجتمع وترويج الموقع.')));
+      if(output.community_publication)c.append(node('p',t('Community posts published.','نُشر منشورا المجتمع.')));
+      c.append(node('strong',task.approval_status==='pending'?t('Ad copy awaiting review','مسودة الإعلان بانتظار المراجعة'):t('Ad copy','مسودة الإعلان')+' · '+name(task.approval_status)));
+      if(!output.community_publication&&managementIsAdmin){
+        c.append(button(t('Publish both community posts','انشر منشوري المجتمع باللغتين'),
+          ()=>save('admin/agents/'+task.id,{decision:'approved',publish_community:true})));
+      }
+    }else{
+      c.append(node('strong',task.approval_status==='pending'?t('Awaiting approval','بانتظار الموافقة'):name(task.approval_status)));
+    }
+    if(task.approval_status==='pending')for(const decision of ['approved','rejected']){
+      const label=content
+        ? (decision==='approved'?t('Approve ad copy','اعتماد مسودة الإعلان'):t('Reject ad copy','رفض مسودة الإعلان'))
+        : (decision==='approved'?t('Approve draft','اعتماد المسودة'):t('Reject draft','رفض المسودة'));
+      c.append(button(label,()=>save('admin/agents/'+task.id,{decision})));
+    }
+  }
   function communityPost(root,p){
     const title=[name(p.kind),p.author_name,p.author_verified?'✓':''].filter(Boolean).join(' · ');
     const details=[date(p.published_at||p.created_at),p.sport,p.location,p.starts_at?date(p.starts_at):'',p.body].filter(Boolean).join('\n');
@@ -967,6 +1016,11 @@
     const timeLabel = node('label', t('Daily report time (Asia/Qatar)', 'وقت التقرير اليومي (توقيت قطر)'));
     const time = document.createElement('input'); time.type = 'time'; time.value = settings.report_time || '07:00';
     timeLabel.append(time);
+    const contentLabel = node('label', t('Let Momo publish a weekly community post in both languages', 'اسمح لمومو بنشر منشور أسبوعي للمجتمع باللغتين'));
+    const autoPost = document.createElement('input');
+    autoPost.type = 'checkbox';
+    autoPost.checked = Boolean(settings.momo_community_automatic);
+    contentLabel.append(autoPost);
     const controls = node('div', null, 'crm-actions');
     controls.append(toggleLabel, timeLabel);
     const save = button(t('Save notification settings', 'حفظ إعدادات الإشعارات'), async () => {
@@ -987,7 +1041,13 @@
       notice(t('Report generated.', 'تم إنشاء التقرير.') + (result.email?.ok ? ' ' + t('Email delivered.', 'تم تسليم البريد.') : ''), 'success');
       await render();
     });
-    controls.append(save, sendTest, runNow);
+    const savePublishing = button(t('Save automatic posting', 'حفظ النشر التلقائي'), async () => {
+      if (!window.confirm(t('Save the selected weekly community publishing setting?', 'هل تريد حفظ إعداد النشر الأسبوعي للمجتمع؟'))) return;
+      await api('admin/ai-brain', { method: 'PATCH', body: { momo_community_automatic: autoPost.checked, confirm: true } });
+      notice(t('Publishing preference saved.', 'حُفظ تفضيل النشر.'), 'success');
+      await render();
+    });
+    controls.append(save, sendTest, runNow, contentLabel, savePublishing);
     panel.append(controls);
     panel.append(node('small', t('Settings changes, test delivery and manual reports require explicit administrator confirmation. No payment or WhatsApp action is performed.', 'تتطلب تغييرات الإعدادات والتسليم التجريبي والتقارير اليدوية تأكيداً صريحاً من المسؤول. لا يتم تنفيذ أي دفع أو إجراء واتساب.')));
     root.append(panel);
@@ -1723,6 +1783,21 @@
       const select=node('select'),prompt=node('textarea');prompt.maxLength=1600;
       for(const code of ['operations','monitoring','analytics','marketing','growth','community','support']){const o=node('option',name(code));o.value=code;select.append(o)}
       const l=node('label',t('Agent','الوكيل')),q=node('label',t('Question or objective','السؤال أو الهدف'));l.append(select);q.append(prompt);root.append(l,q,button(t('Run analysis','تنفيذ التحليل'),async()=>{if(!prompt.value.trim()){prompt.focus();return}try{await api('admin/assistant',{method:'POST',body:{task:select.value,prompt:prompt.value.trim()}});agentsOverview=null;notice(t('Draft saved for review.','حُفظت المسودة للمراجعة.'))}finally{await render()}}));
+      const topics=node('select');
+      for(const [value,label] of [['coaches',['Coach directory','دليل المدربين']],['community',['Community','المجتمع']]]){
+        const option=node('option',t(...label));option.value=value;topics.append(option);
+      }
+      const contentLabel=node('label',t('Momo content topic','موضوع محتوى مومو'));
+      contentLabel.append(topics);
+      root.append(contentLabel,button(t('Draft posts and promotions','صُغ مسودات المنشورات والترويج'),async()=>{
+        try{
+          await api('admin/assistant',{method:'POST',body:{
+            task:'marketing',content_topic:topics.value,
+            prompt:prompt.value.trim()||'Prepare a bilingual post, website promotion and advertising draft for the selected MZActive page.',
+          }});
+          agentsOverview=null;notice(t('Content drafts are ready for review.','مسودات المحتوى جاهزة للمراجعة.'));
+        }finally{await render()}
+      }));
       group(root,t('Recent runs','آخر عمليات التنفيذ'),tasks.slice(0,30),taskCard);
       await aiCoachSettings(root);
       root.append(node('h3',t('Momo follow-ups','متابعات Momo')));

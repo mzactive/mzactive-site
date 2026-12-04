@@ -57,6 +57,9 @@
   #mz-assistant #mz-assistant-messages p{font-size:13px;line-height:1.65;padding:12px 14px;border-radius:16px;max-width:92%;box-shadow:none;text-align:start}
   #mz-assistant #mz-assistant-messages .mz-assistant-bot{background:#1a4143;border:1px solid #7da69b35;border-start-start-radius:4px;color:#eef7f2}
   #mz-assistant #mz-assistant-messages .mz-assistant-user{background:#e8c779;border-end-end-radius:4px;color:#102f32;font-weight:550}
+  #mz-assistant .momo-onboard-form{display:grid;gap:8px;margin-block:10px}
+  #mz-assistant .momo-onboard-form label{display:grid;gap:4px;min-width:0}
+  #mz-assistant .momo-onboard-form input:not([type=checkbox]){width:100%;min-width:0;padding:7px;color:inherit;background:transparent;border:1px solid #7da69b;border-radius:6px;font:inherit;box-sizing:border-box}
   #mz-assistant .momo-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:2px;flex:none}
   #mz-assistant .momo-quick-actions button{min-height:44px;padding:8px 10px;border-radius:11px;background:#102c30;border:1px solid #d9ac4c77;color:#f5d48a;font-weight:650;text-align:start;font-size:12px;cursor:pointer;white-space:normal;line-height:1.35}
   #mz-assistant .momo-quick-actions button:hover,#mz-assistant .momo-quick-actions button:focus-visible{background:#254b47;outline:2px solid #d9ac4c}
@@ -167,6 +170,52 @@
       broaden: 'توسيع البحث',
     },
   };
+  const operationsCopy = {
+    onboarding: ['Coach profile help', 'المساعدة في ملف المدرب'],
+    profileHelp: ['Complete my profile', 'أكمل ملفي'],
+    athleteProfile: ['Open athlete profile', 'افتح الملف الرياضي'],
+    reviewProfile: ['Review profile changes', 'راجع تغييرات الملف'],
+    confirmProfile: ['Confirm and save profile changes', 'أكّد حفظ تغييرات الملف'],
+    savedProfile: ['Your profile changes were saved.', 'حُفظت تغييرات ملفك.'],
+    generateBio: ['Write my biography from my profile facts', 'صُغ نبذتي من معلومات ملفي'],
+    profileFacts: ['Fill in any missing details you want Momo to save. Separate list items with commas. Momo can draft your biography from your specialties, city, experience and services.',
+      'أدخل البيانات الناقصة التي تريد حفظها، وافصل عناصر القوائم بفواصل. يمكن لمومو صياغة نبذتك من تخصصاتك ومدينتك وخبرتك وخدماتك.'],
+    selectPhoto: ['Choose a profile photo', 'اختر صورة للملف'],
+    confirmPhoto: ['Confirm and save photo', 'أكّد حفظ الصورة'],
+    savedPhoto: ['Your profile photo was saved.', 'حُفظت صورة ملفك.'],
+    bookingHelp: ['How booking works', 'كيف يعمل الحجز؟'],
+    faqHelp: ['Reset a password', 'إعادة تعيين كلمة المرور'],
+    coachSignIn: ['Sign in to check your profile.', 'سجّل الدخول للتحقق من ملفك.'],
+    coachUnavailable: ['Open your own coach or bodybuilding coach account to continue.', 'تابع باستخدام حسابك الشخصي كمدرب أو مدرب كمال أجسام.'],
+    checkFailed: ['Momo could not complete this action. Please try again.', 'تعذّر على مومو إكمال الإجراء. حاول مرة أخرى.'],
+    checking: ['Checking your coach profile…', 'جارٍ التحقق من ملف المدرب…'],
+    missing: ['Required to complete your profile', 'البيانات المطلوبة لإكمال الملف'],
+    recommended: ['Recommended additions', 'إضافات موصى بها'],
+    complete: ['Your required profile fields are complete.', 'جميع الحقول المطلوبة في ملفك مكتملة.'],
+    editProfile: ['Open profile editor', 'افتح محرّر الملف'],
+    reviewBio: ['Review this draft', 'راجع هذه المسودة'],
+    preparedBio: ['Momo prepared your biography', 'أعدّ مومو نبذتك المهنية'],
+    bioInterview: ['Momo will write your bio. Answer three short questions.', 'سيصوغ مومو نبذتك. أجب عن ثلاثة أسئلة قصيرة.'],
+    bioSport: ['What kind of coaching do you offer?', 'ما نوع التدريب الذي تقدّمه؟'],
+    bioAudience: ['Who do you usually train?', 'مَن الأشخاص الذين تدرّبهم عادة؟'],
+    bioApproach: ['What do you focus on in your coaching?', 'على ماذا تركّز في أسلوبك التدريبي؟'],
+    bioNext: ['Next question', 'السؤال التالي'],
+    bioWrite: ['Write my bio', 'صُغ نبذتي'],
+    bioRevise: ['Edit my answers', 'عدّل إجاباتي'],
+    confirmPrepared: ['Confirm and save biography', 'أكّد حفظ النبذة'],
+    autoPublishOn: ['Allow Momo to publish my eligible profile', 'اسمح لمومو بنشر ملفي عند استيفاء الشروط'],
+    autoPublishOff: ['Turn off Momo automatic publishing', 'أوقف النشر التلقائي عبر مومو'],
+    autoPublishSaved: ['Automatic publishing preference saved.', 'حُفظ تفضيل النشر التلقائي.'],
+    staleBio: ['This draft expired or the profile changed. Generate a new draft before saving.', 'انتهت صلاحية المسودة أو تغيّر الملف. أنشئ مسودة جديدة قبل الحفظ.'],
+    reminderOn: ['Turn on Momo reminder emails', 'فعّل تذكيرات مومو عبر البريد'],
+    reminderOff: ['Turn off Momo reminder emails', 'أوقف تذكيرات مومو عبر البريد'],
+    emailOff: ['Account email notifications are turned off.', 'إشعارات الحساب عبر البريد الإلكتروني متوقفة.'],
+    reminderSaved: ['Reminder preference saved.', 'حُفظ تفضيل التذكيرات.'],
+  };
+  for (const [key, [en, ar]] of Object.entries(operationsCopy)) {
+    COPY.en[key] = en;
+    COPY.ar[key] = ar;
+  }
   const path = location.pathname.toLowerCase();
   const query = new URLSearchParams(location.search);
   const category = /pacer/.test(path) ? 'pacer' : /community|challenge|club|activity/.test(path) ? 'community' : /run-iq|runiq/.test(path) ? 'run' : /recovery|physio|nutrition|massage/.test(path+' '+(query.get('type')||'')) ? 'recovery' : /coach|provider/.test(path) ? 'coach' : 'home';
@@ -291,6 +340,7 @@
   const INVITE_KEY = 'mzactive-momo-invite-shown';
   let providerData = [];
   let chatHistory = [];
+  let nextTopic = '';
   function setInviteCopy() {
     const current = lang();
     invite.querySelector('strong').textContent = COPY[current].inviteTitle;
@@ -309,7 +359,7 @@
     send.textContent = send.disabled ? '…' : COPY[current].send;
     label.textContent = COPY[current].toggle;
     mascotCopy();
-    messages.querySelectorAll('.mz-assistant-book').forEach(a=>a.textContent=lang()==='ar'?a.dataset.ar:a.dataset.en);
+    messages.querySelectorAll('a[data-en][data-ar],span[data-en][data-ar]:not([data-momo-key])').forEach(a=>a.textContent=lang()==='ar'?a.dataset.ar:a.dataset.en);
     messages.querySelectorAll('[data-momo-key]').forEach(item => {
       item.textContent = COPY[current][item.dataset.momoKey];
     });
@@ -394,14 +444,349 @@
     recovery:{en:['Recovery & nutrition','What recovery and nutrition services can I find?'],ar:['التعافي والتغذية','ما خدمات التعافي والتغذية المتاحة؟']},
     community:{en:['Explore community','How can I join the MZActive community?'],ar:['اكتشف المجتمع','كيف أنضم إلى مجتمع MZActive؟']},
     run:{en:['Running goals','Help me improve my running'],ar:['أهداف الجري','ساعدني في تحسين مستواي في الجري']},
-    register:{en:['Join as a coach','How can I register as a coach?'],ar:['انضم كمدرب','كيف أسجل كمدرب؟']}
+    register:{en:['Join as a coach','How can I register as a coach?'],ar:['انضم كمدرب','كيف أسجل كمدرب؟']},
+    booking:{en:[COPY.en.bookingHelp, 'How does booking work?'],ar:[COPY.ar.bookingHelp, 'كيف يعمل الحجز؟']},
+    password:{en:[COPY.en.faqHelp, 'How do I reset my password?'],ar:[COPY.ar.faqHelp, 'كيف يمكنني إعادة تعيين كلمة المرور؟']}
   };
   const pageChoices={pacer:['pacer'],coach:['coach','register'],recovery:['recovery'],community:['community'],run:['run'],home:['coach','pacer','recovery','register']};
-  (pageChoices[category]||pageChoices.home).forEach(key=>{const b=document.createElement('button');b.type='button';b.dataset.choice=key;quick.append(b);});
+  [...(pageChoices[category]||pageChoices.home),'booking','password'].forEach(key=>{const b=document.createElement('button');b.type='button';b.dataset.choice=key;quick.append(b);});
   function refreshQuick(){quick.querySelectorAll('button').forEach(b=>b.textContent=choices[b.dataset.choice][lang()][0]);}
   refreshQuick();messages.append(quick);
-  quick.addEventListener('click',event=>{const b=event.target.closest('button[data-choice]');if(!b||send.disabled)return;input.value=choices[b.dataset.choice][lang()][1];form.requestSubmit();});
+  quick.addEventListener('click',event=>{const b=event.target.closest('button[data-choice]');if(!b||send.disabled)return;const key=b.dataset.choice;nextTopic=['booking','password','register','community'].includes(key)?key:'';input.value=key==='booking' && category==='pacer' ? (lang()==='ar'?'كيف أحجز مرافق جري؟':'How do I book a pacer?') : choices[key][lang()][1];form.requestSubmit();});
   new MutationObserver(refreshQuick).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+
+  const coachSurface = ['/providers.html', '/dashboard.html'].includes(path);
+  const profileEditor = '/providers.html?edit=1#provider-portal';
+  const onboardingCard = document.createElement('div');
+  onboardingCard.className = 'mz-assistant-suggestions';
+  if (coachSurface) {
+    const help = action('profileHelp', () => openOnboarding());
+    const actions = document.createElement('div');
+    actions.className = 'momo-quick-actions';
+    actions.append(help);
+    messages.append(actions, onboardingCard);
+  }
+  function translated(tag, key) {
+    const element = document.createElement(tag);
+    element.dataset.momoKey = key;
+    element.textContent = t(key);
+    return element;
+  }
+  function action(key, handler) {
+    const button = translated('button', key);
+    button.type = 'button';
+    button.addEventListener('click', handler);
+    return button;
+  }
+  function onboardingLink(href, key) {
+    const link = translated('a', key);
+    link.className = 'mz-assistant-provider';
+    link.href = href;
+    return link;
+  }
+  async function onboardingRequest(token, method = 'GET', data) {
+    if (window.MZActiveAuth?.token() !== token) throw new Error('401');
+    const response = await fetch(`${API}/api/momo/onboarding`, {
+      method, cache: 'no-store',
+      headers: { authorization: `Bearer ${token}`, ...(data ? { 'content-type': 'application/json' } : {}) },
+      body: data ? JSON.stringify(data) : undefined,
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  }
+  function showBioInterview(token, load) {
+    const steps = [['sport','bioSport',100],['audience','bioAudience',100],['approach','bioApproach',250]];
+    const form = document.createElement('form'), input = document.createElement('input');
+    const label = document.createElement('label'), prompt = translated('span', steps[0][1]);
+    const next = translated('button', 'bioNext');
+    const result = document.createElement('div');
+    result.setAttribute('aria-live', 'polite');
+    form.className = 'momo-onboard-form';
+    input.required = true;
+    next.type = 'submit';
+    label.append(prompt, input);
+    form.append(translated('strong','bioInterview'),label,next,result);
+    let index = 0;
+    const answers = {};
+    function setQuestion(){
+      const [field, key, limit] = steps[index];
+      prompt.dataset.momoKey = key;
+      prompt.textContent = t(key);
+      input.name = field;
+      input.maxLength = limit;
+      input.value = answers[field] || '';
+      next.dataset.momoKey = index === steps.length - 1 ? 'bioWrite' : 'bioNext';
+      next.textContent = t(next.dataset.momoKey);
+    }
+    setQuestion();
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (next.disabled || !input.value.trim()) return;
+      answers[input.name] = input.value.trim();
+      if (index < steps.length - 1) {
+        index++;
+        setQuestion();
+        input.focus();
+        return;
+      }
+      next.disabled = true;
+      result.replaceChildren();
+      const language = lang();
+      try {
+        const draft = await onboardingRequest(token, 'POST', { action:'draft', language, ...answers });
+        if (load !== onboardingLoad || window.MZActiveAuth?.token() !== token) return;
+        const bio = document.createElement('p');
+        bio.lang = language;
+        bio.dir = language === 'ar' ? 'rtl' : 'ltr';
+        bio.textContent = draft.bio;
+        const save = action('confirmPrepared', async () => {
+          if (save.disabled) return;
+          save.disabled = true;
+          try {
+            await onboardingRequest(token, 'POST', { action:'confirm', draft_id:draft.draft_id, bio:draft.bio, confirm:true });
+            await openOnboarding('savedProfile');
+          } catch (error) {
+            if (error.message === '409') result.replaceChildren(translated('p','staleBio'));
+            else { save.disabled = false; result.prepend(translated('p','checkFailed')); }
+          }
+        });
+        const revise = action('bioRevise', () => {
+          index = 0;
+          label.hidden = false;
+          next.hidden = false;
+          setQuestion();
+          result.replaceChildren();
+          input.focus();
+        });
+        label.hidden = true;
+        next.hidden = true;
+        result.append(translated('strong','reviewBio'), bio, save, revise);
+      } catch {
+        result.append(translated('p','checkFailed'));
+      } finally {
+        next.disabled = false;
+      }
+    });
+    onboardingCard.append(form);
+  }
+
+  let onboardingLoad = 0;
+  async function openOnboarding(statusKey) {
+    const load = ++onboardingLoad;
+    const token = window.MZActiveAuth?.token();
+    if (!token) {
+      onboardingCard.replaceChildren(onboardingLink('/dashboard.html?next=%2Fproviders.html&momo=onboarding#loginForm', 'coachSignIn'));
+      return;
+    }
+    onboardingCard.replaceChildren(translated('p', 'checking'));
+    let profile;
+    try { profile = await onboardingRequest(token); }
+    catch (error) {
+      if (load === onboardingLoad) onboardingCard.replaceChildren(translated('p', ['401','403'].includes(error.message) ? 'coachUnavailable' : 'checkFailed'));
+      return;
+    }
+    if (load !== onboardingLoad || window.MZActiveAuth?.token() !== token) return;
+    onboardingCard.replaceChildren();
+    if (statusKey) onboardingCard.append(translated('p', statusKey));
+    if (!profile.email_enabled) onboardingCard.append(translated('p', 'emailOff'));
+    const reminder = action(profile.reminders_enabled ? 'reminderOff' : 'reminderOn', async () => {
+      reminder.disabled = true;
+      try {
+        await onboardingRequest(token, 'PATCH', { reminders_enabled: !profile.reminders_enabled });
+        await openOnboarding('reminderSaved');
+      } catch {
+        reminder.disabled = false;
+        onboardingCard.prepend(translated('p', 'checkFailed'));
+      }
+    });
+    if (profile.account_type === 'member') {
+      onboardingCard.append(onboardingLink('/dashboard.html#athleteProfilePanel', 'athleteProfile'), reminder);
+      onboardingCard.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (profile.bio_requested) showBioInterview(token, load);
+    const prepared = profile.prepared_bio;
+    if (prepared && !profile.bio_requested) {
+      const heading = translated('strong', 'preparedBio');
+      const paragraph = document.createElement('p');
+      const bio = document.createElement('span');
+      bio.dataset.en = prepared.en;
+      bio.dataset.ar = prepared.ar;
+      bio.textContent = prepared[lang()];
+      paragraph.append(bio);
+      const confirm = action('confirmPrepared', async () => {
+        confirm.disabled = true;
+        const language = lang();
+        try {
+          await onboardingRequest(token, 'POST', { action: 'confirm', source: 'automatic', confirm: true,
+            draft_id: prepared.id, bio: prepared[language], language });
+          await openOnboarding('savedProfile');
+        } catch (error) {
+          if (error.message === '409') return await openOnboarding('staleBio');
+          onboardingCard.prepend(translated('p', 'checkFailed'));
+          confirm.disabled = false;
+        }
+      });
+      onboardingCard.append(heading, paragraph, confirm);
+    }
+    for (const [key, fields] of [['missing', profile.required], ['recommended', profile.recommended]]) {
+      if (!fields.length) {
+        if (key === 'missing') onboardingCard.append(translated('p', 'complete'));
+        continue;
+      }
+      const list = document.createElement('ul');
+      for (const field of fields) {
+        const item = document.createElement('li'), span = document.createElement('span');
+        span.dataset.en = field.en;
+        span.dataset.ar = field.ar;
+        span.textContent = field[lang()];
+        item.append(span);
+        list.append(item);
+      }
+      onboardingCard.append(translated('strong', key), list);
+    }
+    const publishing = action(profile.auto_publish_enabled ? 'autoPublishOff' : 'autoPublishOn', async () => {
+      publishing.disabled = true;
+      try {
+        await onboardingRequest(token, 'PATCH', { auto_publish_enabled: !profile.auto_publish_enabled });
+        await openOnboarding('autoPublishSaved');
+      } catch {
+        onboardingCard.prepend(translated('p', 'checkFailed'));
+        publishing.disabled = false;
+      }
+    });
+    onboardingCard.append(onboardingLink(profileEditor, 'editProfile'), reminder, publishing);
+    if (profile.photo_missing) {
+      const photoLabel = document.createElement('label'), photo = document.createElement('input');
+      photo.type = 'file';
+      photo.accept = 'image/jpeg,image/png,image/webp';
+      photoLabel.append(translated('span', 'selectPhoto'), photo);
+      const image = document.createElement('img');
+      image.width = 120;
+      image.alt = '';
+      image.hidden = true;
+      const savePhoto = action('confirmPhoto', async () => {
+        if (!photo.files[0] || window.MZActiveAuth?.token() !== token) return;
+        photo.disabled = true;
+        savePhoto.disabled = true;
+        try {
+          const image = await window.MZActiveProfilePhoto.prepare(photo.files[0]);
+          const params = new URLSearchParams({ confirm: 'true', profile_version: profile.profile_version });
+          const response = await fetch(`${API}/api/momo/onboarding?${params}`, {
+            method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': image.type }, body: image,
+          });
+          if (response.status === 409) return await openOnboarding('staleBio');
+          if (!response.ok) throw new Error('photo_upload_failed');
+          await openOnboarding('savedPhoto');
+        } catch {
+          onboardingCard.prepend(translated('p', 'checkFailed'));
+          photo.disabled = false;
+          savePhoto.disabled = false;
+        }
+      });
+      savePhoto.hidden = true;
+      photo.addEventListener('change', () => {
+        savePhoto.hidden = !photo.files[0];
+        image.hidden = !photo.files[0];
+        if (!photo.files[0]) return;
+        const src = URL.createObjectURL(photo.files[0]);
+        image.onload = image.onerror = () => URL.revokeObjectURL(src);
+        image.src = src;
+      });
+      onboardingCard.append(photoLabel, image, savePhoto);
+    }
+    const fields = profile.fields || [];
+    if (!fields.length && profile.has_bio) return;
+    const bioForm = document.createElement('form');
+    bioForm.className = 'momo-onboard-form';
+    bioForm.append(translated('p', 'profileFacts'));
+    for (const field of fields) {
+      const label = document.createElement('label'), input = document.createElement('input');
+      const caption = document.createElement('span');
+      caption.dataset.en = field.en;
+      caption.dataset.ar = field.ar;
+      caption.textContent = field[lang()];
+      input.name = field.key;
+      if (field.kind === 'number') {
+        input.type = 'number';
+        input.min = 1;
+        input.max = field.max;
+      } else {
+        input.maxLength = field.items ? (field.max + 2) * field.items : field.max;
+      }
+      label.append(caption, input);
+      bioForm.append(label);
+    }
+    const bioOption = document.createElement('label'), writeBio = document.createElement('input');
+    writeBio.type = 'checkbox';
+    writeBio.checked = !profile.has_bio;
+    bioOption.append(writeBio, translated('span', 'generateBio'));
+    bioForm.append(bioOption);
+    const generate = translated('button', 'reviewProfile');
+    generate.type = 'submit';
+    bioForm.append(generate);
+    const preview = document.createElement('div');
+    preview.setAttribute('aria-live', 'polite');
+    bioForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (generate.disabled) return;
+      generate.disabled = true;
+      preview.replaceChildren();
+      const language = lang();
+      try {
+        const payload = {};
+        for (const field of fields) {
+          const value = bioForm.elements.namedItem(field.key).value.trim();
+          if (value) payload[field.key] = field.items ? value.split(/[,،]/).map(item => item.trim()).filter(Boolean)
+            : field.kind === 'number' ? Number(value) : value;
+        }
+        const draft = await onboardingRequest(token, 'POST', { fields: payload, generate_bio: writeBio.checked, action: 'draft', language });
+        if (load !== onboardingLoad || window.MZActiveAuth?.token() !== token) return;
+        const details = document.createElement('ul');
+        for (const field of fields) {
+          const value = draft.fields?.[field.key];
+          if (!value) continue;
+          const row = document.createElement('li'), caption = document.createElement('span');
+          caption.dataset.en = field.en;
+          caption.dataset.ar = field.ar;
+          caption.textContent = field[language];
+          row.append(caption, ' · ', Array.isArray(value) ? value.join(', ') : String(value));
+          details.append(row);
+        }
+        const bio = document.createElement('p');
+        bio.lang = language;
+        bio.dir = language === 'ar' ? 'rtl' : 'ltr';
+        bio.textContent = draft.bio;
+        const confirm = action('confirmProfile', async () => {
+          if (generate.disabled) return;
+          confirm.disabled = true;
+          generate.disabled = true;
+          try {
+            await onboardingRequest(token, 'POST', { action: 'confirm', confirm: true, draft_id: draft.draft_id, bio: draft.bio, fields: draft.fields });
+            await openOnboarding('savedProfile');
+          } catch (error) {
+            if (error.message === '409') preview.replaceChildren(translated('p', 'staleBio'));
+            else {
+              preview.prepend(translated('p', 'checkFailed'));
+              confirm.disabled = false;
+            }
+          } finally {
+            generate.disabled = false;
+          }
+        });
+        preview.append(translated('strong', 'reviewProfile'));
+        if (details.childElementCount) preview.append(details);
+        if (draft.bio) preview.append(translated('strong', 'reviewBio'), bio);
+        preview.append(confirm);
+      } catch {
+        preview.append(translated('p', 'checkFailed'));
+      } finally {
+        generate.disabled = false;
+      }
+    });
+    onboardingCard.append(bioForm, preview);
+    onboardingCard.scrollIntoView({ block: 'nearest' });
+  }
 
   let followTimer=0,followed=false;
   function scheduleFollow(){clearTimeout(followTimer);if(followed||panel.hidden||document.hidden)return;followTimer=setTimeout(()=>{if(followed||panel.hidden||document.hidden||send.disabled||input.value.trim()||document.querySelector('dialog[open]'))return;followed=true;addMessage('assistant','','contextFollow');},10000)}
@@ -427,11 +812,17 @@
 
   toggle.addEventListener('click', () => setOpen(panel.hidden));
   close.addEventListener('click', () => {setOpen(false);(mascotHidden?restore:toggle).focus()});
+  if (coachSurface && query.get('momo') === 'onboarding') {
+    setOpen(true);
+    openOnboarding();
+  }
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const message = input.value.trim();
     if (!message || send.disabled) return;
     clearTimeout(followTimer);
+    const topic = nextTopic;
+    nextTopic = '';
     input.value = '';
     quick.hidden=true;
     addMessage('user', message);
@@ -440,7 +831,7 @@
     try {
       const response = await fetch(`${API}/api/assistant/chat`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ message, language: lang(), history: chatHistory.slice(-4), page_context: category }),
+        body: JSON.stringify({ message, language: lang(), history: chatHistory.slice(-4), page_context: category, ...(topic ? { topic } : {}) }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -454,6 +845,16 @@
       const answer = typeof data.answer === 'string' ? data.answer : t('answerFailed');
       addMessage('assistant', answer);
       if (Array.isArray(data.providers)) appendProviderLinks(data.providers, 5);
+      const faqLink = data.link;
+      if (faqLink && /^\/(?:coaches|pacer|providers|community|dashboard)\.html(?:[?#].*)?$/.test(faqLink.href)) {
+        const link = document.createElement('a');
+        link.className = 'mz-assistant-provider';
+        link.href = faqLink.href;
+        link.dataset.en = faqLink.en;
+        link.dataset.ar = faqLink.ar;
+        link.textContent = faqLink[lang()];
+        messages.append(link);
+      }
       chatHistory.push({ role: 'user', content: message }, { role: 'assistant', content: answer });
     } catch (error) {
       console.error('Momo assistant request failed:', error);
