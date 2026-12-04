@@ -603,6 +603,20 @@
       }));
     }
     if(status!=='removed'&&status!=='rejected'){const media=node('div',null,'drawer-section-title');media.dataset.drawerSection='media';media.append(node('h4',t('Profile media','صور الملف')));c.append(media);upload(c,p);upload(c,p,'cover',t('Upload or replace cover (1 MB)','رفع صورة الغلاف أو استبدالها (١ ميغابايت)'))}
+    if(canAi()&&['pending','approved'].includes(status)&&['coach','bodybuilding_coach'].includes(p.provider_type)
+      &&(!String(p.bio||'').trim()||p.bio==='Profile awaiting completion by the provider.')){
+      const bioAsk=button(t('Ask Momo to write the bio','اطلب من مومو كتابة النبذة'),async()=>{
+        bioAsk.disabled=true;
+        try{
+          const result=await api('admin/momo-bio-requests/'+encodeURIComponent(p.id),{method:'POST',body:{}});
+          if(!result.created)notice(t('This biography was already requested or is complete.','طُلبت هذه النبذة مسبقاً أو اكتملت بالفعل.'));
+          else if(result.email_accepted)notice(t('Momo’s questions were sent to the coach.','أُرسلت أسئلة مومو إلى المدرب.'),'success');
+          else if(result.dashboard_notified)notice(t('The coach has a Momo request in their account.','يظهر طلب مومو في حساب المدرب.'),'success');
+          else notice(t('The request is available in the coach’s Momo panel.','الطلب متاح في لوحة مومو بحساب المدرب.'));
+        }catch(error){bioAsk.disabled=false;notice(errorMessage(error),'error')}
+      });
+      c.append(bioAsk);
+    }
     if(p.submission_state==='draft')c.append(node('small',t('Draft — not yet submitted for review.','مسودة — لم تُرسل للمراجعة بعد.')));
     if(p.has_cv)cvLink(c,p);
     const account=node('div');account.dataset.drawerSection='account';c.append(account);mountManageAccount(account,p.user_id,{name:p.display_name,city:p.city,country:p.country},()=>{applications=null;return render()});

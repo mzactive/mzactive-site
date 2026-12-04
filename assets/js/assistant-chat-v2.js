@@ -195,6 +195,13 @@
     editProfile: ['Open profile editor', 'افتح محرّر الملف'],
     reviewBio: ['Review this draft', 'راجع هذه المسودة'],
     preparedBio: ['Momo prepared your biography', 'أعدّ مومو نبذتك المهنية'],
+    bioInterview: ['Momo will write your bio. Answer three short questions.', 'سيصوغ مومو نبذتك. أجب عن ثلاثة أسئلة قصيرة.'],
+    bioSport: ['What kind of coaching do you offer?', 'ما نوع التدريب الذي تقدّمه؟'],
+    bioAudience: ['Who do you usually train?', 'مَن الأشخاص الذين تدرّبهم عادة؟'],
+    bioApproach: ['What do you focus on in your coaching?', 'على ماذا تركّز في أسلوبك التدريبي؟'],
+    bioNext: ['Next question', 'السؤال التالي'],
+    bioWrite: ['Write my bio', 'صُغ نبذتي'],
+    bioRevise: ['Edit my answers', 'عدّل إجاباتي'],
     confirmPrepared: ['Confirm and save biography', 'أكّد حفظ النبذة'],
     autoPublishOn: ['Allow Momo to publish my eligible profile', 'اسمح لمومو بنشر ملفي عند استيفاء الشروط'],
     autoPublishOff: ['Turn off Momo automatic publishing', 'أوقف النشر التلقائي عبر مومو'],
@@ -487,6 +494,82 @@
     if (!response.ok) throw new Error(String(response.status));
     return response.json();
   }
+  function showBioInterview(token, load) {
+    const steps = [['sport','bioSport',100],['audience','bioAudience',100],['approach','bioApproach',250]];
+    const form = document.createElement('form'), input = document.createElement('input');
+    const label = document.createElement('label'), prompt = translated('span', steps[0][1]);
+    const next = translated('button', 'bioNext');
+    const result = document.createElement('div');
+    result.setAttribute('aria-live', 'polite');
+    form.className = 'momo-onboard-form';
+    input.required = true;
+    next.type = 'submit';
+    label.append(prompt, input);
+    form.append(translated('strong','bioInterview'),label,next,result);
+    let index = 0;
+    const answers = {};
+    function setQuestion(){
+      const [field, key, limit] = steps[index];
+      prompt.dataset.momoKey = key;
+      prompt.textContent = t(key);
+      input.name = field;
+      input.maxLength = limit;
+      input.value = answers[field] || '';
+      next.dataset.momoKey = index === steps.length - 1 ? 'bioWrite' : 'bioNext';
+      next.textContent = t(next.dataset.momoKey);
+    }
+    setQuestion();
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (next.disabled || !input.value.trim()) return;
+      answers[input.name] = input.value.trim();
+      if (index < steps.length - 1) {
+        index++;
+        setQuestion();
+        input.focus();
+        return;
+      }
+      next.disabled = true;
+      result.replaceChildren();
+      const language = lang();
+      try {
+        const draft = await onboardingRequest(token, 'POST', { action:'draft', language, ...answers });
+        if (load !== onboardingLoad || window.MZActiveAuth?.token() !== token) return;
+        const bio = document.createElement('p');
+        bio.lang = language;
+        bio.dir = language === 'ar' ? 'rtl' : 'ltr';
+        bio.textContent = draft.bio;
+        const save = action('confirmPrepared', async () => {
+          if (save.disabled) return;
+          save.disabled = true;
+          try {
+            await onboardingRequest(token, 'POST', { action:'confirm', draft_id:draft.draft_id, bio:draft.bio, confirm:true });
+            await openOnboarding('savedProfile');
+          } catch (error) {
+            if (error.message === '409') result.replaceChildren(translated('p','staleBio'));
+            else { save.disabled = false; result.prepend(translated('p','checkFailed')); }
+          }
+        });
+        const revise = action('bioRevise', () => {
+          index = 0;
+          label.hidden = false;
+          next.hidden = false;
+          setQuestion();
+          result.replaceChildren();
+          input.focus();
+        });
+        label.hidden = true;
+        next.hidden = true;
+        result.append(translated('strong','reviewBio'), bio, save, revise);
+      } catch {
+        result.append(translated('p','checkFailed'));
+      } finally {
+        next.disabled = false;
+      }
+    });
+    onboardingCard.append(form);
+  }
+
   let onboardingLoad = 0;
   async function openOnboarding(statusKey) {
     const load = ++onboardingLoad;
@@ -521,8 +604,9 @@
       onboardingCard.scrollIntoView({ block: 'nearest' });
       return;
     }
+    if (profile.bio_requested) showBioInterview(token, load);
     const prepared = profile.prepared_bio;
-    if (prepared) {
+    if (prepared && !profile.bio_requested) {
       const heading = translated('strong', 'preparedBio');
       const paragraph = document.createElement('p');
       const bio = document.createElement('span');

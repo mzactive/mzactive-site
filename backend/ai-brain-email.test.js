@@ -569,3 +569,67 @@ test('a one-time admin setting lets Momo publish only its weekly website communi
   await tick();
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM community_posts WHERE status='published'").get().count, 2);
 });
+
+test('Momo directs one coach biography interview to the selected account', async () => {
+  const { env, db } = makeEnv();
+  const emails = [], restore = mockResend(emails);
+  try {
+    const admin = await adminToken(env);
+    const coach = await registerCoach(env, 'selected-coach@example.test', { provider_type:'coach' });
+    const other = await registerCoach(env, 'another-coach@example.test');
+    const find = db.prepare('SELECT id,status FROM provider_profiles WHERE user_id=?');
+    const selected = find.get(coach.user.id);
+    const path = 'admin/momo-bio-requests/' + selected.id;
+    await call(env, path, 'POST', {}, other.token, 403);
+
+    const responses = await Promise.all([call(env, path, 'POST', {}, admin),call(env, path, 'POST', {}, admin)]);
+    assert.equal(responses.filter(({ created }) => created).length, 1);
+    assert.ok(responses.some(({ dashboard_notified,email_accepted }) => dashboard_notified && email_accepted));
+    const mail = emails.filter(({ body }) => body.subject.includes('Momo can write your coach bio'));
+    assert.deepEqual(mail.map(({ body }) => body.to[0]), ['selected-coach@example.test']);
+    assert.match(mail[0].body.text, /three short questions.*\n|three short questions/);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM user_notifications WHERE type='momo_bio_requested' AND user_id=?").get(coach.user.id).count, 1);
+
+    assert.equal((await call(env, 'momo/onboarding', 'GET', undefined, other.token)).bio_requested, false);
+    assert.equal((await call(env, 'momo/onboarding', 'GET', undefined, coach.token)).bio_requested, true);
+    const draft = await call(env, 'momo/onboarding', 'POST', {
+      action:'draft', sport:'fitness', audience:'beginners', approach:'progressive strength training',
+    }, coach.token);
+    assert.match(draft.bio, /fitness.*beginners.*progressive strength training/);
+    const approval = { action:'confirm', confirm:true, draft_id:draft.draft_id, bio:draft.bio };
+    await call(env, 'momo/onboarding', 'POST', approval, other.token, 409);
+    await call(env, 'momo/onboarding', 'POST', approval, coach.token);
+    const status = db.prepare('SELECT p.bio,p.status,r.completed_at FROM provider_profiles p JOIN momo_bio_requests r ON r.profile_id=p.id WHERE p.id=?').get(selected.id);
+    assert.equal(status.bio, draft.bio);
+    assert.equal(status.status, selected.status);
+    assert.ok(status.completed_at);
+    assert.equal((await call(env, 'momo/onboarding', 'GET', undefined, coach.token)).bio_requested, false);
+    await call(env, path, 'POST', {}, admin, 409);
+  } finally { restore(); }
+});
+
+test('targeted Momo interviews respect notification preferences and wait for coach answers', async () => {
+  const { env, db } = makeEnv();
+  env.MOMO_AUTO_APPROVE_COACHES = 'true';
+  const emails = [], restore = mockResend(emails);
+  try {
+    const admin = await adminToken(env);
+    const coach = await registerCoach(env, 'quiet-interview@example.test', { specialties:['Fitness'] });
+    const old = new Date(Date.now() - 49 * 3600000).toISOString();
+    db.prepare('UPDATE users SET created_at=? WHERE id=?').run(old,coach.user.id);
+    db.prepare(`UPDATE provider_profiles SET updated_at=?,submitted_at=?,profile_photo_bytes=? WHERE user_id=?`)
+      .run(old,old,new Uint8Array([137,80,78,71,13,10,26,10]),coach.user.id);
+    await call(env, 'dashboard/notification-preferences', 'PATCH', { email_enabled:false, dashboard_enabled:false }, coach.token);
+    const { id } = db.prepare('SELECT id FROM provider_profiles WHERE user_id=?').get(coach.user.id);
+    const result = await call(env, 'admin/momo-bio-requests/' + id, 'POST', {}, admin);
+    assert.equal(result.created, true);
+    assert.equal(result.email_accepted, false);
+    assert.equal(result.dashboard_notified, false);
+    assert.ok(!emails.some(({ body }) => body.subject.includes('Momo can write your coach bio')));
+    const tick = { scheduledTime:Date.now() };
+    await worker.scheduled(tick,env);
+    assert.equal(db.prepare('SELECT status FROM provider_profiles WHERE id=?').get(id).status, 'pending');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM momo_prepared_profiles WHERE profile_id=?').get(id).count, 0);
+    assert.equal((await call(env, 'momo/onboarding', 'GET', undefined, coach.token)).bio_requested, true);
+  } finally { restore(); }
+});

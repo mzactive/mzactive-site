@@ -37,3 +37,12 @@ ALTER TABLE user_notification_preferences ADD COLUMN momo_auto_publish_enabled I
 
 -- One-time owner opt-in for weekly organic posts. Ads are drafts only.
 ALTER TABLE ai_brain_settings ADD COLUMN momo_community_publisher_id TEXT REFERENCES users(id) ON DELETE SET NULL;
+
+-- Admin-targeted requests are delivered to the existing coach account.
+CREATE TABLE momo_bio_requests (
+  profile_id TEXT PRIMARY KEY REFERENCES provider_profiles(id) ON DELETE CASCADE,
+  id TEXT NOT NULL,
+  requested_by TEXT NOT NULL REFERENCES users(id),
+  requested_at TEXT NOT NULL,
+  completed_at TEXT
+);

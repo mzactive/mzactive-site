@@ -1897,6 +1897,44 @@ function momoBioFromProfile(profile, patch, language) {
   ].filter(Boolean).join(" ");
 }
 
+async function requestMomoCoachBio(request, env, actor, profileId) {
+  if (!await hasManagementPermission(env, actor, "management.coaches")) return reply(request, env, { error: "forbidden" }, 403);
+  const target = await env.DB.prepare(`SELECT p.user_id,p.bio,u.email FROM provider_profiles p JOIN users u ON u.id=p.user_id
+    WHERE p.id=? AND p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
+      AND u.role='provider' AND COALESCE(u.account_status,'active')='active'`).bind(profileId).first();
+  if (!target) return reply(request, env, { error: "coach_profile_required" }, 404);
+  const bio = String(target.bio || "").trim();
+  if (bio && bio !== "Profile awaiting completion by the provider.") {
+    return reply(request, env, { error: "coach_bio_already_present" }, 409);
+  }
+  const id = randomId(), now = new Date().toISOString();
+  const heading = "Momo can write your coach bio · يمكن لمومو كتابة نبذتك";
+  const message = "Answer three short questions to get a draft. · أجب عن ثلاثة أسئلة قصيرة لتحصل على مسودة.";
+  const [created, , notice] = await env.DB.batch([
+    env.DB.prepare(`INSERT INTO momo_bio_requests(profile_id,id,requested_by,requested_at,completed_at)
+      SELECT p.id,?,?,?,NULL FROM provider_profiles p JOIN users u ON u.id=p.user_id
+      WHERE p.id=? AND p.user_id=? AND p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
+        AND u.role='provider' AND COALESCE(u.account_status,'active')='active'
+        AND trim(COALESCE(p.bio,'')) IN ('','Profile awaiting completion by the provider.')
+      ON CONFLICT(profile_id) DO UPDATE SET id=excluded.id,requested_by=excluded.requested_by,
+        requested_at=excluded.requested_at,completed_at=NULL WHERE momo_bio_requests.completed_at IS NOT NULL`)
+      .bind(id,actor.id,now,profileId,target.user_id),
+    env.DB.prepare(`INSERT INTO owner_agent_activity(id,actor_user_id,agent_type,action,status,details_json,created_at)
+      SELECT ?,?,'support','momo_bio_requested','completed',?,? WHERE changes()=1`)
+      .bind(randomId(),actor.id,JSON.stringify({ profile_id:profileId, user_id:target.user_id, request_id:id }),now),
+    env.DB.prepare(`INSERT INTO user_notifications(id,user_id,type,title,body,entity_type,entity_id,href,created_at)
+      SELECT ?,?,'momo_bio_requested',?,?,'provider_profile',?,?,? WHERE changes()=1
+        AND NOT EXISTS(SELECT 1 FROM user_notification_preferences WHERE user_id=? AND dashboard_enabled=0)`)
+      .bind(randomId(),target.user_id,heading,message,profileId,MOMO_ONBOARDING_URL,now,target.user_id),
+  ]);
+  if (!created.meta.changes) return reply(request, env, { created:false, reason:"already_requested_or_complete" });
+  const result = await queueCoachEmail(env, {
+    eventKey: `momo-bio-request:${id}`, to: emailValue(target.email), subject: heading, momoReminder:true,
+    body: `Hi, I’m Momo from MZActive. Answer three short questions in your account and I’ll write your coach bio for you.\n\nمرحباً، أنا مومو من MZActive. أجب عن ثلاثة أسئلة قصيرة في حسابك وسأصوغ نبذتك.\n\nhttps://mzactive.com${MOMO_ONBOARDING_URL}`,
+  });
+  return reply(request, env, { created:true, dashboard_notified:Boolean(notice.meta.changes), email_accepted:result.ok });
+}
+
 async function prepareMomoCoachDrafts(env, scheduledTime) {
   const cutoff = new Date(scheduledTime - 48 * 3600000).toISOString();
   const rows = await env.DB.prepare(`SELECT p.id,p.user_id,p.updated_at,p.city,p.specialties_json,p.experience_years,p.services_json
@@ -1904,11 +1942,12 @@ async function prepareMomoCoachDrafts(env, scheduledTime) {
     WHERE p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
       AND u.role='provider' AND COALESCE(u.account_status,'active')='active'
       AND p.updated_at<=? AND u.created_at<=?
+      AND NOT EXISTS (SELECT 1 FROM momo_bio_requests r WHERE r.profile_id=p.id AND r.completed_at IS NULL AND r.requested_at>?)
       AND trim(COALESCE(p.bio,'')) IN ('','Profile awaiting completion by the provider.')
       AND EXISTS(SELECT 1 FROM json_each(CASE WHEN json_valid(p.specialties_json) THEN p.specialties_json ELSE '[]' END)
         WHERE type='text' AND trim(value)<>'' AND length(trim(value))<=60)
       AND NOT EXISTS (SELECT 1 FROM momo_prepared_profiles d WHERE d.profile_id=p.id AND d.profile_version=p.updated_at)
-    ORDER BY p.updated_at,p.id LIMIT 25`).bind(cutoff, cutoff).all();
+    ORDER BY p.updated_at,p.id LIMIT 25`).bind(cutoff, cutoff, cutoff).all();
   const now = new Date(scheduledTime).toISOString();
   for (const profile of rows.results || []) {
     const en = momoBioFromProfile(profile, {}, "en"), ar = momoBioFromProfile(profile, {}, "ar");
@@ -1954,8 +1993,9 @@ async function publishMomoCoachProfiles(env, scheduledTime) {
     FROM provider_profiles p LEFT JOIN momo_prepared_profiles d ON d.profile_id=p.id AND d.profile_version=p.updated_at
     WHERE p.updated_at<=? AND ${MOMO_PUBLICATION_ELIGIBILITY}
       AND CASE WHEN trim(COALESCE(p.bio,'')) IN ('','Profile awaiting completion by the provider.')
-        THEN d.id IS NOT NULL ELSE p.status='pending' END
-    ORDER BY p.updated_at,p.id LIMIT 25`).bind(cutoff).all();
+        THEN d.id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM momo_bio_requests r
+          WHERE r.profile_id=p.id AND r.completed_at IS NULL AND r.requested_at>?) ELSE p.status='pending' END
+    ORDER BY p.updated_at,p.id LIMIT 25`).bind(cutoff, cutoff).all();
   for (const row of rows.results || []) {
     const needsBio = !String(row.bio || "").trim() || row.bio === "Profile awaiting completion by the provider.";
     const generated = needsBio ? (momoIsArabic(parsedList(row.specialties_json).join(" ")) ? row.bio_ar : row.bio_en) : null;
@@ -1973,6 +2013,8 @@ async function publishMomoCoachProfiles(env, scheduledTime) {
           source:"momo", user_id:row.user_id, profile_id:row.id, from_status:row.status, to_status:"approved",
           generated_bio:Boolean(generated), ...(generated ? {draft_id:row.draft_id} : {}),
         }), now),
+      ...(generated ? [env.DB.prepare("UPDATE momo_bio_requests SET completed_at=? WHERE profile_id=? AND completed_at IS NULL AND changes()=1")
+        .bind(now,row.id)] : []),
     ]);
     if (published.meta.changes) {
       await createNotification(env, row.user_id, "momo_profile_published", "Momo published your coach profile · نشر مومو ملفك التدريبي",
@@ -2001,6 +2043,8 @@ async function momoOnboarding(request, env) {
     const completion = profileCompletion({ ...profile, email: user.email });
     const prepared = completion.required.includes("bio") ? await env.DB.prepare(`SELECT id,bio_en AS en,bio_ar AS ar
       FROM momo_prepared_profiles WHERE profile_id=? AND profile_version=?`).bind(profile.id, profile.updated_at).first() : null;
+    const bioRequest = completion.required.includes("bio") && await env.DB.prepare(
+      "SELECT 1 FROM momo_bio_requests WHERE profile_id=? AND completed_at IS NULL").bind(profile.id).first();
     const field = key => ({ key, en: MOMO_FIELD_LABELS[key][0], ar: MOMO_FIELD_LABELS[key][1] });
     const required = [...new Set([...completion.required, ...missing.filter(field => field.key === "display_name").map(field => field.key), ...(!profile.has_profile_photo ? ["profile_photo"] : [])])];
     return reply(request, env, {
@@ -2009,6 +2053,7 @@ async function momoOnboarding(request, env) {
       has_bio: !completion.required.includes("bio"),
       fields: missing.map(({ column, ...field }) => field),
       prepared_bio: prepared || null,
+      bio_requested: Boolean(bioRequest),
       auto_publish_enabled: preferences?.momo_auto_publish_enabled == null
         ? Boolean(profile.submitted_at || profile.status === "approved") : Boolean(preferences.momo_auto_publish_enabled),
       photo_missing: !profile.has_profile_photo,
@@ -2111,6 +2156,8 @@ async function momoOnboarding(request, env) {
         AND (${validDraft})`)
         .bind(...updates.map(([, value]) => value), nextVersion, profile.id, user.id, profile.updated_at, user.id, ...draftBindings),
       audit(bio ? "momo_bio_saved" : "momo_profile_completed_fields", { draft_id: id, ...(automatic ? { source: "automatic" } : {}), fields: updates.map(([column]) => column) }, true),
+      ...(bio ? [env.DB.prepare("UPDATE momo_bio_requests SET completed_at=? WHERE profile_id=? AND completed_at IS NULL AND changes()=1")
+        .bind(now,profile.id)] : []),
     ]);
     if (!change.meta.changes) return reply(request, env, { error: "draft_stale" }, 409);
     return reply(request, env, { saved: true, updated_at: nextVersion });
@@ -4641,6 +4688,8 @@ async function adminApplications(request, env, user) {
       .bind(status, new Date().toISOString(), contactStateMatch[1]).run();
     return result.meta?.changes ? reply(request, env, { updated: true, status }) : reply(request, env, { error: "contact_not_updatable" }, 409);
   }
+  const bioRequestMatch = /^\/api\/admin\/momo-bio-requests\/([\w-]{36})$/.exec(path);
+  if (request.method === "POST" && bioRequestMatch) return requestMomoCoachBio(request, env, user, bioRequestMatch[1]);
   if (request.method === "GET" && path === "/api/admin/momo-followups") {
     if (!await hasManagementPermission(env, user, "management.ai")) return reply(request, env, { error: "forbidden" }, 403);
     const rows = await env.DB.prepare(`SELECT f.*,p.display_name AS coach_name,u.email AS coach_email
