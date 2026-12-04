@@ -18,3 +18,13 @@ dialog{position:fixed;inset:0;margin:auto;overscroll-behavior:contain;scroll-pad
 
 /* Quick write is the default; advanced tools stay available without scrolling. */
 .quick-write{gap:14px}.quick-write .quick-notes{width:100%;min-height:180px;resize:vertical;line-height:1.65;padding:12px;white-space:pre-wrap}.quick-write .quick-options{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#f7faf8;min-width:0}.quick-options>summary{cursor:pointer;font-weight:600;padding:3px 0;color:var(--ink)}.quick-options[open]>summary{margin-bottom:10px}.quick-options .picker-results{max-height:200px;overflow:auto;overscroll-behavior:contain}.quick-close{font-size:24px;line-height:1;min-width:44px;min-height:44px}.quick-write .form-actions{gap:8px}.quick-write .form-actions>.primary{flex:1;min-height:44px}@media(max-width:600px){.quick-write .quick-notes{min-height:160px}.quick-write .quick-options{padding:8px 10px}}
+
+/* Weekly overview: compact, accessible and responsive, no external chart libraries. */
+.weekly-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;margin:10px 0;padding:10px;background:#e8f0ec;border:1px solid #d5e3dc;border-radius:10px}
+.weekly-tile{display:grid;gap:5px;align-content:start;min-width:0;padding:10px 12px;background:#fff;border:1px solid #d5e3dc;border-radius:8px}
+.weekly-tile span{font-size:12px;font-weight:650;color:#526a62;overflow-wrap:anywhere}
+.weekly-tile strong{font-size:clamp(16px,2vw,22px);line-height:1.2;font-variant-numeric:tabular-nums;color:#103638;overflow-wrap:anywhere}
+.weekly-note{grid-column:1/-1;margin:0;padding:0 2px;color:#526a62;font-size:11px}
+.workout-measure:empty{display:none}
+.workout .workout-measure{font-weight:650;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.weekly-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}.weekly-tile{padding:8px}.weekly-tile span{font-size:11px}}
