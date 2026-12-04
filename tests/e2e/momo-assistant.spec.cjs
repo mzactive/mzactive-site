@@ -27,7 +27,7 @@ async function openHomepage(page, lang = 'en') {
   await expect(page.locator('#mz-assistant-toggle')).toBeVisible();
 }
 
-test('Momo submits chat history and uses real profiles when the assistant API is unavailable', async ({ page }) => {
+test('Isak submits chat history and uses real profiles when the assistant API is unavailable', async ({ page }) => {
   let chatPayload;
   await page.route('**/api/assistant/chat', async (route) => {
     chatPayload = JSON.parse(route.request().postData() || '{}');
@@ -59,7 +59,7 @@ test('Momo submits chat history and uses real profiles when the assistant API is
   expect(chatPayload.history.length).toBeLessThanOrEqual(4);
 });
 
-test('Momo renders approved profiles returned by the Worker with its answer', async ({ page }) => {
+test('Isak renders approved profiles returned by the Worker with its answer', async ({ page }) => {
   await page.route('**/api/assistant/chat', async (route) => {
     await route.fulfill({
       status: 200,
@@ -86,7 +86,7 @@ test('Momo renders approved profiles returned by the Worker with its answer', as
   await expect(page.locator('.mz-assistant-provider')).toHaveAttribute('href', `/coach.html?id=${APPROVED_PROVIDER.id}`);
 });
 
-test('Momo fallback copy and links are localized for Arabic RTL', async ({ page }) => {
+test('Isak fallback copy and links are localized for Arabic RTL', async ({ page }) => {
   await page.route('**/api/assistant/chat', async (route) => {
     await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'assistant_unavailable' }) });
   });
@@ -105,7 +105,7 @@ test('Momo fallback copy and links are localized for Arabic RTL', async ({ page 
 });
 
 
-test('Momo uses one workout atlas with page-specific behavior', async ({ page }) => {
+test('Isak uses one workout atlas with page-specific behavior', async ({ page }) => {
   await page.emulateMedia({reducedMotion:'no-preference'});
   await openHomepage(page);
   const root=page.locator('#mz-assistant');
@@ -114,9 +114,10 @@ test('Momo uses one workout atlas with page-specific behavior', async ({ page })
   await page.locator('#mz-assistant-toggle').click();
   const portrait=page.locator('.momo-chat-portrait');
   expect(await portrait.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain('momo-workout.avif');
-  await expect(root).toHaveAttribute('data-pose','rest',{timeout:6500});
+  await expect(root).toHaveAttribute('data-pose','invite',{timeout:6500});
+  await expect(page.locator('#momo-chat-name')).toHaveText('Isak');
   await page.waitForTimeout(4500);
-  await expect(root).toHaveAttribute('data-pose','rest');
+  await expect(root).toHaveAttribute('data-pose','invite');
   await page.goto('/pacer.html');
   await expect(root).toHaveAttribute('data-momo-mode','invitation');
   await expect(root).toHaveAttribute('data-pose','invite');
