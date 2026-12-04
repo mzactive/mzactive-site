@@ -81,10 +81,10 @@ test('new registrations notify the admin without exposing personal data', async 
     }, null, 201);
 
     const adminEmails = emails.filter((item) => item.body.to?.[0] === 'mzactive@yahoo.com');
-    assert.equal(adminEmails.length, 3);
+    assert.equal(adminEmails.length, 2);
     assert.ok(adminEmails.some((item) => item.body.subject.includes('new Sports Coach registration')));
     assert.ok(adminEmails.some((item) => item.body.subject.includes('new Athlete registration')));
-    assert.ok(adminEmails.some((item) => item.body.subject.includes('requires approval')));
+    assert.ok(adminEmails.some((item) => item.body.text.includes('profile completion or review status')));
     for (const item of adminEmails) {
       assert.doesNotMatch(item.body.text, /private-coach@example\.test|private-athlete@example\.test|password/i);
     }
@@ -189,4 +189,157 @@ test('disabling notifications stops registration emails but keeps accounts worki
     const overview = await call(env, 'admin/ai-brain', 'GET', undefined, admin);
     assert.equal(overview.settings.notifications_enabled, false);
   } finally { restore(); }
+});
+
+const coachFacts = { action: 'draft', sport: 'distance running', audience: 'first-time marathoners', approach: 'gradual mileage and race pacing' };
+
+async function registerCoach(env, email, details = {}) {
+  return call(env, 'auth/register', 'POST', {
+    email, password: PASSWORD, consent: true, provider_type: 'coach', display_name: 'Synthetic Coach', ...details,
+  }, null, 201);
+}
+
+test('Momo drafts and saves only the authenticated coach’s reviewed bio with an atomic audit', async () => {
+  const { env, db } = makeEnv();
+  env.RESEND_API_KEY = '';
+  const first = await registerCoach(env, 'first@example.test', { bio: 'Existing biography', specialties: ['Running'], city: 'Doha' });
+  const second = await registerCoach(env, 'second@example.test');
+  const athlete = await call(env, 'auth/register', 'POST', {
+    email: 'test-athlete@example.test', password: PASSWORD, consent: true, account_type: 'member',
+  }, null, 201);
+  const profile = () => db.prepare('SELECT id,bio,city,country,status,display_name,specialties_json,public_fields_json,submission_state FROM provider_profiles WHERE user_id=?').get(first.user.id);
+  const before = profile();
+
+  await call(env, 'momo/onboarding', 'GET', undefined, null, 401);
+  await call(env, 'momo/onboarding', 'GET', undefined, athlete.token, 403);
+  const checklist = await call(env, 'momo/onboarding', 'GET', undefined, first.token);
+  assert.deepEqual(checklist.required.map(({ key }) => key), ['profile_photo']);
+  assert.ok(checklist.required[0].ar.includes('صورة'));
+  assert.equal(checklist.has_bio, true);
+
+  const draft = await call(env, 'momo/onboarding', 'POST', coachFacts, first.token);
+  assert.equal(draft.bio, 'I coach distance running and work with first-time marathoners. My coaching approach focuses on gradual mileage and race pacing.');
+  assert.deepEqual(profile(), before);
+  const confirmation = { action: 'confirm', confirm: true, draft_id: draft.draft_id, bio: draft.bio };
+  await call(env, 'momo/onboarding', 'POST', { ...confirmation, confirm: false }, first.token, 400);
+  await call(env, 'momo/onboarding', 'POST', confirmation, second.token, 409);
+  await call(env, 'momo/onboarding', 'POST', { ...confirmation, bio: 'Tampered text' }, first.token, 409);
+  const results = await Promise.all([0, 1].map(() => worker.fetch(new Request('https://api.example.test/api/momo/onboarding', {
+    method: 'POST', headers: { authorization: 'Bearer ' + first.token }, body: JSON.stringify(confirmation),
+  }), env)));
+  assert.deepEqual(results.map(response => response.status).sort((a, b) => a - b), [200, 409]);
+  assert.deepEqual({ ...profile() }, { ...before, bio: draft.bio });
+
+  const events = db.prepare("SELECT action,detail FROM account_events WHERE action LIKE 'momo_%' ORDER BY rowid").all();
+  assert.deepEqual(events.map(({ action }) => action), ['momo_bio_drafted', 'momo_bio_saved']);
+  assert.ok(events.every(({ detail }) => !detail.includes('marathoners')));
+  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM momo_bio_confirmations').all()).includes('marathoners'));
+});
+
+test('Arabic draft uses provided facts and expires after a concurrent profile edit or timeout', async () => {
+  const { env, db } = makeEnv();
+  env.RESEND_API_KEY = '';
+  const coach = await registerCoach(env, 'arabic@example.test');
+  const makeDraft = () => call(env, 'momo/onboarding', 'POST', {
+    action: 'draft', language: 'ar', sport: 'الجري', audience: 'عدّائي الماراثون', approach: 'التدرج في التدريب',
+  }, coach.token);
+  const confirm = draft => call(env, 'momo/onboarding', 'POST', {
+    action: 'confirm', confirm: true, draft_id: draft.draft_id, bio: draft.bio,
+  }, coach.token, 409);
+  const draft = await makeDraft();
+  assert.equal(draft.bio, 'أقدّم تدريباً في الجري، وأعمل مع عدّائي الماراثون. يعتمد أسلوبي التدريبي على التدرج في التدريب.');
+  db.prepare('UPDATE provider_profiles SET updated_at=?,bio=? WHERE user_id=?').run(new Date(Date.now() + 1000).toISOString(), 'Edited separately', coach.user.id);
+  await confirm(draft);
+  const expired = await makeDraft();
+  db.prepare('UPDATE momo_bio_confirmations SET expires_at=0 WHERE user_id=?').run(coach.user.id);
+  await confirm(expired);
+  assert.equal(db.prepare('SELECT bio FROM provider_profiles WHERE user_id=?').get(coach.user.id).bio, 'Edited separately');
+});
+
+test('Momo reminders honor both opt-outs, skip completed profiles and deduplicate repeated cron', async () => {
+  const { env, db } = makeEnv();
+  const emails = [], restore = mockResend(emails);
+  env.MOMO_COACH_REMINDER_EMAILS = 'true';
+  try {
+    const quiet = await registerCoach(env, 'quiet-momo@example.test');
+    const emailOff = await registerCoach(env, 'quiet-email@example.test');
+    const due = await registerCoach(env, 'due-momo@example.test');
+    const complete = await registerCoach(env, 'complete-coach@example.test', { bio: 'Complete coach bio', specialties: ['Running'] });
+    const photo = db.prepare('UPDATE provider_profiles SET profile_photo_url=? WHERE user_id=?');
+    photo.run('https://example.test/photo.jpg', complete.user.id);
+    await call(env, 'momo/onboarding', 'PATCH', { reminders_enabled: false }, quiet.token);
+    await call(env, 'dashboard/notification-preferences', 'PATCH', { email_enabled: false }, emailOff.token);
+    const booking = db.prepare(`INSERT INTO booking_requests(id,provider_id,customer_name,customer_phone,city,goal_summary,consent_at,created_at,session_type,status)
+      VALUES(?,?,'Test athlete','55555555','Doha','Race goal',?,?,'training','received')`);
+    const past = new Date(Date.now() - 25 * 3600000).toISOString();
+    db.prepare("UPDATE users SET created_at=? WHERE role='provider'").run(past);
+    for (const coach of [quiet, emailOff, due]) {
+      db.prepare("UPDATE provider_profiles SET status='approved' WHERE user_id=?").run(coach.user.id);
+      const row = db.prepare('SELECT id FROM provider_profiles WHERE user_id=?').get(coach.user.id);
+      booking.run('booking-' + coach.user.id, row.id, past, past);
+    }
+    const tick = { scheduledTime: Date.now() };
+    await Promise.all([worker.scheduled(tick, env), worker.scheduled(tick, env)]);
+    const reminders = emails.filter(({ body }) => body.subject.includes('Complete your coach profile') || body.text.includes('A request is awaiting your response'));
+    assert.equal(reminders.length, 2);
+    assert.ok(reminders.every(({ body }) => body.to[0] === 'due-momo@example.test' && body.text.includes('momo=onboarding')));
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM coach_notification_outbox WHERE status='sent' AND event_key LIKE 'momo%'").get().count, 2);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM account_events WHERE action='momo_reminder_preference'").get().count, 1);
+    assert.equal((await call(env, 'momo/onboarding', 'GET', undefined, quiet.token)).reminders_enabled, false);
+  } finally { restore(); }
+});
+
+test('public FAQ works in English and Arabic without AI and routes pacer bookings correctly', async () => {
+  const { env } = makeEnv();
+  const en = await call(env, 'assistant/chat', 'POST', { message: 'How do I book a pacer?', language: 'en' });
+  const ar = await call(env, 'assistant/chat', 'POST', { message: 'نسيت كلمة المرور', language: 'ar' });
+  assert.equal(en.source, 'faq');
+  assert.match(en.answer, /provider must respond/);
+  assert.equal(en.link.href, '/pacer.html');
+  assert.equal(ar.source, 'faq');
+  assert.match(ar.answer, /بريدك المسجّل/);
+  assert.equal(ar.link.href, '/dashboard.html#loginForm');
+});
+
+test('dedicated Pacer registration queues one admin notice and counts as Pacer in the report', async () => {
+  const { env, db } = makeEnv();
+  const emails = [], restore = mockResend(emails);
+  try {
+    const body = { email: 'pacer-synthetic@example.test', display_name: 'Synthetic Pacer', password: PASSWORD, consent: true };
+    await call(env, 'pacer/register', 'POST', body, null, 201);
+    await call(env, 'pacer/register', 'POST', body, null, 409);
+    assert.equal(emails.filter(({ body }) => body.subject.includes('new Pacer registration')).length, 1);
+    await worker.scheduled({ scheduledTime: Date.UTC(2026, 10, 23, 4) }, env);
+    const report = JSON.parse(db.prepare('SELECT counts_json FROM ai_brain_reports').get().counts_json);
+    assert.equal(report.new_pacers, 1);
+    assert.equal(report.new_athletes, 0);
+  } finally { restore(); }
+});
+
+test('a transient mail failure retries safely and manual and scheduled reports share an outbox event', async (t) => {
+  const { env, db } = makeEnv();
+  // A single date anchors both the forced run and the scheduled run.
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-01T04:00:00Z') });
+  const realFetch = globalThis.fetch, deliveries = [];
+  let failReport = true;
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body), key = new Headers(init.headers).get('idempotency-key');
+    deliveries.push({ body, key });
+    if (body.subject.includes('daily report') && failReport) return new Response('{}', { status: 503 });
+    return new Response(JSON.stringify({ id: 'mock-provider-id' }), { status: 200 });
+  };
+  try {
+    const admin = await adminToken(env);
+    await call(env, 'admin/ai-brain/run', 'POST', { confirm: true }, admin);
+    assert.equal(db.prepare('SELECT email_status FROM ai_brain_reports').get().email_status, 'failed');
+    failReport = false;
+    t.mock.timers.tick(3600000);
+    await Promise.all([worker.scheduled({ scheduledTime: Date.now() }, env), worker.scheduled({ scheduledTime: Date.now() }, env)]);
+    await call(env, 'admin/ai-brain/run', 'POST', { confirm: true }, admin);
+    const report = db.prepare('SELECT * FROM ai_brain_reports').get();
+    assert.equal(report.email_status, 'sent');
+    assert.equal(report.provider_id, 'mock-provider-id');
+    assert.deepEqual(deliveries.map(({ key }) => key), ['mz-ai-brain/daily-report:2026-12-01', 'mz-ai-brain/daily-report:2026-12-01']);
+    assert.deepEqual(deliveries[0].body, deliveries[1].body);
+  } finally { globalThis.fetch = realFetch; }
 });
