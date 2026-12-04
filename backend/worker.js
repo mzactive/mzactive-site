@@ -1901,7 +1901,7 @@ async function momoOnboarding(request, env) {
         WHERE id=? AND user_id=? AND updated_at=? AND status IN ('pending','approved')
         AND provider_type IN ('coach','bodybuilding_coach') AND profile_photo_bytes IS NULL AND COALESCE(profile_photo_url,'')=''
         AND EXISTS(SELECT 1 FROM users WHERE id=? AND role='provider' AND COALESCE(account_status,'active')='active')`)
-        .bind(image.bytes, image.contentType, nextVersion, nextVersion, profile.id, user.id, profile.updated_at, user.id),
+        .bind(new Uint8Array(image.bytes), image.contentType, nextVersion, nextVersion, profile.id, user.id, profile.updated_at, user.id),
       audit("momo_profile_completed_fields", { fields: ["profile_photo"] }, true),
     ]);
     return change.meta.changes ? reply(request, env, { saved: true }) : reply(request, env, { error: "profile_changed" }, 409);
