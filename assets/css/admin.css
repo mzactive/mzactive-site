@@ -399,3 +399,47 @@ body.portal-active .coach-drawer-portrait{flex:0 0 68px;width:68px;height:68px}
 body.portal-active .coach-drawer-portrait .photo-slot{margin:0}
 body.portal-active .coach-drawer-portrait .thumb,body.portal-active .coach-drawer-portrait .avatar{width:68px;height:68px;max-width:68px;max-height:68px;object-fit:cover;border-radius:11px}
 @media(min-width:1280px) and (max-width:1500px){body.portal-active:has(.coach-card[open]) .coach-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Operations launchpad: existing actions only, no changes to authorization. */
+body.portal-active .operations-launchpad{display:grid;gap:14px;margin:0 0 24px}
+body.portal-active .operations-momo{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:clamp(18px,3vw,30px);border:1px solid #244e43;border-radius:16px;background:linear-gradient(120deg,#103b32,#092b28);color:#fff}
+body.portal-active .operations-momo>div{min-width:0}
+body.portal-active .operations-eyebrow{display:block;color:#e6c77d;font-size:11px;letter-spacing:.06em;font-weight:750}
+body.portal-active .operations-momo h3{font-size:clamp(20px,2.5vw,29px);line-height:1.25;color:#fff!important;margin:8px 0}
+body.portal-active .operations-momo p{font-size:14px;line-height:1.6;color:#e1eee6!important;margin:0;max-width:65ch}
+body.portal-active .portal-main .operations-primary{flex:none;background:#e5c373!important;color:#17382e!important;border:1px solid #e5c373!important;border-radius:9px;min-height:44px;padding:10px 16px;font-weight:750}
+body.portal-active .operations-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+body.portal-active .portal-main .operations-shortcut{display:flex;align-items:center;text-align:start;gap:12px;background:#fff!important;color:#173b31!important;border:1px solid #d9e5df!important;border-radius:12px;padding:14px;min-height:76px;min-width:0;white-space:normal}
+body.portal-active .operations-shortcut:hover{border-color:#a88b48!important;background:#f7faf8!important}
+body.portal-active .operations-shortcut .nav-icon{display:grid;place-items:center;flex:none;width:37px;height:37px;border-radius:10px;background:#edf4ef;color:#205545}
+body.portal-active .operations-shortcut .nav-icon svg{width:19px;height:19px}
+body.portal-active .operations-shortcut-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+body.portal-active .operations-shortcut-copy strong{color:#173b31!important;font-size:14px}
+body.portal-active .operations-shortcut-copy small{color:#516c62!important;font-size:12px;line-height:1.4}
+body.portal-active .operations-shortcut:focus-visible,body.portal-active .operations-primary:focus-visible{outline:3px solid #b08c3d;outline-offset:3px}
+@media(max-width:650px){body.portal-active .operations-momo{flex-direction:column;align-items:stretch;gap:14px}body.portal-active .operations-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}body.portal-active .portal-main .operations-shortcut{align-items:flex-start;flex-direction:column;gap:8px;padding:12px;min-height:104px}}
+@media(max-width:340px){body.portal-active .operations-shortcuts{grid-template-columns:1fr}}
+
+/* Focused provider management: compact directory, spacious record, RTL-safe. */
+body.portal-active .portal-main button.coach-stat{text-align:start;justify-items:start;cursor:pointer;width:100%}
+body.portal-active .portal-main button.coach-stat[aria-pressed="true"]{outline:2px solid #26745c;outline-offset:-2px}
+body.portal-active .coach-drawer-head{flex-wrap:wrap}
+@media(min-width:1100px){
+ body.portal-active{--coach-nav-width:248px;--coach-rail-width:clamp(220px,calc((100vw - var(--coach-nav-width)) * .25),320px);--coach-record-width:calc(100vw - var(--coach-nav-width) - var(--coach-rail-width) - 48px)}
+ body.portal-active:has(.sidebar-collapsed){--coach-nav-width:76px}
+ body.portal-active:has(.coach-card[open]) .portal-main{padding-inline-end:calc(var(--coach-record-width) + 12px)}
+ body.portal-active .coach-details{width:var(--coach-record-width);padding:24px;box-sizing:border-box}
+ body.portal-active .coach-drawer-nav{top:-24px}
+ body.portal-active:has(.coach-card[open]) .coach-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ body.portal-active:has(.coach-card[open]) .coach-stat{padding:8px}
+ body.portal-active:has(.coach-card[open]) .coach-stat strong{font-size:20px}
+ body.portal-active:has(.coach-card[open]) .coach-table-head{display:none}
+ body.portal-active:has(.coach-card[open]) .coach-summary{grid-template-columns:36px minmax(0,1fr) 12px;gap:8px;padding:10px;min-height:64px}
+ body.portal-active:has(.coach-card[open]) .coach-summary :is(.coach-meta,.coach-specialties,.coach-location,.coach-status-group,.completeness-tag,.quick-menu){display:none}
+ body.portal-active:has(.coach-card[open]) .coach-summary::after{grid-column:3;grid-row:1}
+ body.portal-active:has(.coach-card[open]) .coach-row-portrait,body.portal-active:has(.coach-card[open]) .coach-row-portrait :is(.photo-slot,.thumb,.avatar){width:36px;height:36px}
+ body.portal-active .coach-details .account-manage-grid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+}
+@media(max-width:1099px){body.portal-active .coach-details{width:100vw;box-sizing:border-box}body.portal-active .coach-drawer-expand{display:none}}
+body.portal-active .coach-card.coach-fullscreen[open] .coach-details{width:100vw;z-index:76}

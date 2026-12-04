@@ -98,7 +98,7 @@ test('Momo is rule-based, draft-only, deduplicated and scheduled through the Wor
   assert.ok(worker.includes('path.includes("/momo")) return "management.ai"'));
   assert.match(migration, /CREATE TABLE IF NOT EXISTS momo_coach_followups/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS coach_contact_records/);
-  assert.match(adminJs, /Momo prepares rule-based profile follow-up drafts only/);
+  assert.match(adminJs, /ISAK prepares rule-based profile follow-up drafts only/);
   assert.match(adminJs, /Send approved email/);
   assert.doesNotMatch(worker, /sendManagementEmail\(env,[^)]*\);\s*\/\/ auto/);
 });
