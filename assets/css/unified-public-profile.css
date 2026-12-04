@@ -54,3 +54,10 @@ body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.publ
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface .facts>div{border-bottom-color:#416356}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial :is(a,button):focus-visible,body.pacer-portfolio :is(a,button):focus-visible{outline:2px solid #e8c779;outline-offset:3px}
 @media(max-width:720px){body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-heading.coach-editorial .profile-actions .button{min-height:48px;font-size:14px}}
+
+/* Mobile booking stays within reach without duplicating buttons or their handlers. */
+@media(max-width:720px){
+ body.mza-coach-public:not(.home-page):has(.coach-editorial #book:not([hidden])),body.pacer-portfolio:has(.pacer-hero .pacer-booking>a:first-child){padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+ body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-actions #book:not([hidden]),body.pacer-portfolio .pacer-hero .pacer-booking>a:first-child{position:fixed;inset-inline:12px;inset-block-end:calc(12px + env(safe-area-inset-bottom));width:calc(100% - 24px)!important;max-width:none!important;margin:0!important;min-height:50px;z-index:90;box-shadow:0 4px 20px #071c19a6}
+ body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-actions{padding-top:10px}
+}
