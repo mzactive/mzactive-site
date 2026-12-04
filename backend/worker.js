@@ -1697,7 +1697,7 @@ async function momoBookingEmail(env, id, type, status, recipient) {
     await queueCoachEmail(env, {
       eventKey: `momo_booking:${type}:${id}:${status}`,
       to, subject: "ISAK | MZActive booking update · تحديث طلب الحجز",
-      body: label.join("\n\n") + link + (status === "reminder" && !pacer ? "\n\nReminder preferences · تفضيلات التذكير: https://mzactive.com" + MOMO_ONBOARDING_URL : "") + "\n\nMomo · MZActive",
+      body: label.join("\n\n") + link + (status === "reminder" && !pacer ? "\n\nReminder preferences · تفضيلات التذكير: https://mzactive.com" + MOMO_ONBOARDING_URL : "") + "\n\nISAK · MZActive",
       momoReminder: status === "reminder",
     });
   } catch (error) { console.error("ISAK booking email:", error.message); }
@@ -2183,6 +2183,14 @@ async function sendMomoProfileReminders(env, scheduledTime) {
         OR CASE WHEN json_valid(p.specialties_json) THEN COALESCE(json_array_length(p.specialties_json),0) ELSE 0 END=0
         OR (p.profile_photo_bytes IS NULL AND COALESCE(p.profile_photo_url,'')=''))
     UNION ALL
+    SELECT u.id,u.email,u.created_at,p.display_name,'pacer' AS kind,NULL,0
+    FROM users u JOIN pacer_profiles p ON p.user_id=u.id
+    WHERE p.status IN ('pending','approved')
+      AND (trim(COALESCE(p.display_name,''))='' OR trim(COALESCE(p.bio,''))=''
+        OR trim(COALESCE(p.city,''))='' OR trim(COALESCE(p.country,''))=''
+        OR CASE WHEN json_valid(p.distances_json) THEN COALESCE(json_array_length(p.distances_json),0) ELSE 0 END=0
+        OR p.photo_bytes IS NULL)
+    UNION ALL
     SELECT u.id,u.email,u.created_at,m.display_name,'athlete' AS kind,NULL,0
     FROM users u LEFT JOIN member_sports_profiles m ON m.user_id=u.id
     WHERE NOT EXISTS (SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)
@@ -2201,18 +2209,19 @@ async function sendMomoProfileReminders(env, scheduledTime) {
   for (const row of rows.results || []) {
     const to = emailValue(row.email);
     if (!to) continue;
-    const coach = row.kind === "coach";
-    const url = "https://mzactive.com" + (coach ? MOMO_ONBOARDING_URL : "/dashboard.html?momo=onboarding#athleteProfilePanel");
+    const coach = row.kind === "coach", pacer = row.kind === "pacer";
+    const url = "https://mzactive.com" + (coach ? MOMO_ONBOARDING_URL : pacer ? "/pacer-dashboard.html" : "/dashboard.html?momo=onboarding#athleteProfilePanel");
     const subject = coach ? "MZActive | Complete your coach profile · أكمل ملفك التدريبي"
-      : "MZActive | Complete your athlete profile · أكمل ملفك الرياضي";
+      : pacer ? "MZActive | Complete your Pacer profile · أكمل ملف مرافق الجري" : "MZActive | Complete your athlete profile · أكمل ملفك الرياضي";
     const body = [
       ...(row.draft_ready ? ["ISAK prepared a biography for your review.", "أعدّ ISAK مسودة نبذة يمكنك مراجعتها."] : []),
       coach ? "ISAK can help you fill in the missing details in your coach profile and write a biography from your information."
-        : "Complete your athlete profile by adding your name, sports and training goals.",
+        : pacer ? "ISAK reminds you to complete any missing Pacer details: profile photo, biography, location and pacing distances." : "Complete your community member profile by adding your name, sports and training goals.",
       coach ? "يساعدك ISAK في استكمال البيانات الناقصة في ملف المدرب وصياغة نبذة من معلوماتك."
-        : "أكمل ملفك الرياضي بإضافة اسمك والرياضات التي تمارسها وأهدافك التدريبية.",
+        : pacer ? "يذكّرك ISAK باستكمال البيانات الناقصة في ملف مرافق الجري: الصورة الشخصية والنبذة والموقع ومسافات المرافقة." : "أكمل ملفك في المجتمع بإضافة اسمك والرياضات التي تمارسها وأهدافك التدريبية.",
       "Open your profile or turn off reminders · افتح ملفك أو أوقف التذكيرات",
       url,
+      ...(pacer ? ["Reminder preferences · تفضيلات التذكير: https://mzactive.com/dashboard.html?momo=onboarding"] : []),
     ].join("\n\n");
     await queueCoachEmail(env, {
       eventKey: `momo-profile:${row.kind}:${row.id}:${row.last_touch}`,
