@@ -106,6 +106,7 @@ test('ISAK fallback copy and links are localized for Arabic RTL', async ({ page 
 
 
 test('ISAK uses one workout atlas with page-specific behavior', async ({ page }) => {
+  test.setTimeout(90000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await openHomepage(page);
   const root=page.locator('#mz-assistant');
@@ -114,9 +115,9 @@ test('ISAK uses one workout atlas with page-specific behavior', async ({ page })
   await page.locator('#mz-assistant-toggle').click();
   const portrait=page.locator('.momo-chat-portrait');
   expect(await portrait.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain('momo-workout.avif');
-  await expect(root).toHaveAttribute('data-pose','stretch-right',{timeout:3500});
-  await expect(root).toHaveAttribute('data-pose','stretch-left',{timeout:3500});
-  await expect(root).toHaveAttribute('data-pose','invite',{timeout:15000});
+  for(const pose of ['side-stretch-right','side-stretch-left','deep-squat-mobility','plank','push-up-hold','overhead-reach','squat-hold','invite']){
+    await expect(root).toHaveAttribute('data-pose',pose,{timeout:13000});
+  }
   await expect(page.locator('#momo-chat-name')).toHaveText('ISAK');
   await page.waitForTimeout(4500);
   await expect(root).toHaveAttribute('data-pose','invite');

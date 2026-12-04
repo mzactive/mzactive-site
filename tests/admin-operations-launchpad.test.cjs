@@ -63,3 +63,12 @@ test('ISAK is the visible assistant identity in both languages',()=>{
   assert.match(source,/ISAK — your digital manager/);
   assert.match(read('backend/worker.js'),/You are ISAK,/);
 });
+
+test('ISAK has exactly 60 seconds of unique warmup poses',()=>{
+  const chat=read('assets/js/assistant-chat-v2.js');
+  const poses=[...chat.matchAll(/\{name:'([^']+)',duration:(\d+),frame:(\d+)\}/g)].filter(m=>m[1]!=='invite');
+  assert.equal(poses.length,7);
+  assert.equal(poses.reduce((sum,m)=>sum+Number(m[2]),0),60000);
+  assert.equal(new Set(poses.map(m=>m[1])).size,poses.length);
+  assert.equal(new Set(poses.map(m=>m[3])).size,poses.length);
+});
