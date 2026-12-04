@@ -96,12 +96,14 @@
   #mz-assistant.momo-paused .momo-sprite,#mz-assistant.momo-paused .momo-chat-portrait{animation-play-state:paused}
   #mz-assistant[data-pose=invite] .momo-sprite,#mz-assistant[data-pose=invite] .momo-chat-portrait{animation:momoBeckon 2s ease-in-out infinite}
   #mz-assistant.momo-greeting-glow .momo-ring{animation:momoPortal 1.3s ease-out both}
-  /* Quiet concierge: one welcome gesture, then a still, unobtrusive portrait. */
+  /* Isak finishes stretching with an inviting pose; no repeated workouts. */
   #mz-assistant #mz-assistant-toggle .momo-sprite,#mz-assistant .momo-chat-portrait{animation:none!important}
+  #mz-assistant[data-pose=invite]:not(.momo-paused) #mz-assistant-toggle .momo-sprite{animation:isakWelcome 8s ease-in-out infinite!important}
+  @keyframes isakWelcome{0%,75%,100%{transform:translateY(0) rotate(0)}82%{transform:translateY(-2px) rotate(-3deg)}90%{transform:translateY(-1px) rotate(2deg)}}
   body:has(dialog[open]) #mz-assistant{visibility:hidden!important;pointer-events:none!important}
   @keyframes momoWorkoutIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2px) scale(1.015)}}
   @keyframes momoBeckon{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-2px) rotate(-4deg) scale(1.04)}}
-  @media(prefers-reduced-motion:reduce){#mz-assistant .momo-chat-portrait,#mz-assistant #mz-assistant-toggle .momo-sprite{animation:none!important}}
+  @media(prefers-reduced-motion:reduce){#mz-assistant .momo-chat-portrait,#mz-assistant #mz-assistant-toggle .momo-sprite,#mz-assistant[data-pose=invite]:not(.momo-paused) #mz-assistant-toggle .momo-sprite{animation:none!important}}
   #mz-assistant .momo-chat-identity strong{color:#163d38}#mz-assistant .momo-chat-identity small{color:#52716b}
   #mz-assistant #mz-assistant-close{background:#f4f6f3;color:#183c39;border:0}
   #mz-assistant #mz-assistant-note{color:#667a73;border-top:1px solid #e9eeea;border-radius:0 0 20px 20px}
@@ -278,7 +280,7 @@
   const HOME_WORKOUT=[{name:'stretch-right',duration:2000,frame:0},{name:'stretch-left',duration:2000,frame:1}];
   const INVITATION=[{name:'invite',duration:3000,frame:9}];
   const isLanding=path==='/'||path==='/index.html';
-  const activePoses=isLanding?HOME_WORKOUT:category==='pacer'?INVITATION:[];
+  const activePoses=isLanding?HOME_WORKOUT:INVITATION;
   root.dataset.momoMode=isLanding?'workout':'invitation';
   function showFrame(name,frame){
     root.dataset.pose=name;
@@ -290,16 +292,17 @@
     clearTimeout(gestureEnd);clearTimeout(entranceTimer);
     root.classList.remove('momo-enter','momo-gesture','momo-greeting-glow');
     poseIndex=activePoses.length;
-    showFrame('rest',7);
+    showFrame('invite',9);
   }
   function scheduleGesture(){
-    if(gestureTimer||mascotHidden||document.hidden||motion.matches)return;
-    if(poseIndex>=activePoses.length){showFrame('rest',7);return;}
+    if(gestureTimer||mascotHidden||document.hidden)return;
+    if(motion.matches){showFrame('invite',9);return;}
+    if(poseIndex>=activePoses.length){showFrame('invite',9);return;}
     const pose=activePoses[poseIndex++];
     showFrame(pose.name,pose.frame);
     gestureTimer=setTimeout(()=>{gestureTimer=0;scheduleGesture()},pose.duration);
   }
-  showFrame('rest',7);
+  showFrame('invite',9);
   function refreshMascot(){
     launcher.hidden=mascotHidden||!panel.hidden;
     restore.hidden=!mascotHidden||!panel.hidden;
