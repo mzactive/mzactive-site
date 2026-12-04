@@ -3,7 +3,7 @@
   const lang = window.MZActiveLanguage, t = (en,ar) => lang.get()==='ar'?ar:en;
   const key = 'mzactive-provider-session';
   const base = window.MZACTIVE_API_BASE;
-  const tabs = {overview:['Overview','نظرة عامة'],athletes:['Athletes','الرياضيون'],coaches:['Coaches','المدربون'],pacers:['Pacers','المرافقون'],bookings:['Bookings','الحجوزات'],programs:['Training Programs','برامج التدريب'],messages:['Messages','الرسائل'],community:['Community','المجتمع'],articles:['Articles','المقالات'],trash:['Trash','المهملات'],ai:['Isak AI','إيساك الذكي'],reports:['Reports & Activity','التقارير والنشاط'],settings:['Settings','الإعدادات']};
+  const tabs = {overview:['Overview','نظرة عامة'],athletes:['Athletes','الرياضيون'],coaches:['Coaches','المدربون'],pacers:['Pacers','المرافقون'],bookings:['Bookings','الحجوزات'],programs:['Training Programs','برامج التدريب'],messages:['Messages','الرسائل'],community:['Community','المجتمع'],articles:['Articles','المقالات'],trash:['Trash','المهملات'],ai:['ISAK','ISAK'],reports:['Reports & Activity','التقارير والنشاط'],settings:['Settings','الإعدادات']};
   const TAB_PERMISSIONS = {athletes:'management.coaches',coaches:'management.coaches',pacers:'management.coaches',bookings:'management.bookings',programs:'management.coaches',messages:'management.coaches',community:'management.community',articles:'management.articles',trash:'management.view',ai:'management.ai',reports:'management.audit',settings:'super_admin'};
   const tabIcons = {overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',athletes:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 11a4 4 0 0 0 0-8 M22 21v-2a4 4 0 0 0-3-4',coaches:'M12 3 2 8l10 5 10-5-10-5 M6 10v6c4 4 8 4 12 0v-6 M22 8v6',pacers:'M3 18h18 M3 12h12 M3 6h6 M17 3l4 3-4 3 M21 6h-7',bookings:'M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2 M7 3v4 M17 3v4 M3 10h18 M8 15l2 2 5-5',programs:'M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h6',messages:'M3 5h18v14H3z M3 5l9 8 9-8',community:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2 M4 5a3 3 0 0 0 0 6 M20 5a3 3 0 0 1 0 6',articles:'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h5',trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',ai:'M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8L12 2z',reports:'M3 3v18h18 M7 16v-4 M12 16V7 M17 16v-7',settings:'M4 7h16 M4 17h16 M8 4v6 M16 14v6'};
   function navIcon(id){const box=node('span',null,'nav-icon');box.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',tabIcons[id]||tabIcons.overview);svg.append(path);box.append(svg);return box}
@@ -308,7 +308,7 @@
     await refresh();
   }
   async function momoFollowups(root){
-    const intro=node('p',t('Isak prepares rule-based profile follow-up drafts only. Nothing is sent automatically; every draft needs a human decision.','يجهّز Isak مسودات متابعة ملفات بقواعد ثابتة فقط. لا يُرسل أي شيء تلقائياً؛ كل مسودة تحتاج قراراً بشرياً.'),'momo-note');
+    const intro=node('p',t('ISAK prepares rule-based profile follow-up drafts only. Nothing is sent automatically; every draft needs a human decision.','يجهّز ISAK مسودات متابعة ملفات بقواعد ثابتة فقط. لا يُرسل أي شيء تلقائياً؛ كل مسودة تحتاج قراراً بشرياً.'),'momo-note');
     root.append(intro);
     const data=await api('admin/momo-followups').catch(()=>({followups:[]}));
     if(!(data.followups||[]).length){root.append(node('p',t('No open follow-ups.','لا توجد متابعات مفتوحة.'),'muted'));return}
@@ -605,14 +605,14 @@
     if(status!=='removed'&&status!=='rejected'){const media=node('div',null,'drawer-section-title');media.dataset.drawerSection='media';media.append(node('h4',t('Profile media','صور الملف')));c.append(media);upload(c,p);upload(c,p,'cover',t('Upload or replace cover (1 MB)','رفع صورة الغلاف أو استبدالها (١ ميغابايت)'))}
     if(canAi()&&['pending','approved'].includes(status)&&['coach','bodybuilding_coach'].includes(p.provider_type)
       &&(!String(p.bio||'').trim()||p.bio==='Profile awaiting completion by the provider.')){
-      const bioAsk=button(t('Ask Isak to write the bio','اطلب من إيساك كتابة النبذة'),async()=>{
+      const bioAsk=button(t('Ask ISAK to write the bio','اطلب من ISAK كتابة النبذة'),async()=>{
         bioAsk.disabled=true;
         try{
           const result=await api('admin/momo-bio-requests/'+encodeURIComponent(p.id),{method:'POST',body:{}});
           if(!result.created)notice(t('This biography was already requested or is complete.','طُلبت هذه النبذة مسبقاً أو اكتملت بالفعل.'));
-          else if(result.email_accepted)notice(t('Isak’s questions were sent to the coach.','أُرسلت أسئلة إيساك إلى المدرب.'),'success');
-          else if(result.dashboard_notified)notice(t('The coach has a Isak request in their account.','يظهر طلب إيساك في حساب المدرب.'),'success');
-          else notice(t('The request is available in the coach’s Isak panel.','الطلب متاح في لوحة إيساك بحساب المدرب.'));
+          else if(result.email_accepted)notice(t('ISAK’s questions were sent to the coach.','أُرسلت أسئلة ISAK إلى المدرب.'),'success');
+          else if(result.dashboard_notified)notice(t('The coach has a ISAK request in their account.','يظهر طلب ISAK في حساب المدرب.'),'success');
+          else notice(t('The request is available in the coach’s ISAK panel.','الطلب متاح في لوحة ISAK بحساب المدرب.'));
         }catch(error){bioAsk.disabled=false;notice(errorMessage(error),'error')}
       });
       c.append(bioAsk);
@@ -788,7 +788,7 @@
       }
     }else c.append(node('p',output.answer));
     if(content){
-      if(output.content_review?.reviewer==='momo')c.append(node('p',t('Isak approved the community post and website promotion.','اعتمد إيساك منشور المجتمع وترويج الموقع.')));
+      if(output.content_review?.reviewer==='momo')c.append(node('p',t('ISAK approved the community post and website promotion.','اعتمد ISAK منشور المجتمع وترويج الموقع.')));
       if(output.community_publication)c.append(node('p',t('Community posts published.','نُشر منشورا المجتمع.')));
       c.append(node('strong',task.approval_status==='pending'?t('Ad copy awaiting review','مسودة الإعلان بانتظار المراجعة'):t('Ad copy','مسودة الإعلان')+' · '+name(task.approval_status)));
       if(!output.community_publication&&managementIsAdmin){
@@ -959,8 +959,8 @@
   }
   function aiOverview(root,agents){
     const panel=node('section',null,'command-panel');
-    const head=node('div',null,'panel-head');head.append(node('h3',t('Isak activity','نشاط إيساك')));
-    head.append(button(t('Open Isak','فتح إيساك'),()=>go('ai')));panel.append(head);
+    const head=node('div',null,'panel-head');head.append(node('h3',t('ISAK activity','نشاط ISAK')));
+    head.append(button(t('Open ISAK','فتح ISAK'),()=>go('ai')));panel.append(head);
     panel.append(node('p',t(...labels.ai_disclaimer),'crm-note'));
     const list=node('div',null,'ai-list');
     const pending=(agents?.pending||[]).filter(task=>task.approval_status==='pending').slice(0,3);
@@ -982,12 +982,12 @@
     panel.append(status);root.append(panel);
     try{
       const config=await api('admin/momo-publication');
-      status.textContent=config.enabled?t('Enabled. Isak publishes eligible submitted coach profiles after 48 hours, respecting visibility, opt-outs and moderation holds.','مفعّل. ينشر إيساك ملفات المدربين المستوفية للشروط بعد ٤٨ ساعة مع احترام الخصوصية وإيقاف النشر والقيود الرقابية.'):t('Automatic publication is disabled on the server.','النشر التلقائي متوقف على الخادم.');
+      status.textContent=config.enabled?t('Enabled. ISAK publishes eligible submitted coach profiles after 48 hours, respecting visibility, opt-outs and moderation holds.','مفعّل. ينشر ISAK ملفات المدربين المستوفية للشروط بعد ٤٨ ساعة مع احترام الخصوصية وإيقاف النشر والقيود الرقابية.'):t('Automatic publication is disabled on the server.','النشر التلقائي متوقف على الخادم.');
       if(!config.enabled)return;
       const run=node('button',t('Run eligible publication now','شغّل النشر للمؤهلين الآن'));
       run.type='button';const result=node('p');result.setAttribute('role','status');panel.append(run,result);
       run.onclick=async()=>{
-        run.disabled=true;result.textContent=t('Running Isak…','جارٍ تشغيل إيساك…');
+        run.disabled=true;result.textContent=t('Running ISAK…','جارٍ تشغيل ISAK…');
         try{
           const response=await api('admin/momo-publication',{method:'POST',body:{}});
           result.textContent=response.enabled?t('Profiles published or updated: ','الملفات المنشورة أو المحدثة: ')+response.published:t('Automatic publication is disabled.','النشر التلقائي متوقف.');
@@ -1038,7 +1038,7 @@
     const timeLabel = node('label', t('Daily report time (Asia/Qatar)', 'وقت التقرير اليومي (توقيت قطر)'));
     const time = document.createElement('input'); time.type = 'time'; time.value = settings.report_time || '07:00';
     timeLabel.append(time);
-    const contentLabel = node('label', t('Let Isak publish a weekly community post in both languages', 'اسمح لإيساك بنشر منشور أسبوعي للمجتمع باللغتين'));
+    const contentLabel = node('label', t('Let ISAK publish a weekly community post in both languages', 'اسمح لISAK بنشر منشور أسبوعي للمجتمع باللغتين'));
     const autoPost = document.createElement('input');
     autoPost.type = 'checkbox';
     autoPost.checked = Boolean(settings.momo_community_automatic);
@@ -1124,9 +1124,9 @@
       const hero=node('div',null,'operations-momo');
       const copy=node('div');
       copy.append(node('span',t('MZACTIVE / DIGITAL OPERATIONS','MZACTIVE / العمليات الرقمية'),'operations-eyebrow'),
-        node('h3',t('Isak — your digital manager','إيساك — مديرك الرقمي')),
+        node('h3',t('ISAK — your digital manager','ISAK — مديرك الرقمي')),
         node('p',t('Manage profile follow-ups, content drafts, promotions and activity using your existing AI tools.','أدر متابعة الملفات ومسودات المحتوى والترويج والنشاط عبر أدوات الذكاء الاصطناعي الحالية.')));
-      const open=node('button',t('Open Isak workspace','افتح مساحة إيساك'),'operations-primary');
+      const open=node('button',t('Open ISAK workspace','افتح مساحة ISAK'),'operations-primary');
       open.type='button';open.onclick=()=>go('ai');hero.append(copy,open);section.append(hero);
     }
     const shortcuts=[
@@ -1845,7 +1845,7 @@
       for(const [value,label] of [['coaches',['Coach directory','دليل المدربين']],['community',['Community','المجتمع']]]){
         const option=node('option',t(...label));option.value=value;topics.append(option);
       }
-      const contentLabel=node('label',t('Isak content topic','موضوع محتوى إيساك'));
+      const contentLabel=node('label',t('ISAK content topic','موضوع محتوى ISAK'));
       contentLabel.append(topics);
       root.append(contentLabel,button(t('Draft posts and promotions','صُغ مسودات المنشورات والترويج'),async()=>{
         try{
@@ -1858,7 +1858,7 @@
       }));
       group(root,t('Recent runs','آخر عمليات التنفيذ'),tasks.slice(0,30),taskCard);
       await aiCoachSettings(root);
-      root.append(node('h3',t('Isak follow-ups','متابعات Isak')));
+      root.append(node('h3',t('ISAK follow-ups','متابعات ISAK')));
       await momoFollowups(root);return;
     }
     if(tab==='programs'){await programsSection(root);return}
