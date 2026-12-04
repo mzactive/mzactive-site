@@ -42,6 +42,8 @@ for(const ar of [false,true])test('unified coach and pacer portraits and card na
  await expect(page.locator('#coachContact')).toBeVisible();
  await page.locator('#contactClose').click();
  await expect(page.locator('#bio')).toBeVisible();
+ await expect(page.locator('.about-card')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+ await expect(page.locator('.about-card')).toHaveCSS('border-radius','0px');
  await expect(page.locator('html')).toHaveAttribute('dir',ar?'rtl':'ltr');
  await page.goto('/pacer.html');
  await page.locator('#pacerGrid .pacer-card h3').click();
