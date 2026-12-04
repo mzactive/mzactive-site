@@ -3,7 +3,7 @@
   const lang = window.MZActiveLanguage, t = (en,ar) => lang.get()==='ar'?ar:en;
   const key = 'mzactive-provider-session';
   const base = window.MZACTIVE_API_BASE;
-  const tabs = {overview:['Overview','نظرة عامة'],athletes:['Athletes','الرياضيون'],coaches:['Coaches','المدربون'],pacers:['Pacers','المرافقون'],bookings:['Bookings','الحجوزات'],programs:['Training Programs','برامج التدريب'],messages:['Messages','الرسائل'],community:['Community','المجتمع'],articles:['Articles','المقالات'],trash:['Trash','المهملات'],ai:['AI Brain','المساعد الذكي'],reports:['Reports & Activity','التقارير والنشاط'],settings:['Settings','الإعدادات']};
+  const tabs = {overview:['Overview','نظرة عامة'],athletes:['Athletes','الرياضيون'],coaches:['Coaches','المدربون'],pacers:['Pacers','المرافقون'],bookings:['Bookings','الحجوزات'],programs:['Training Programs','برامج التدريب'],messages:['Messages','الرسائل'],community:['Community','المجتمع'],articles:['Articles','المقالات'],trash:['Trash','المهملات'],ai:['Momo AI','مومو الذكي'],reports:['Reports & Activity','التقارير والنشاط'],settings:['Settings','الإعدادات']};
   const TAB_PERMISSIONS = {athletes:'management.coaches',coaches:'management.coaches',pacers:'management.coaches',bookings:'management.bookings',programs:'management.coaches',messages:'management.coaches',community:'management.community',articles:'management.articles',trash:'management.view',ai:'management.ai',reports:'management.audit',settings:'super_admin'};
   const tabIcons = {overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',athletes:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 11a4 4 0 0 0 0-8 M22 21v-2a4 4 0 0 0-3-4',coaches:'M12 3 2 8l10 5 10-5-10-5 M6 10v6c4 4 8 4 12 0v-6 M22 8v6',pacers:'M3 18h18 M3 12h12 M3 6h6 M17 3l4 3-4 3 M21 6h-7',bookings:'M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2 M7 3v4 M17 3v4 M3 10h18 M8 15l2 2 5-5',programs:'M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h6',messages:'M3 5h18v14H3z M3 5l9 8 9-8',community:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2 M4 5a3 3 0 0 0 0 6 M20 5a3 3 0 0 1 0 6',articles:'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h5',trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',ai:'M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8L12 2z',reports:'M3 3v18h18 M7 16v-4 M12 16V7 M17 16v-7',settings:'M4 7h16 M4 17h16 M8 4v6 M16 14v6'};
   function navIcon(id){const box=node('span',null,'nav-icon');box.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',tabIcons[id]||tabIcons.overview);svg.append(path);box.append(svg);return box}
@@ -959,8 +959,8 @@
   }
   function aiOverview(root,agents){
     const panel=node('section',null,'command-panel');
-    const head=node('div',null,'panel-head');head.append(node('h3',t('AI Brain','المساعد الذكي')));
-    head.append(button(t('Open AI Brain','فتح المساعد الذكي'),()=>go('ai')));panel.append(head);
+    const head=node('div',null,'panel-head');head.append(node('h3',t('Momo activity','نشاط مومو')));
+    head.append(button(t('Open Momo','فتح مومو'),()=>go('ai')));panel.append(head);
     panel.append(node('p',t(...labels.ai_disclaimer),'crm-note'));
     const list=node('div',null,'ai-list');
     const pending=(agents?.pending||[]).filter(task=>task.approval_status==='pending').slice(0,3);
@@ -1094,12 +1094,47 @@
     for(const [field,label] of rows){const row=node('article',null,'action-row');row.append(node('span',t(...label)),node('strong',Number(snapshot?.[field]||0)));list.append(row)}
     panel.append(list);root.append(panel);
   }
+  // Permission-aware shortcuts reuse the existing authenticated management routes.
+  function operationsLaunchpad(root){
+    const section=node('section',null,'operations-launchpad');
+    section.setAttribute('aria-label',t('Operations center','مركز العمليات'));
+    if(canAi()){
+      const hero=node('div',null,'operations-momo');
+      const copy=node('div');
+      copy.append(node('span',t('MZACTIVE / DIGITAL OPERATIONS','MZACTIVE / العمليات الرقمية'),'operations-eyebrow'),
+        node('h3',t('Momo — your digital manager','مومو — مديرك الرقمي')),
+        node('p',t('Manage profile follow-ups, content drafts, promotions and activity using your existing AI tools.','أدر متابعة الملفات ومسودات المحتوى والترويج والنشاط عبر أدوات الذكاء الاصطناعي الحالية.')));
+      const open=node('button',t('Open Momo workspace','افتح مساحة مومو'),'operations-primary');
+      open.type='button';open.onclick=()=>go('ai');hero.append(copy,open);section.append(hero);
+    }
+    const shortcuts=[
+      ['coaches',['Coaches','المدربون'],['Profiles and verification','الملفات والتحقق']],
+      ['pacers',['Pacers','مرافقو الجري'],['Race support profiles','ملفات مرافقة السباقات']],
+      ['athletes',['Athletes','الرياضيون'],['Member directory','دليل الأعضاء']],
+      ['bookings',['Bookings','الحجوزات'],['Requests and sessions','الطلبات والجلسات']],
+      ['community',['Community & clubs','المجتمع والأندية'],['Groups, posts and challenges','المجموعات والمنشورات والتحديات']],
+      ['articles',['Content','المحتوى'],['Article management','إدارة المقالات']],
+      ['reports',['Activity','النشاط'],['Reports and audit history','التقارير وسجل التدقيق']],
+      ['settings',['Settings','الإعدادات'],['Management controls','أدوات الإدارة']]
+    ];
+    const grid=node('div',null,'operations-shortcuts');
+    for(const [id,label,description] of shortcuts){
+      if(!managementIsAdmin&&TAB_PERMISSIONS[id]&&!managementPermissions.includes(TAB_PERMISSIONS[id]))continue;
+      const b=node('button',null,'operations-shortcut');b.type='button';
+      const words=node('span',null,'operations-shortcut-copy');
+      words.append(node('strong',t(...label)),node('small',t(...description)));
+      b.append(navIcon(id),words);b.onclick=()=>go(id);grid.append(b);
+    }
+    if(grid.childElementCount)section.append(grid);
+    if(section.childElementCount)root.append(section);
+  }
   function renderDashboard(data,container,agents){
     const root=container||node('div');root.replaceChildren();
     const counts=data?.counts||{},snapshot=agents?.snapshot||null,hasSnapshot=!!snapshot&&Object.keys(snapshot).length>0;
     const intro=node('div',null,'overview-intro'),heading=node('div');
     heading.append(node('h3',t('Command overview','نظرة عامة تنفيذية')),node('p',t('Every figure below comes from live records and your current permissions.','كل رقم أدناه من سجلات مباشرة ووفق صلاحياتك الحالية.')));
     intro.append(heading);root.append(intro);
+    operationsLaunchpad(root);
     const grid=node('div',null,'command-grid dashboard-grid');
     if(hasSnapshot)dashboardCard(grid,'athletes',['Athlete accounts','حسابات الرياضيين'],snapshot.registered_athletes,['Verified directory','دليل موثق'],'athletes');
     if(hasSnapshot)dashboardCard(grid,'coaches',['Coach applications','طلبات المدربين'],Number(counts.coaches!=null?counts.coaches:(snapshot.pending_provider_profiles||0)),[t('Approved professionals: ','المختصون المعتمدون: ')+Number(snapshot.approved_providers||0),t('Pending applications: ','الطلبات المعلقة: ')+Number(snapshot.pending_provider_profiles||0)],'coaches');
