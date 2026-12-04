@@ -488,3 +488,68 @@ test('Momo publishes only ready public coaches and preserves verification, priva
   }
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM owner_agent_activity WHERE action='momo_profile_published'").get().count, 2);
 });
+
+test('Momo prepares bilingual website promotions and can publish reviewed community posts only once', async (t) => {
+  const { env, db } = makeEnv();
+  env.RESEND_API_KEY = '';
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-04T09:00:00Z') });
+  const admin = await adminToken(env);
+  const coach = await registerCoach(env, 'content-coach@example.test');
+  await call(env, 'admin/assistant', 'POST', { task: 'marketing', content_topic: 'community', prompt: 'Training habits' }, coach.token, 403);
+
+  const draft = await call(env, 'admin/assistant', 'POST', { task: 'marketing', content_topic: 'community', prompt: 'Training habits' }, admin);
+  const row = () => db.prepare('SELECT * FROM owner_agent_tasks WHERE id=?').get(draft.task_id);
+  const content = JSON.parse(row().output_json).content;
+  assert.equal(row().approval_status, 'pending');
+  assert.equal(content.href, '/community.html');
+  for (const locale of ['en','ar']) {
+    assert.ok(content[locale].community_post);
+    assert.ok(content[locale].website_promo);
+    assert.ok(content[locale].ad_copy);
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM community_posts').get().count, 0);
+
+  const decision = { decision: 'approved', publish_community: true };
+  await call(env, 'admin/agents/' + draft.task_id, 'PATCH', decision, coach.token, 403);
+  await call(env, 'admin/agents/' + draft.task_id, 'PATCH', { ...decision, decision: 'rejected' }, admin, 400);
+  const published = await call(env, 'admin/agents/' + draft.task_id, 'PATCH', decision, admin);
+  assert.equal(published.post_ids.length, 2);
+  await call(env, 'admin/agents/' + draft.task_id, 'PATCH', decision, admin, 409);
+  const posts = db.prepare('SELECT language,status,body FROM community_posts ORDER BY language').all();
+  assert.deepEqual(posts.map(({ language,status,body }) => [language,status,body]), [
+    ['ar','published',content.ar.community_post], ['en','published',content.en.community_post],
+  ]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM owner_agent_activity WHERE action='momo_community_published'").get().count, 1);
+
+  const tick = { scheduledTime: Date.now() };
+  await Promise.all([worker.scheduled(tick, env), worker.scheduled(tick, env)]);
+  const scheduled = db.prepare("SELECT * FROM owner_agent_tasks WHERE source='scheduled' AND title='Momo website content'").all();
+  assert.equal(scheduled.length, 1);
+  assert.equal(scheduled[0].approval_status, 'pending');
+  assert.ok(['/coaches.html','/community.html'].includes(JSON.parse(scheduled[0].output_json).content.href));
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM community_posts').get().count, 2);
+});
+
+test('a one-time admin setting lets Momo publish only its weekly website community template', async (t) => {
+  const { env, db } = makeEnv();
+  env.RESEND_API_KEY = '';
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-04T09:00:00Z') });
+  const admin = await adminToken(env);
+  const enabled = await call(env, 'admin/ai-brain', 'PATCH', { confirm: true, momo_community_automatic: true }, admin);
+  assert.equal(enabled.settings.momo_community_automatic, true);
+  const tick = () => worker.scheduled({ scheduledTime: Date.now() }, env);
+  await Promise.all([tick(), tick()]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM community_posts WHERE status='published'").get().count, 2);
+  const task = db.prepare("SELECT * FROM owner_agent_tasks WHERE source='scheduled' AND title='Momo website content'").get();
+  assert.equal(task.approval_status, 'approved');
+  assert.equal(JSON.parse(task.output_json).content.source, 'template');
+  const audit = db.prepare("SELECT actor_user_id,details_json FROM owner_agent_activity WHERE action='momo_community_published'").get();
+  assert.equal(audit.actor_user_id, null);
+  assert.equal(JSON.parse(audit.details_json).automatic, true);
+
+  t.mock.timers.tick(7 * 86400000);
+  const login = await call(env, 'auth/login', 'POST', { email: env.ADMIN_EMAILS, password: PASSWORD });
+  await call(env, 'admin/ai-brain', 'PATCH', { confirm: true, momo_community_automatic: false }, login.token);
+  await tick();
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM community_posts WHERE status='published'").get().count, 2);
+});

@@ -1,3 +1,4 @@
+import { momoContentDraft } from "./momo-content.js";
 import { handleCommunityEventAlerts, deliverCommunityEventAlerts } from "./community-event-alerts.js";
 import { wellnessApi } from "./athlete-wellness.js";
 import { coachLibraryApi } from "./coach-library.js";
@@ -533,15 +534,48 @@ async function ownerAssistant(request, env) {
   if (!body || !["operations","marketing","support","monitoring","analytics","growth","community"].includes(task) || !prompt) {
     return reply(request, env, { error: "assistant_prompt_required" }, 400);
   }
-  const outcome = await runOwnerAnalysis(env, task, prompt, "manual");
+  const contentTopic = task === "marketing" && ["coaches","community"].includes(body.content_topic) ? body.content_topic : "";
+  const outcome = await runOwnerAnalysis(env, task, prompt, "manual", undefined, contentTopic);
   return reply(request, env, outcome, outcome.answer ? 200 : outcome.error === "daily_limit_reached" ? 429 : 503);
 }
 
-async function runOwnerAnalysis(env, task, prompt, source, taskId=randomId()) {
+// Call after the pending-to-approved transition in the same D1 batch.
+function momoCommunityPublication(env, taskId, publisherId, actorId, content, postIds, now) {
+  return [
+    env.DB.prepare(`INSERT INTO owner_agent_activity(id,actor_user_id,agent_type,action,status,details_json,created_at)
+      SELECT ?,?,'marketing','momo_community_published','completed',?,? WHERE changes()=1`)
+      .bind(randomId(),actorId,JSON.stringify({ task_id:taskId, post_ids:postIds, automatic:!actorId }),now),
+    env.DB.prepare(`INSERT INTO community_posts(id,author_user_id,kind,body,language,status,created_at,updated_at,published_at)
+      SELECT ?,?,'post',?,'en','published',?,?,? WHERE changes()=1
+      UNION ALL SELECT ?,?,'post',?,'ar','published',?,?,? WHERE changes()=1`)
+      .bind(postIds[0],publisherId,content.en.community_post,now,now,now,postIds[1],publisherId,content.ar.community_post,now,now,now),
+  ];
+}
+
+async function publishScheduledMomoContent(env, taskId) {
+  const settings = await aiBrainSettings(env);
+  const publisher = settings.momo_community_publisher_id;
+  if (!publisher) return;
+  const task = await env.DB.prepare(`SELECT output_json FROM owner_agent_tasks WHERE id=? AND source='scheduled' AND approval_status='pending'`)
+    .bind(taskId).first();
+  const content = safeParse(task?.output_json)?.content;
+  if (content?.source !== "template" || !content.en?.community_post || !content.ar?.community_post) return;
+  const postIds = [randomId(),randomId()], now = new Date().toISOString();
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE owner_agent_tasks SET approval_status='approved' WHERE id=? AND approval_status='pending'
+      AND output_json=? AND EXISTS(SELECT 1 FROM ai_brain_settings s JOIN users u ON u.id=s.momo_community_publisher_id
+        WHERE s.id=1 AND u.id=? AND u.role='admin' AND u.is_super_admin=1 AND u.account_status='active' AND u.profile_visibility='public')`)
+      .bind(taskId,task.output_json,publisher),
+    ...momoCommunityPublication(env, taskId, publisher, null, content, postIds, now),
+  ]);
+}
+
+async function runOwnerAnalysis(env, task, prompt, source, taskId=randomId(), contentTopic="") {
   const now = new Date().toISOString();
   const claim = await env.DB.prepare(`INSERT INTO owner_agent_tasks(id,agent_type,source,title,status,approval_status,input_json,created_at,started_at)
     VALUES(?,?,?,?,'running','not_required',?,?,?) ON CONFLICT(id) DO NOTHING`)
-    .bind(taskId,task,source,taskPromptTitle(task),JSON.stringify({prompt, agent:task}),now,now).run();
+    .bind(taskId,task,source,contentTopic ? "Momo website content" : taskPromptTitle(task),
+      JSON.stringify({prompt, agent:contentTopic ? "momo" : task, ...(contentTopic ? { content_topic:contentTopic } : {})}),now,now).run();
   if (!claim.meta.changes) return {task_id:taskId};
   const guides = {
     operations: "Turn the request into a concise operational checklist with owners, priorities, and verification steps. Do not claim that changes were made.",
@@ -553,6 +587,19 @@ async function runOwnerAnalysis(env, task, prompt, source, taskId=randomId()) {
     analytics: "Turn the supplied business data into a short decision summary with trends, caveats, and concrete next metrics to track. Do not infer causation or invent missing data.",
   };
   try {
+    if (contentTopic) {
+      const auto = source === "scheduled" && Boolean((await aiBrainSettings(env)).momo_community_publisher_id);
+      const content = await momoContentDraft(env, contentTopic, prompt, reserveAssistantRequest, text, auto);
+      const answer = "Momo website content · محتوى الموقع من مومو";
+      const completedAt = new Date().toISOString();
+      await env.DB.batch([
+        env.DB.prepare("UPDATE owner_agent_tasks SET status='completed',approval_status='pending',output_json=?,completed_at=? WHERE id=?")
+          .bind(JSON.stringify({ answer, content }),completedAt,taskId),
+        env.DB.prepare("INSERT INTO owner_agent_activity(id,agent_type,action,status,details_json,created_at) VALUES(?,?,'momo_content_drafted','completed',?,?)")
+          .bind(randomId(),task,JSON.stringify({ task_id:taskId, topic:contentTopic }),completedAt),
+      ]);
+      return { answer, task_id:taskId };
+    }
     const snapshot = await ownerBusinessSnapshot(env);
     if (task === "monitoring") {
       snapshot.website = {};
@@ -1566,6 +1613,7 @@ async function aiBrainOverview(env) {
       report_time: settings.report_time,
       timezone: settings.timezone,
       admin_email: settings.admin_email,
+      momo_community_automatic: Boolean(settings.momo_community_publisher_id),
       last_report_at: settings.last_report_at || null,
       last_report_status: settings.last_report_status,
       updated_at: settings.updated_at,
@@ -4699,16 +4747,19 @@ async function adminApplications(request, env, user) {
     if (body?.confirm !== true) return reply(request, env, { error: "confirmation_required" }, 400);
     const enabled = body.notifications_enabled;
     const reportTime = body.report_time;
+    const automatic = body.momo_community_automatic;
+    if (automatic !== undefined && typeof automatic !== "boolean") return reply(request, env, { error: "invalid_content_setting" }, 400);
     if (enabled !== undefined && typeof enabled !== "boolean") return reply(request, env, { error: "invalid_notification_setting" }, 400);
     if (reportTime !== undefined && (typeof reportTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(reportTime))) {
       return reply(request, env, { error: "invalid_report_time" }, 400);
     }
-    if (enabled === undefined && reportTime === undefined) return reply(request, env, { error: "no_settings_provided" }, 400);
+    if (enabled === undefined && reportTime === undefined && automatic === undefined) return reply(request, env, { error: "no_settings_provided" }, 400);
     const now = new Date().toISOString();
-    await env.DB.prepare("UPDATE ai_brain_settings SET notifications_enabled=COALESCE(?,notifications_enabled),report_time=COALESCE(?,report_time),updated_at=? WHERE id=1")
-      .bind(enabled === undefined ? null : Number(enabled), reportTime || null, now).run();
+    await env.DB.prepare(`UPDATE ai_brain_settings SET notifications_enabled=COALESCE(?,notifications_enabled),report_time=COALESCE(?,report_time),
+      momo_community_publisher_id=CASE WHEN ? THEN ? ELSE momo_community_publisher_id END,updated_at=? WHERE id=1`)
+      .bind(enabled === undefined ? null : Number(enabled), reportTime || null, Number(automatic !== undefined), automatic ? user.id : null, now).run();
     await env.DB.prepare("INSERT INTO owner_agent_activity(id,actor_user_id,agent_type,action,status,details_json,created_at) VALUES(?,?,'owner','ai_brain_settings_updated','completed',?,?)")
-      .bind(randomId(), user.id, JSON.stringify({ notifications_enabled: enabled, report_time: reportTime }), now).run();
+      .bind(randomId(), user.id, JSON.stringify({ notifications_enabled: enabled, report_time: reportTime, momo_community_automatic: automatic }), now).run();
     return reply(request, env, { updated: true, settings: (await aiBrainOverview(env)).settings });
   }
   if (request.method === "POST" && path === "/api/admin/ai-brain/test-email") {
@@ -4868,13 +4919,23 @@ async function adminApplications(request, env, user) {
     if (!task) return reply(request, env, { error: "agent_task_not_found" }, 404);
     if (!safeParse(task.output_json)?.answer || task.status !== "completed" || task.approval_status !== "pending") return reply(request, env, { error: "agent_task_not_pending" }, 409);
     const now = new Date().toISOString();
+    const publish = body.publish_community === true;
+    const content = safeParse(task.output_json)?.content;
+    const href = content?.href;
+    const en = text(content?.en?.community_post, 600), ar = text(content?.ar?.community_post, 600);
+    if (publish && !isSuperAdmin(user)) return reply(request, env, { error: "admin_required" }, 403);
+    if (publish && (decision !== "approved" || !en || !ar || !["/coaches.html","/community.html"].includes(href))) {
+      return reply(request, env, { error: "invalid_content_draft" }, 400);
+    }
+    const postIds = publish ? [randomId(),randomId()] : [];
     const [updated] = await env.DB.batch([
       env.DB.prepare("UPDATE owner_agent_tasks SET approval_status=? WHERE id=? AND approval_status='pending'").bind(decision,task.id),
-      env.DB.prepare("INSERT INTO owner_agent_activity(id,actor_user_id,agent_type,action,status,details_json,created_at) SELECT ?,?,'owner',?,?,?,? WHERE changes()=1")
-        .bind(randomId(),user.id,decision,decision,JSON.stringify({task_id:task.id}),now)
+      ...(publish ? momoCommunityPublication(env, task.id, user.id, user.id, content, postIds, now)
+        : [env.DB.prepare("INSERT INTO owner_agent_activity(id,actor_user_id,agent_type,action,status,details_json,created_at) SELECT ?,?,'owner',?,?,?,? WHERE changes()=1")
+          .bind(randomId(),user.id,decision,decision,JSON.stringify({task_id:task.id}),now)]),
     ]);
     if (!updated.meta.changes) return reply(request,env,{error:"agent_task_not_pending"},409);
-    return reply(request, env, { updated: true, decision, task_id: task.id });
+    return reply(request, env, { updated: true, decision, task_id: task.id, ...(publish ? { post_ids:postIds } : {}) });
   }
   if (request.method === "GET" && requestUrl.pathname === "/api/admin/blog") {
     const posts = await env.DB.prepare(`SELECT b.id,b.title,b.summary,b.body,b.language,b.status,b.created_at,p.display_name AS coach_name
@@ -6278,7 +6339,15 @@ export default {
     const tasks = ["operations","monitoring","analytics","marketing","growth","community"];
     const task = tasks[hour % tasks.length];
     const id = "00000000-0000-4000-8000-" + hour.toString(16).padStart(12,"0");
-    await runOwnerAnalysis(env,task,"Review current aggregate platform data. Give one specific recommendation and draft the owner's next action in English and Arabic.","scheduled",id);
+    const qatar = qatarClock(event.scheduledTime || Date.now());
+    const editorialSlot = task === "marketing" && qatar.time === "12:00"
+      && new Date(qatar.date + "T12:00:00Z").getUTCDay() === 5;
+    const contentTopic = editorialSlot ? (Math.floor(hour / 168) % 2 ? "community" : "coaches") : "";
+    const prompt = editorialSlot
+      ? `Prepare a bilingual community post, website promotion and ad draft for the selected ${contentTopic} page.`
+      : "Review current aggregate platform data. Give one specific recommendation and draft the owner's next action in English and Arabic.";
+    await runOwnerAnalysis(env,task,prompt,"scheduled",id,contentTopic);
+    if (editorialSlot) await publishScheduledMomoContent(env, id);
   },
 };
 

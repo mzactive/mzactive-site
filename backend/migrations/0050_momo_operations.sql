@@ -34,3 +34,6 @@ CREATE TABLE momo_prepared_profiles (
 -- always wins, and opt-in still requires public visibility and eligibility.
 ALTER TABLE user_notification_preferences ADD COLUMN momo_auto_publish_enabled INTEGER
   CHECK (momo_auto_publish_enabled IN (0, 1));
+
+-- One-time owner opt-in for weekly organic posts. Ads are drafts only.
+ALTER TABLE ai_brain_settings ADD COLUMN momo_community_publisher_id TEXT REFERENCES users(id) ON DELETE SET NULL;
