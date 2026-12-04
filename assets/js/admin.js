@@ -997,11 +997,10 @@
     autoPost.checked = Boolean(settings.momo_community_automatic);
     contentLabel.append(autoPost);
     const controls = node('div', null, 'crm-actions');
-    controls.append(toggleLabel, timeLabel, contentLabel);
-    const save = button(t('Save Momo and email settings', 'حفظ إعدادات مومو والبريد'), async () => {
-      if (!window.confirm(t('Save the selected Momo publishing and email settings?', 'هل تريد حفظ إعدادات نشر مومو والبريد المحددة؟'))) return;
-      const publishing = autoPost.checked === Boolean(settings.momo_community_automatic) ? {} : { momo_community_automatic: autoPost.checked };
-      await api('admin/ai-brain', { method: 'PATCH', body: { notifications_enabled: toggle.checked, report_time: time.value, ...publishing, confirm: true } });
+    controls.append(toggleLabel, timeLabel);
+    const save = button(t('Save notification settings', 'حفظ إعدادات الإشعارات'), async () => {
+      if (!window.confirm(t('Save AI Brain notification settings?', 'حفظ إعدادات إشعارات MZ AI Brain؟'))) return;
+      await api('admin/ai-brain', { method: 'PATCH', body: { notifications_enabled: toggle.checked, report_time: time.value, confirm: true } });
       notice(t('AI Brain settings saved.', 'تم حفظ إعدادات MZ AI Brain.'), 'success');
       await render();
     });
@@ -1017,7 +1016,13 @@
       notice(t('Report generated.', 'تم إنشاء التقرير.') + (result.email?.ok ? ' ' + t('Email delivered.', 'تم تسليم البريد.') : ''), 'success');
       await render();
     });
-    controls.append(save, sendTest, runNow);
+    const savePublishing = button(t('Save automatic posting', 'حفظ النشر التلقائي'), async () => {
+      if (!window.confirm(t('Save the selected weekly community publishing setting?', 'هل تريد حفظ إعداد النشر الأسبوعي للمجتمع؟'))) return;
+      await api('admin/ai-brain', { method: 'PATCH', body: { momo_community_automatic: autoPost.checked, confirm: true } });
+      notice(t('Publishing preference saved.', 'حُفظ تفضيل النشر.'), 'success');
+      await render();
+    });
+    controls.append(save, sendTest, runNow, contentLabel, savePublishing);
     panel.append(controls);
     panel.append(node('small', t('Settings changes, test delivery and manual reports require explicit administrator confirmation. No payment or WhatsApp action is performed.', 'تتطلب تغييرات الإعدادات والتسليم التجريبي والتقارير اليدوية تأكيداً صريحاً من المسؤول. لا يتم تنفيذ أي دفع أو إجراء واتساب.')));
     root.append(panel);
