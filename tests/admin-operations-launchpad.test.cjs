@@ -17,7 +17,7 @@ function launch(admin, permissions, arabic=false){
   return {root,visited};
 }
 function all(n){return [n,...n.children.flatMap(all)]}
-test('admin launchpad exposes all eight authorized shortcuts and Isak',()=>{
+test('admin launchpad exposes all eight authorized shortcuts and ISAK',()=>{
   const {root,visited}=launch(true,[]);
   const buttons=all(root).filter(n=>n.tag==='button');
   assert.equal(buttons.length,9);
@@ -32,11 +32,11 @@ test('limited role receives only granted shortcuts',()=>{
   assert.deepEqual(visited,['community']);
 });
 test('no grant produces no launchpad',()=>assert.equal(launch(false,[]).root.children.length,0));
-test('Arabic AI grant shows Isak without admin settings',()=>{
+test('Arabic AI grant shows ISAK without admin settings',()=>{
   const {root,visited}=launch(false,['management.ai'],true);
   const buttons=all(root).filter(n=>n.tag==='button');
   assert.equal(buttons.length,1);
-  assert.match(buttons[0].text,/إيساك/);
+  assert.match(buttons[0].text,/ISAK/);
   buttons[0].onclick();assert.deepEqual(visited,['ai']);
 });
 test('admin source parses and assets share the updated version',()=>{
@@ -56,10 +56,10 @@ test('publication control remains owner-only and uses scheduled eligibility',()=
   assert.match(source,/async function momoPublicationPanel\(root\)/);
 });
 
-test('Isak is the visible assistant identity in both languages',()=>{
+test('ISAK is the visible assistant identity in both languages',()=>{
   const chat=read('assets/js/assistant-chat-v2.js');
-  assert.match(chat,/panel: 'Isak'/);
-  assert.match(chat,/panel: 'إيساك'/);
-  assert.match(source,/Isak — your digital manager/);
-  assert.match(read('backend/worker.js'),/You are Isak,/);
+  assert.match(chat,/panel: 'ISAK'/);
+  assert.match(chat,/panel: 'ISAK'/);
+  assert.match(source,/ISAK — your digital manager/);
+  assert.match(read('backend/worker.js'),/You are ISAK,/);
 });
