@@ -114,7 +114,9 @@ test('ISAK uses one workout atlas with page-specific behavior', async ({ page })
   await page.locator('#mz-assistant-toggle').click();
   const portrait=page.locator('.momo-chat-portrait');
   expect(await portrait.evaluate(el=>getComputedStyle(el,'::before').backgroundImage)).toContain('momo-workout.avif');
-  await expect(root).toHaveAttribute('data-pose','invite',{timeout:6500});
+  await expect(root).toHaveAttribute('data-pose','stretch-right',{timeout:3500});
+  await expect(root).toHaveAttribute('data-pose','stretch-left',{timeout:3500});
+  await expect(root).toHaveAttribute('data-pose','invite',{timeout:15000});
   await expect(page.locator('#momo-chat-name')).toHaveText('ISAK');
   await page.waitForTimeout(4500);
   await expect(root).toHaveAttribute('data-pose','invite');
