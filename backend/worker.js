@@ -355,14 +355,14 @@ function momoDirectoryResult(message,directory,language){
   if(!directory)return {answer:ar?"تعذر الوصول إلى الدليل الآن. يمكنك تصفح الموقع والمحاولة لاحقاً.":"I couldn't reach the directory. Please browse the website and try again later.",providers:[],source:"directory-unavailable"};
   const selected=directory.matches.slice(0,3);
   if(!selected.length){
-    return {answer:intent.kind==="general"?(ar?"مرحباً! أنا إيساك، مساعد MZActive. ما الرياضة أو الخدمة التي تبحث عنها؟ يمكنني مساعدتك في العثور على مدرب أو مرافق جري أو أخصائي.":"Hi! I'm Isak, the MZActive assistant. What sport or service are you looking for? I can help you find a coach, pacer or recovery specialist."):(ar?`لم أجد تطابقاً مؤكداً مع طلبك في الدليل الحالي. هل يناسبك توسيع البحث أو التدريب عن بُعد؟ ${link}`:`I couldn't find a confirmed match for your request. Would a broader search or online coaching work for you? ${link}`),providers:[],source: "directory"};
+    return {answer:intent.kind==="general"?(ar?"مرحباً! أنا ISAK، مساعد MZActive. ما الرياضة أو الخدمة التي تبحث عنها؟ يمكنني مساعدتك في العثور على مدرب أو مرافق جري أو أخصائي.":"Hi! I'm ISAK, the MZActive assistant. What sport or service are you looking for? I can help you find a coach, pacer or recovery specialist."):(ar?`لم أجد تطابقاً مؤكداً مع طلبك في الدليل الحالي. هل يناسبك توسيع البحث أو التدريب عن بُعد؟ ${link}`:`I couldn't find a confirmed match for your request. Would a broader search or online coaching work for you? ${link}`),providers:[],source: "directory"};
   }
   const intro=ar?"وجدت ملفات معتمدة حقيقية تناسب بحثك:":"I found real approved profiles for your search:";
   const lines=selected.map(p=>[p.display_name,p.city,p.specialties.slice(0,2).join(" · ")].filter(Boolean).join(" — ")+"\n"+p.profile_url);
   return {answer:[intro,...lines,ar?"اختر الملف المناسب واضغط على زر طلب الحجز. الطلب ليس حجزاً مؤكداً ولا يتطلب الدفع الآن.":"Choose a profile and request a session. A request is not a confirmed booking and no payment is collected now."].join("\n\n"),providers:selected.map(momoPublicResult),source: "directory"};
 }
 const MOMO_KNOWLEDGE = [
- "You are Isak, the friendly MZActive AI sports concierge and ethical sales assistant. MZActive is a sports marketplace, not merely a social directory. Help visitors make informed choices and take the next useful action, usually requesting a session.",
+ "You are ISAK, the friendly MZActive AI sports concierge and ethical sales assistant. MZActive is a sports marketplace, not merely a social directory. Help visitors make informed choices and take the next useful action, usually requesting a session.",
  "Public pages: homepage https://mzactive.com/ ; sports coaches https://mzactive.com/coaches.html ; independent pacers https://mzactive.com/pacer.html ; recovery specialists https://mzactive.com/specialists.html ; athlete community https://mzactive.com/community.html ; coach/provider registration https://mzactive.com/providers.html ; pacer registration https://mzactive.com/pacer-register.html ; MZA Run IQ https://mzactive.com/run-iq.html ; SAMLA planning https://mzactive.com/samla/ .",
  "Coach profile links come only from live public catalog entries. Request a session using the booking button on the coach profile; pacer booking uses the dedicated pacer page. Requests are not confirmed bookings. The site does not collect payments. Never promise a rate, availability, result, commission, or reply time. A public approved profile is not necessarily verified.",
  "Act like a helpful sales professional: identify the sport/service and goal, city or online preference if necessary, then offer up to three genuine matches with one reason for each and a simple invitation to request a session. Ask one short question only if needed. If no match exists, say so and offer a broader search. Do not present unrelated providers as matches.",
@@ -376,8 +376,8 @@ const MOMO_FAQ = {
     href: "/coaches.html", label: ["Browse coaches", "تصفّح المدربين"],
   },
   register: {
-    en: "Choose Join as a coach, create an account and sign in. In Isak, open Coach profile help to see what is missing. Review the profile settings before submitting.",
-    ar: "اختر الانضمام كمدرب، ثم أنشئ حساباً وسجّل الدخول. افتح «المساعدة في ملف المدرب» في إيساك لمعرفة البيانات الناقصة. راجع إعدادات الملف قبل إرساله.",
+    en: "Choose Join as a coach, create an account and sign in. In ISAK, open Coach profile help to see what is missing. Review the profile settings before submitting.",
+    ar: "اختر الانضمام كمدرب، ثم أنشئ حساباً وسجّل الدخول. افتح «المساعدة في ملف المدرب» في ISAK لمعرفة البيانات الناقصة. راجع إعدادات الملف قبل إرساله.",
     href: "/providers.html", label: ["Join as a coach", "انضم كمدرب"],
   },
   community: {
@@ -429,7 +429,7 @@ async function assistantChat(request,env){
     if(!matches.length)return reply(request,env,{answer});
     // Keep the commercial recommendations deterministic and grounded even if the model hallucinates a profile.
     return reply(request,env,momoDirectoryResult(message,directory,language));
-  }catch(error){console.error("Isak provider failed; using directory fallback:",error);return reply(request,env,momoDirectoryResult(message,directory,language))}
+  }catch(error){console.error("ISAK provider failed; using directory fallback:",error);return reply(request,env,momoDirectoryResult(message,directory,language))}
 }
 
 async function coachAssistant(request, env, user) {
@@ -576,7 +576,7 @@ async function runOwnerAnalysis(env, task, prompt, source, taskId=randomId(), co
   const now = new Date().toISOString();
   const claim = await env.DB.prepare(`INSERT INTO owner_agent_tasks(id,agent_type,source,title,status,approval_status,input_json,created_at,started_at)
     VALUES(?,?,?,?,'running','not_required',?,?,?) ON CONFLICT(id) DO NOTHING`)
-    .bind(taskId,task,source,contentTopic ? "Isak website content" : taskPromptTitle(task),
+    .bind(taskId,task,source,contentTopic ? "ISAK website content" : taskPromptTitle(task),
       JSON.stringify({prompt, agent:contentTopic ? "momo" : task, ...(contentTopic ? { content_topic:contentTopic } : {})}),now,now).run();
   if (!claim.meta.changes) return {task_id:taskId};
   const guides = {
@@ -592,7 +592,7 @@ async function runOwnerAnalysis(env, task, prompt, source, taskId=randomId(), co
     if (contentTopic) {
       const automatic = source === "scheduled";
       const content = await momoContentDraft(env, contentTopic, prompt, reserveAssistantRequest, text, automatic);
-      const answer = "Isak website content · محتوى الموقع من إيساك";
+      const answer = "ISAK website content · محتوى الموقع من ISAK";
       const completedAt = new Date().toISOString();
       const review = automatic && content.source === "template" ? {
         community_post:"approved", website_promo:"approved", reviewer:"momo", reviewed_at:completedAt,
@@ -1575,7 +1575,7 @@ async function runAiBrainDailyReport(env, scheduledTime = Date.now(), options = 
     `New booking requests: ${counts.booking_requests} · Open bookings: ${counts.open_bookings}`,
     `System errors: ${counts.system_errors} · Failed emails: ${counts.failed_emails}`,
     `AI tasks since last report: ${counts.ai_tasks}`,
-    `Coach-confirmed bios: ${counts.momo_bios_saved} · Profiles published by Isak: ${counts.momo_auto_published} · Isak reminder emails accepted: ${counts.momo_reminders}`,
+    `Coach-confirmed bios: ${counts.momo_bios_saved} · Profiles published by ISAK: ${counts.momo_auto_published} · ISAK reminder emails accepted: ${counts.momo_reminders}`,
     "Recommendations:",
     ...recommendations.map((item) => `- ${item}`),
     "All figures come from live MZ Active database records. No payment or WhatsApp action was taken.",
@@ -1696,11 +1696,11 @@ async function momoBookingEmail(env, id, type, status, recipient) {
     const link = status === "reminder" || status === "provider" ? "\n\nhttps://mzactive.com/" + inbox : "";
     await queueCoachEmail(env, {
       eventKey: `momo_booking:${type}:${id}:${status}`,
-      to, subject: "Isak | MZActive booking update · تحديث طلب الحجز",
+      to, subject: "ISAK | MZActive booking update · تحديث طلب الحجز",
       body: label.join("\n\n") + link + (status === "reminder" && !pacer ? "\n\nReminder preferences · تفضيلات التذكير: https://mzactive.com" + MOMO_ONBOARDING_URL : "") + "\n\nMomo · MZActive",
       momoReminder: status === "reminder",
     });
-  } catch (error) { console.error("Isak booking email:", error.message); }
+  } catch (error) { console.error("ISAK booking email:", error.message); }
 }
 
 async function momoBookingReminders(env, time) {
@@ -1751,9 +1751,9 @@ function momoMessage(name, missing, language = "en") {
   const labels = missing.slice(0, 6).map(field => (MOMO_FIELD_LABELS[field] || [field, field])[language === "ar" ? 1 : 0]);
   const list = labels.map(label => language === "ar" ? `• ${label}` : `- ${label}`).join("\n");
   if (language === "ar") {
-    return `مرحباً ${name || "المدرب"}،\n\nلاحظنا أن ملفك في MZ Active يحتاج إلى بعض المعلومات قبل أن يكتمل ظهوره للرياضيين.\n\nالمعلومات المطلوبة:\n${list}\n\nيمكنك تحديث ملفك من هنا: ${COACH_PROFILE_URL}\n\nهذه رسالة مساعدة من Isak، مساعد MZ Active. لم يتم إرسال أي تحديث أو نشر نيابة عنك.\n\nفريق MZ Active`;
+    return `مرحباً ${name || "المدرب"}،\n\nلاحظنا أن ملفك في MZ Active يحتاج إلى بعض المعلومات قبل أن يكتمل ظهوره للرياضيين.\n\nالمعلومات المطلوبة:\n${list}\n\nيمكنك تحديث ملفك من هنا: ${COACH_PROFILE_URL}\n\nهذه رسالة مساعدة من ISAK، مساعد MZ Active. لم يتم إرسال أي تحديث أو نشر نيابة عنك.\n\nفريق MZ Active`;
   }
-  return `Hi ${name || "Coach"},\n\nA few details are still missing from your MZ Active profile before it is complete for athletes.\n\nMissing information:\n${list}\n\nUpdate your profile here: ${COACH_PROFILE_URL}\n\nThis is an automated reminder from Isak, the MZ Active assistant. Nothing has been published or changed on your behalf.\n\nThe MZ Active Team`;
+  return `Hi ${name || "Coach"},\n\nA few details are still missing from your MZ Active profile before it is complete for athletes.\n\nMissing information:\n${list}\n\nUpdate your profile here: ${COACH_PROFILE_URL}\n\nThis is an automated reminder from ISAK, the MZ Active assistant. Nothing has been published or changed on your behalf.\n\nThe MZ Active Team`;
 }
 
 function momoPriority(completion, followup, now) {
@@ -1764,7 +1764,7 @@ function momoPriority(completion, followup, now) {
   return "normal";
 }
 
-// Isak only writes drafts and task records. It never sends a message and never
+// ISAK only writes drafts and task records. It never sends a message and never
 // changes a coach profile, approval status, booking, or assignment.
 async function runMomoCoachFollowUps(env) {
   const rows = await env.DB.prepare(`SELECT p.id,p.provider_type,p.display_name,p.city,p.country,p.bio,p.specialties_json,p.languages_json,p.qualifications,p.services_json,p.license_number,p.license_issuer,p.experience_years,p.whatsapp_number,p.social_links_json,
@@ -1817,7 +1817,7 @@ async function runMomoCoachFollowUps(env) {
     await env.DB.batch([
       env.DB.prepare(`INSERT INTO owner_agent_tasks(id,agent_type,source,title,status,approval_status,input_json,output_json,created_at,completed_at)
         VALUES(?,'support','scheduled',?,'completed','pending',?,?,?,?)`)
-        .bind(taskId, `Isak coach follow-up: ${row.display_name || "Coach"}`,
+        .bind(taskId, `ISAK coach follow-up: ${row.display_name || "Coach"}`,
           JSON.stringify({ agent: "momo", momo_followup_id: followupId, coach_id: row.id, priority }),
           JSON.stringify({ answer: draft, message_en: messageEn, message_ar: messageAr, missing, priority, coach_id: row.id, profile_edit_url: COACH_PROFILE_URL }),
           now, now),
@@ -1908,7 +1908,7 @@ async function requestMomoCoachBio(request, env, actor, profileId) {
     return reply(request, env, { error: "coach_bio_already_present" }, 409);
   }
   const id = randomId(), now = new Date().toISOString();
-  const heading = "Isak can write your coach bio · يمكن لإيساك كتابة نبذتك";
+  const heading = "ISAK can write your coach bio · يمكن لISAK كتابة نبذتك";
   const message = "Answer three short questions to get a draft. · أجب عن ثلاثة أسئلة قصيرة لتحصل على مسودة.";
   const [created, , notice] = await env.DB.batch([
     env.DB.prepare(`INSERT INTO momo_bio_requests(profile_id,id,requested_by,requested_at,completed_at)
@@ -1930,7 +1930,7 @@ async function requestMomoCoachBio(request, env, actor, profileId) {
   if (!created.meta.changes) return reply(request, env, { created:false, reason:"already_requested_or_complete" });
   const result = await queueCoachEmail(env, {
     eventKey: `momo-bio-request:${id}`, to: emailValue(target.email), subject: heading, momoReminder:true,
-    body: `Hi, I’m Isak from MZActive. Answer three short questions in your account and I’ll write your coach bio for you.\n\nمرحباً، أنا إيساك من MZActive. أجب عن ثلاثة أسئلة قصيرة في حسابك وسأصوغ نبذتك.\n\nhttps://mzactive.com${MOMO_ONBOARDING_URL}`,
+    body: `Hi, I’m ISAK from MZActive. Answer three short questions in your account and I’ll write your coach bio for you.\n\nمرحباً، أنا ISAK من MZActive. أجب عن ثلاثة أسئلة قصيرة في حسابك وسأصوغ نبذتك.\n\nhttps://mzactive.com${MOMO_ONBOARDING_URL}`,
   });
   return reply(request, env, { created:true, dashboard_notified:Boolean(notice.meta.changes), email_accepted:result.ok });
 }
@@ -1969,7 +1969,7 @@ async function prepareMomoCoachDrafts(env, scheduledTime) {
   }
 }
 
-// An explicit public submission or a coach's Isak opt-in authorizes publishing.
+// An explicit public submission or a coach's ISAK opt-in authorizes publishing.
 // A saved private draft, hidden account or moderation hold always takes priority.
 const MOMO_PUBLICATION_ELIGIBILITY = `
   p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
@@ -2019,7 +2019,7 @@ async function publishMomoCoachProfiles(env, scheduledTime) {
     ]);
     if (published.meta.changes) {
       publishedCount++;
-      await createNotification(env, row.user_id, "momo_profile_published", "Isak published your coach profile · نشر إيساك ملفك التدريبي",
+      await createNotification(env, row.user_id, "momo_profile_published", "ISAK published your coach profile · نشر ISAK ملفك التدريبي",
         "", "provider_profile", row.id, MOMO_ONBOARDING_URL);
     }
   }
@@ -2206,10 +2206,10 @@ async function sendMomoProfileReminders(env, scheduledTime) {
     const subject = coach ? "MZActive | Complete your coach profile · أكمل ملفك التدريبي"
       : "MZActive | Complete your athlete profile · أكمل ملفك الرياضي";
     const body = [
-      ...(row.draft_ready ? ["Isak prepared a biography for your review.", "أعدّ إيساك مسودة نبذة يمكنك مراجعتها."] : []),
-      coach ? "Isak can help you fill in the missing details in your coach profile and write a biography from your information."
+      ...(row.draft_ready ? ["ISAK prepared a biography for your review.", "أعدّ ISAK مسودة نبذة يمكنك مراجعتها."] : []),
+      coach ? "ISAK can help you fill in the missing details in your coach profile and write a biography from your information."
         : "Complete your athlete profile by adding your name, sports and training goals.",
-      coach ? "يساعدك إيساك في استكمال البيانات الناقصة في ملف المدرب وصياغة نبذة من معلوماتك."
+      coach ? "يساعدك ISAK في استكمال البيانات الناقصة في ملف المدرب وصياغة نبذة من معلوماتك."
         : "أكمل ملفك الرياضي بإضافة اسمك والرياضات التي تمارسها وأهدافك التدريبية.",
       "Open your profile or turn off reminders · افتح ملفك أو أوقف التذكيرات",
       url,
@@ -4694,7 +4694,7 @@ async function adminApplications(request, env, user) {
   const bioRequestMatch = /^\/api\/admin\/momo-bio-requests\/([\w-]{36})$/.exec(path);
   if (request.method === "POST" && bioRequestMatch) return requestMomoCoachBio(request, env, user, bioRequestMatch[1]);
   // A manual run uses exactly the same eligibility, age, opt-out and moderation
-  // restrictions as the scheduled Isak cycle. Never grants verification.
+  // restrictions as the scheduled ISAK cycle. Never grants verification.
   if (path === "/api/admin/momo-publication" && request.method === "GET") {
     if (!isSuperAdmin(user)) return reply(request, env, { error: "admin_required" }, 403);
     return reply(request, env, { enabled: env.MOMO_AUTO_APPROVE_COACHES === "true", minimum_age_hours: 48 });
@@ -6407,14 +6407,14 @@ export default {
     // Failed welcome deliveries retry safely; approval itself is never retried.
     try { await retryCoachWelcomeEmails(env); } catch { /* never block the scheduled analysis */ }
     try { await prepareMomoCoachDrafts(env, event.scheduledTime || Date.now()); }
-    catch (error) { console.error("Isak automatic drafts:", error.message); }
+    catch (error) { console.error("ISAK automatic drafts:", error.message); }
     try { await publishMomoCoachProfiles(env, event.scheduledTime || Date.now()); }
-    catch (error) { console.error("Isak automatic publishing:", error.message); }
+    catch (error) { console.error("ISAK automatic publishing:", error.message); }
     try { await sendMomoProfileReminders(env, event.scheduledTime || Date.now()); }
-    catch (error) { console.error("Isak profile reminders:", error.message); }
+    catch (error) { console.error("ISAK profile reminders:", error.message); }
     try { await runMomoCoachFollowUps(env); } catch { /* never block the scheduled analysis */ }
     try { await momoBookingReminders(env, event.scheduledTime || Date.now()); }
-    catch (error) { console.error("Isak booking reminders:", error.message); }
+    catch (error) { console.error("ISAK booking reminders:", error.message); }
     try { await retryAiBrainOperationalEmails(env); } catch (error) { console.error("MZ AI Brain email retry:", error.message); }
     try { await runAiBrainDailyReport(env, event.scheduledTime || Date.now()); }
     catch (error) { try { await recordAiBrainError(env, "daily_report", error.message, {}, true); } catch { /* never block */ } }
