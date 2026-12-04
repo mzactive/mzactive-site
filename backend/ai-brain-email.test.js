@@ -281,7 +281,7 @@ test('Momo reminders honor both opt-outs, skip completed profiles and deduplicat
     }
     const tick = { scheduledTime: Date.now() };
     await Promise.all([worker.scheduled(tick, env), worker.scheduled(tick, env)]);
-    const reminders = emails.filter(({ body }) => body.subject.includes('Complete your coach profile') || body.text.includes('A request is awaiting your response'));
+    const reminders = emails.filter(({ body }) => body.subject.includes('Complete your coach profile') || (body.text || '').includes('A request is awaiting your response'));
     assert.equal(reminders.length, 2);
     assert.ok(reminders.every(({ body }) => body.to[0] === 'due-momo@example.test' && body.text.includes('momo=onboarding')));
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM coach_notification_outbox WHERE status='sent' AND event_key LIKE 'momo%'").get().count, 2);
@@ -529,7 +529,7 @@ test('Momo prepares bilingual website promotions and can publish reviewed commun
 
   const tick = { scheduledTime: Date.now() };
   await Promise.all([worker.scheduled(tick, env), worker.scheduled(tick, env)]);
-  const scheduled = db.prepare("SELECT * FROM owner_agent_tasks WHERE source='scheduled' AND title='Momo website content'").all();
+  const scheduled = db.prepare("SELECT * FROM owner_agent_tasks WHERE source='scheduled' AND title='ISAK website content'").all();
   assert.equal(scheduled.length, 1);
   assert.equal(scheduled[0].approval_status, 'pending');
   const editorial = JSON.parse(scheduled[0].output_json);
@@ -551,7 +551,7 @@ test('a one-time admin setting lets Momo publish only its weekly website communi
   const tick = () => worker.scheduled({ scheduledTime: Date.now() }, env);
   await Promise.all([tick(), tick()]);
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM community_posts WHERE status='published'").get().count, 2);
-  const task = db.prepare("SELECT * FROM owner_agent_tasks WHERE source='scheduled' AND title='Momo website content'").get();
+  const task = db.prepare("SELECT * FROM owner_agent_tasks WHERE source='scheduled' AND title='ISAK website content'").get();
   assert.equal(task.approval_status, 'pending');
   const published = JSON.parse(task.output_json);
   assert.equal(published.content.source, 'template');
@@ -585,7 +585,7 @@ test('Momo directs one coach biography interview to the selected account', async
     const responses = await Promise.all([call(env, path, 'POST', {}, admin),call(env, path, 'POST', {}, admin)]);
     assert.equal(responses.filter(({ created }) => created).length, 1);
     assert.ok(responses.some(({ dashboard_notified,email_accepted }) => dashboard_notified && email_accepted));
-    const mail = emails.filter(({ body }) => body.subject.includes('Momo can write your coach bio'));
+    const mail = emails.filter(({ body }) => body.subject.includes('ISAK can write your coach bio'));
     assert.deepEqual(mail.map(({ body }) => body.to[0]), ['selected-coach@example.test']);
     assert.match(mail[0].body.text, /three short questions.*\n|three short questions/);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM user_notifications WHERE type='momo_bio_requested' AND user_id=?").get(coach.user.id).count, 1);
@@ -625,7 +625,7 @@ test('targeted Momo interviews respect notification preferences and wait for coa
     assert.equal(result.created, true);
     assert.equal(result.email_accepted, false);
     assert.equal(result.dashboard_notified, false);
-    assert.ok(!emails.some(({ body }) => body.subject.includes('Momo can write your coach bio')));
+    assert.ok(!emails.some(({ body }) => body.subject.includes('ISAK can write your coach bio')));
     const tick = { scheduledTime:Date.now() };
     await worker.scheduled(tick,env);
     assert.equal(db.prepare('SELECT status FROM provider_profiles WHERE id=?').get(id).status, 'pending');
