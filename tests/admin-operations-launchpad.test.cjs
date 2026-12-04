@@ -17,7 +17,7 @@ function launch(admin, permissions, arabic=false){
   return {root,visited};
 }
 function all(n){return [n,...n.children.flatMap(all)]}
-test('admin launchpad exposes all eight authorized shortcuts and Momo',()=>{
+test('admin launchpad exposes all eight authorized shortcuts and Isak',()=>{
   const {root,visited}=launch(true,[]);
   const buttons=all(root).filter(n=>n.tag==='button');
   assert.equal(buttons.length,9);
@@ -32,11 +32,11 @@ test('limited role receives only granted shortcuts',()=>{
   assert.deepEqual(visited,['community']);
 });
 test('no grant produces no launchpad',()=>assert.equal(launch(false,[]).root.children.length,0));
-test('Arabic AI grant shows Momo without admin settings',()=>{
+test('Arabic AI grant shows Isak without admin settings',()=>{
   const {root,visited}=launch(false,['management.ai'],true);
   const buttons=all(root).filter(n=>n.tag==='button');
   assert.equal(buttons.length,1);
-  assert.match(buttons[0].text,/مومو/);
+  assert.match(buttons[0].text,/إيساك/);
   buttons[0].onclick();assert.deepEqual(visited,['ai']);
 });
 test('admin source parses and assets share the updated version',()=>{
