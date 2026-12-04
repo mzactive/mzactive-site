@@ -1987,7 +1987,8 @@ const MOMO_PUBLICATION_ELIGIBILITY = `
     AND (prefs.momo_auto_publish_enabled=1 OR p.status='approved' OR p.submitted_at IS NOT NULL))`;
 
 async function publishMomoCoachProfiles(env, scheduledTime) {
-  if (env.MOMO_AUTO_APPROVE_COACHES !== "true") return;
+  if (env.MOMO_AUTO_APPROVE_COACHES !== "true") return { enabled: false, published: 0 };
+  let publishedCount = 0;
   const cutoff = new Date(scheduledTime - 48 * 3600000).toISOString();
   const rows = await env.DB.prepare(`SELECT p.id,p.user_id,p.updated_at,p.bio,p.specialties_json,p.status,d.bio_en,d.bio_ar,d.id AS draft_id
     FROM provider_profiles p LEFT JOIN momo_prepared_profiles d ON d.profile_id=p.id AND d.profile_version=p.updated_at
@@ -2017,10 +2018,12 @@ async function publishMomoCoachProfiles(env, scheduledTime) {
         .bind(now,row.id)] : []),
     ]);
     if (published.meta.changes) {
+      publishedCount++;
       await createNotification(env, row.user_id, "momo_profile_published", "Momo published your coach profile · نشر مومو ملفك التدريبي",
         "", "provider_profile", row.id, MOMO_ONBOARDING_URL);
     }
   }
+  return { enabled: true, published: publishedCount };
 }
 
 async function momoOnboarding(request, env) {
@@ -4690,6 +4693,19 @@ async function adminApplications(request, env, user) {
   }
   const bioRequestMatch = /^\/api\/admin\/momo-bio-requests\/([\w-]{36})$/.exec(path);
   if (request.method === "POST" && bioRequestMatch) return requestMomoCoachBio(request, env, user, bioRequestMatch[1]);
+  // A manual run uses exactly the same eligibility, age, opt-out and moderation
+  // restrictions as the scheduled Momo cycle. Never grants verification.
+  if (path === "/api/admin/momo-publication" && request.method === "GET") {
+    if (!isSuperAdmin(user)) return reply(request, env, { error: "admin_required" }, 403);
+    return reply(request, env, { enabled: env.MOMO_AUTO_APPROVE_COACHES === "true", minimum_age_hours: 48 });
+  }
+  if (path === "/api/admin/momo-publication" && request.method === "POST") {
+    if (!isSuperAdmin(user)) return reply(request, env, { error: "admin_required" }, 403);
+    if (env.MOMO_AUTO_APPROVE_COACHES !== "true") return reply(request, env, { enabled: false, published: 0 });
+    const now = Date.now();
+    await prepareMomoCoachDrafts(env, now);
+    return reply(request, env, await publishMomoCoachProfiles(env, now));
+  }
   if (request.method === "GET" && path === "/api/admin/momo-followups") {
     if (!await hasManagementPermission(env, user, "management.ai")) return reply(request, env, { error: "forbidden" }, 403);
     const rows = await env.DB.prepare(`SELECT f.*,p.display_name AS coach_name,u.email AS coach_email
