@@ -420,3 +420,26 @@ body.portal-active .operations-shortcut-copy small{color:#516c62!important;font-
 body.portal-active .operations-shortcut:focus-visible,body.portal-active .operations-primary:focus-visible{outline:3px solid #b08c3d;outline-offset:3px}
 @media(max-width:650px){body.portal-active .operations-momo{flex-direction:column;align-items:stretch;gap:14px}body.portal-active .operations-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}body.portal-active .portal-main .operations-shortcut{align-items:flex-start;flex-direction:column;gap:8px;padding:12px;min-height:104px}}
 @media(max-width:340px){body.portal-active .operations-shortcuts{grid-template-columns:1fr}}
+
+/* Focused provider management: compact directory, spacious record, RTL-safe. */
+body.portal-active .portal-main button.coach-stat{text-align:start;justify-items:start;cursor:pointer;width:100%}
+body.portal-active .portal-main button.coach-stat[aria-pressed="true"]{outline:2px solid #26745c;outline-offset:-2px}
+body.portal-active .coach-drawer-head{flex-wrap:wrap}
+@media(min-width:1100px){
+ body.portal-active{--coach-nav-width:248px;--coach-rail-width:clamp(220px,calc((100vw - var(--coach-nav-width)) * .25),320px);--coach-record-width:calc(100vw - var(--coach-nav-width) - var(--coach-rail-width) - 48px)}
+ body.portal-active:has(.sidebar-collapsed){--coach-nav-width:76px}
+ body.portal-active:has(.coach-card[open]) .portal-main{padding-inline-end:calc(var(--coach-record-width) + 12px)}
+ body.portal-active .coach-details{width:var(--coach-record-width);padding:24px;box-sizing:border-box}
+ body.portal-active .coach-drawer-nav{top:-24px}
+ body.portal-active:has(.coach-card[open]) .coach-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ body.portal-active:has(.coach-card[open]) .coach-stat{padding:8px}
+ body.portal-active:has(.coach-card[open]) .coach-stat strong{font-size:20px}
+ body.portal-active:has(.coach-card[open]) .coach-table-head{display:none}
+ body.portal-active:has(.coach-card[open]) .coach-summary{grid-template-columns:36px minmax(0,1fr) 12px;gap:8px;padding:10px;min-height:64px}
+ body.portal-active:has(.coach-card[open]) .coach-summary :is(.coach-meta,.coach-specialties,.coach-location,.coach-status-group,.completeness-tag,.quick-menu){display:none}
+ body.portal-active:has(.coach-card[open]) .coach-summary::after{grid-column:3;grid-row:1}
+ body.portal-active:has(.coach-card[open]) .coach-row-portrait,body.portal-active:has(.coach-card[open]) .coach-row-portrait :is(.photo-slot,.thumb,.avatar){width:36px;height:36px}
+ body.portal-active .coach-details .account-manage-grid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+}
+@media(max-width:1099px){body.portal-active .coach-details{width:100vw;box-sizing:border-box}body.portal-active .coach-drawer-expand{display:none}}
+body.portal-active .coach-card.coach-fullscreen[open] .coach-details{width:100vw;z-index:76}
