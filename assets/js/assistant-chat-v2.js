@@ -277,7 +277,7 @@
   // One uninterrupted timeline, shared by the launcher and chat portrait.
   const sportsAtlas=new Image();
   sportsAtlas.src='/assets/brand/momo-workout.avif';
-  const HOME_WORKOUT=[{name:'stretch-right',duration:2000,frame:0},{name:'stretch-left',duration:2000,frame:1}];
+  const HOME_WORKOUT=Array.from({length:3},()=>[{name:'stretch-right',duration:2000,frame:0},{name:'stretch-left',duration:2000,frame:1}]).flat();
   const INVITATION=[{name:'invite',duration:3000,frame:9}];
   const isLanding=path==='/'||path==='/index.html';
   const activePoses=isLanding?HOME_WORKOUT:INVITATION;
@@ -806,7 +806,7 @@
       greetingBubble.hidden=false;
       if(!motion.matches){root.classList.add('momo-greeting-glow');entranceTimer=setTimeout(()=>root.classList.remove('momo-greeting-glow'),1500)}
       greetingEnd=setTimeout(()=>{greetingBubble.hidden=true},10000);
-    },GREETING_DELAY);
+    },isLanding?Math.max(GREETING_DELAY,HOME_WORKOUT.reduce((total,pose)=>total+pose.duration,0)+500):GREETING_DELAY);
   }
   // A visitor actively scrolling or typing is not interrupted.
   for(const event of ['scroll','pointerdown','keydown','touchstart'])window.addEventListener(event,()=>{if(!greeted)scheduleGreeting();else if(!greetingBubble.hidden)stopGreeting()},{passive:true});
