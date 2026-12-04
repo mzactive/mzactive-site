@@ -27,7 +27,7 @@ body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .pr
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-social-tabs .social-tab{color:#d0e0d7!important}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-social-tabs .social-tab[aria-selected=true]{color:#e8c779!important;border-bottom-color:#e8c779!important}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout{max-width:960px;gap:16px}
-body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface,body.pacer-portfolio .pacer-panel{background:#14362f!important;border:1px solid #416356!important;border-radius:16px;color:#f1f5f0!important;padding:clamp(16px,3vw,24px)}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface,body.pacer-portfolio .pacer-panel{background:transparent!important;border:0!important;border-block-start:1px solid #416356!important;border-radius:0!important;box-shadow:none!important;color:#f1f5f0!important;padding:clamp(16px,2.5vw,24px) 0}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface :is(h2,h3,dt),body.pacer-portfolio .pacer-panel h2{color:#e8c779!important}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface :is(p,dd,li,.empty-copy){color:#d9e7de!important}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .service-chip{background:#20463b!important;color:#f5ecd4!important;border:1px solid #b7965266}
@@ -49,7 +49,7 @@ body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .id
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-copy .headline{order:-2}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-copy .poster-details{order:-1}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-photo-wrap .avatar-fallback:not([hidden]){width:min(100%,10rem);height:auto;aspect-ratio:1}
-body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface .card{background:#20463b!important;border-color:#416356!important;color:#f1f5f0!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface .card{background:transparent!important;border:0!important;border-block-end:1px solid #416356!important;border-radius:0!important;box-shadow:none!important;color:#f1f5f0!important}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface .card :is(h3,a){color:#f4d995!important}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface .facts>div{border-bottom-color:#416356}
 body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial :is(a,button):focus-visible,body.pacer-portfolio :is(a,button):focus-visible{outline:2px solid #e8c779;outline-offset:3px}
@@ -61,3 +61,8 @@ body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial :is
  body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-actions #book:not([hidden]),body.pacer-portfolio .pacer-hero .pacer-booking>a:first-child{position:fixed;inset-inline:12px;inset-block-end:calc(12px + env(safe-area-inset-bottom));width:calc(100% - 24px)!important;max-width:none!important;margin:0!important;min-height:50px;z-index:90;box-shadow:0 4px 20px #071c19a6}
  body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .profile-actions{padding-top:10px}
 }
+
+/* Open editorial sections, not separate dashboard tiles. Public profiles only. */
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout{column-gap:clamp(20px,4vw,48px)}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface h2,body.pacer-portfolio .pacer-panel h2{margin-block-start:0}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface .service-chip{border-color:#b7965244;background:transparent!important}
