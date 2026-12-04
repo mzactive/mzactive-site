@@ -211,7 +211,8 @@ test('Momo drafts and saves only the authenticated coach’s reviewed bio with a
   const before = profile();
 
   await call(env, 'momo/onboarding', 'GET', undefined, null, 401);
-  await call(env, 'momo/onboarding', 'GET', undefined, athlete.token, 403);
+  assert.equal((await call(env, 'momo/onboarding', 'GET', undefined, athlete.token)).account_type, 'member');
+  await call(env, 'momo/onboarding', 'POST', coachFacts, athlete.token, 403);
   const checklist = await call(env, 'momo/onboarding', 'GET', undefined, first.token);
   assert.deepEqual(checklist.required.map(({ key }) => key), ['profile_photo']);
   assert.ok(checklist.required[0].ar.includes('صورة'));
@@ -233,7 +234,7 @@ test('Momo drafts and saves only the authenticated coach’s reviewed bio with a
   const events = db.prepare("SELECT action,detail FROM account_events WHERE action LIKE 'momo_%' ORDER BY rowid").all();
   assert.deepEqual(events.map(({ action }) => action), ['momo_bio_drafted', 'momo_bio_saved']);
   assert.ok(events.every(({ detail }) => !detail.includes('marathoners')));
-  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM momo_bio_confirmations').all()).includes('marathoners'));
+  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM momo_profile_confirmations').all()).includes('marathoners'));
 });
 
 test('Arabic draft uses provided facts and expires after a concurrent profile edit or timeout', async () => {
@@ -251,7 +252,7 @@ test('Arabic draft uses provided facts and expires after a concurrent profile ed
   db.prepare('UPDATE provider_profiles SET updated_at=?,bio=? WHERE user_id=?').run(new Date(Date.now() + 1000).toISOString(), 'Edited separately', coach.user.id);
   await confirm(draft);
   const expired = await makeDraft();
-  db.prepare('UPDATE momo_bio_confirmations SET expires_at=0 WHERE user_id=?').run(coach.user.id);
+  db.prepare('UPDATE momo_profile_confirmations SET expires_at=0 WHERE user_id=?').run(coach.user.id);
   await confirm(expired);
   assert.equal(db.prepare('SELECT bio FROM provider_profiles WHERE user_id=?').get(coach.user.id).bio, 'Edited separately');
 });
@@ -271,7 +272,7 @@ test('Momo reminders honor both opt-outs, skip completed profiles and deduplicat
     await call(env, 'dashboard/notification-preferences', 'PATCH', { email_enabled: false }, emailOff.token);
     const booking = db.prepare(`INSERT INTO booking_requests(id,provider_id,customer_name,customer_phone,city,goal_summary,consent_at,created_at,session_type,status)
       VALUES(?,?,'Test athlete','55555555','Doha','Race goal',?,?,'training','received')`);
-    const past = new Date(Date.now() - 25 * 3600000).toISOString();
+    const past = new Date(Date.now() - 49 * 3600000).toISOString();
     db.prepare("UPDATE users SET created_at=? WHERE role='provider'").run(past);
     for (const coach of [quiet, emailOff, due]) {
       db.prepare("UPDATE provider_profiles SET status='approved' WHERE user_id=?").run(coach.user.id);
@@ -342,4 +343,80 @@ test('a transient mail failure retries safely and manual and scheduled reports s
     assert.deepEqual(deliveries.map(({ key }) => key), ['mz-ai-brain/daily-report:2026-12-01', 'mz-ai-brain/daily-report:2026-12-01']);
     assert.deepEqual(deliveries[0].body, deliveries[1].body);
   } finally { globalThis.fetch = realFetch; }
+});
+
+test('Momo completes missing coach fields, generates a factual bio and accepts a confirmed photo', async () => {
+  const { env, db } = makeEnv();
+  env.RESEND_API_KEY = '';
+  const coach = await registerCoach(env, 'fill@example.test', { city: 'Doha' });
+  const read = () => db.prepare('SELECT * FROM provider_profiles WHERE user_id=?').get(coach.user.id);
+  const before = read();
+  const fields = { specialties: ['Running'], languages: ['English'], experience_years: 5, services: ['Marathon plans'] };
+  await call(env, 'momo/onboarding', 'POST', { action: 'draft', fields: { city: 'Lusail' } }, coach.token, 400);
+  await call(env, 'momo/onboarding', 'POST', { action: 'draft', fields: { verified: 1 } }, coach.token, 400);
+  const draft = await call(env, 'momo/onboarding', 'POST', { action: 'draft', fields }, coach.token);
+  assert.match(draft.bio, /Running.*Doha.*5 years.*Marathon plans/);
+  assert.equal(read().bio, before.bio);
+  const confirm = { action: 'confirm', confirm: true, draft_id: draft.draft_id, bio: draft.bio, fields };
+  await call(env, 'momo/onboarding', 'POST', { ...confirm, fields: { ...fields, experience_years: 6 } }, coach.token, 409);
+  const saved = await call(env, 'momo/onboarding', 'POST', confirm, coach.token);
+  const after = read();
+  assert.equal(after.bio, draft.bio);
+  assert.equal(after.city, before.city);
+  assert.equal(after.status, before.status);
+  assert.equal(after.public_fields_json, before.public_fields_json);
+  assert.deepEqual(JSON.parse(after.specialties_json), ['Running']);
+  assert.deepEqual(JSON.parse(after.languages_json), ['English']);
+  assert.equal(after.experience_years, 5);
+
+  const photo = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR14AAAAASUVORK5CYII=', 'base64'));
+  const upload = (confirmation, version = saved.updated_at) => worker.fetch(new Request(`https://api.example.test/api/momo/onboarding?confirm=${confirmation}&profile_version=${encodeURIComponent(version)}`, {
+    method: 'PUT', headers: { authorization: 'Bearer ' + coach.token, 'content-type': 'image/png' }, body: photo,
+  }), env);
+  assert.equal((await upload(false)).status, 400);
+  assert.equal((await upload(true, before.updated_at)).status, 409);
+  assert.equal((await upload(true)).status, 200);
+  assert.equal((await upload(true)).status, 409);
+  assert.equal(read().status, before.status);
+  assert.equal(read().profile_photo_content_type, 'image/png');
+  assert.deepEqual((await call(env, 'momo/onboarding', 'GET', undefined, coach.token)).required, []);
+});
+
+test('unfinished coaches and athlete accounts are reminded every 48 hours until completion or opt-out', async (t) => {
+  const { env, db } = makeEnv();
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-04T10:00:00Z') });
+  const emails = [], restore = mockResend(emails);
+  env.MOMO_COACH_REMINDER_EMAILS = 'true';
+  try {
+    const coach = await registerCoach(env, 'coach-cycle@example.test');
+    const athlete = await call(env, 'auth/register', 'POST', {
+      email: 'athlete-cycle@example.test', password: PASSWORD, consent: true, account_type: 'member',
+    }, null, 201);
+    await call(env, 'pacer/register', 'POST', {
+      email: 'pacer-cycle@example.test', display_name: 'Synthetic Pacer', password: PASSWORD, consent: true,
+    }, null, 201);
+    const tick = () => worker.scheduled({ scheduledTime: Date.now() }, env);
+    const reminders = () => emails.filter(({ body }) => /Complete your (coach|athlete) profile/.test(body.subject));
+    t.mock.timers.tick(47 * 3600000);
+    await tick();
+    assert.equal(reminders().length, 0);
+    t.mock.timers.tick(3600000);
+    await Promise.all([tick(), tick()]);
+    assert.equal(reminders().length, 2);
+    assert.ok(reminders().some(({ body }) => body.to[0] === 'athlete-cycle@example.test' && body.text.includes('momo=onboarding')));
+    t.mock.timers.tick(47 * 3600000);
+    await tick();
+    assert.equal(reminders().length, 2);
+    db.prepare("UPDATE provider_profiles SET bio='Completed bio',specialties_json='[\"Running\"]',profile_photo_url='https://example.test/photo.jpg' WHERE user_id=?").run(coach.user.id);
+    t.mock.timers.tick(3600000);
+    await tick();
+    assert.equal(reminders().length, 3);
+    assert.equal(reminders().at(-1).body.to[0], 'athlete-cycle@example.test');
+    const login = await call(env, 'auth/login', 'POST', { email: 'athlete-cycle@example.test', password: PASSWORD });
+    assert.equal(login.user.id, athlete.user.id);
+    await call(env, 'momo/onboarding', 'PATCH', { reminders_enabled: false }, login.token);
+    t.mock.timers.tick(48 * 3600000);
+    await tick();
+    assert.equal(reminders().length, 3);
+  } finally { restore(); }
 });

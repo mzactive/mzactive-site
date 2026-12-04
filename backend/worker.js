@@ -1503,7 +1503,7 @@ async function runAiBrainDailyReport(env, scheduledTime = Date.now(), options = 
     ai_tasks: await count("SELECT COUNT(*) AS count FROM owner_agent_tasks WHERE created_at>=?", [since]),
     momo_bios_saved: await count("SELECT COUNT(*) AS count FROM account_events WHERE action='momo_bio_saved' AND created_at>=?", [since]),
     momo_reminders: await count(`SELECT COUNT(*) AS count FROM coach_notification_outbox WHERE status='sent' AND sent_at>=?
-      AND (event_key LIKE 'momo-signup-profile/%' OR event_key LIKE 'momo_booking:%:reminder')`, [since]),
+      AND (event_key LIKE 'momo-profile:%' OR event_key LIKE 'momo-signup-profile/%' OR event_key LIKE 'momo_booking:%:reminder')`, [since]),
   };
   const recommendations = [];
   if (counts.pending_approvals) recommendations.push(`Review ${counts.pending_approvals} pending professional application(s) in the Admin Portal.`);
@@ -1777,6 +1777,70 @@ async function runMomoCoachFollowUps(env) {
 
 const MOMO_ONBOARDING_URL = "/providers.html?edit=1&momo=onboarding#provider-portal";
 
+// All column names come from this allowlist. Values always use SQL bindings.
+const MOMO_PROFILE_FIELDS = {
+  display_name: { max: 100 },
+  city: { max: 80 },
+  country: { max: 80 },
+  specialties: { column: "specialties_json", max: 60, items: 12 },
+  languages: { column: "languages_json", max: 40, items: 8 },
+  services: { column: "services_json", max: 120, items: 12 },
+  experience_years: { max: 60, kind: "number" },
+  qualifications: { max: 1200 },
+};
+const MOMO_INPUT_LABELS = {
+  ...MOMO_FIELD_LABELS,
+  city: ["city", "المدينة"],
+  country: ["country", "الدولة"],
+  experience_years: MOMO_FIELD_LABELS.experience,
+};
+
+function momoMissingInputs(profile) {
+  return Object.entries(MOMO_PROFILE_FIELDS).filter(([key, rule]) => {
+    const value = profile[rule.column || key];
+    if (rule.items) return !cleanList(parsedList(value), rule.items, rule.max).length;
+    if (rule.kind === "number") return !Number(value);
+    return !text(value, rule.max) || (key === "display_name" && value === "Coach profile");
+  }).map(([key, rule]) => ({ key, ...rule, en: MOMO_INPUT_LABELS[key][0], ar: MOMO_INPUT_LABELS[key][1] }));
+}
+
+function momoProfilePatch(input, missing) {
+  if (input == null) return {};
+  if (typeof input !== "object" || Array.isArray(input)) return null;
+  const patch = {};
+  for (const [key, value] of Object.entries(input).sort(([a], [b]) => a.localeCompare(b, "en"))) {
+    const rule = missing.find(field => field.key === key);
+    if (!rule) return null;
+    if (rule.items) {
+      if (!Array.isArray(value) || !value.length || value.length > rule.items || value.some(item => !text(item, rule.max))) return null;
+      patch[key] = cleanList(value, rule.items, rule.max);
+    } else if (rule.kind === "number") {
+      if (!Number.isInteger(value) || value < 1 || value > rule.max) return null;
+      patch[key] = value;
+    } else {
+      if (!text(value, rule.max)) return null;
+      patch[key] = text(value, rule.max);
+    }
+  }
+  return patch;
+}
+
+function momoBioFromProfile(profile, patch, language) {
+  const ar = language === "ar";
+  const specialties = patch.specialties || parsedList(profile.specialties_json);
+  if (!specialties.length) return "";
+  const city = patch.city || profile.city;
+  const years = patch.experience_years || profile.experience_years;
+  const services = patch.services || parsedList(profile.services_json);
+  const list = values => values.join(ar ? "، " : ", ");
+  return [
+    ar ? `أقدّم تدريباً في ${list(specialties)}.` : `I coach ${list(specialties)}.`,
+    city && (ar ? `أعمل في ${city}.` : `I am based in ${city}.`),
+    years > 0 && (ar ? `لدي خبرة تدريبية تبلغ ${years} من السنوات.` : `I have ${years} ${years === 1 ? "year" : "years"} of coaching experience.`),
+    services.length > 0 && (ar ? `تشمل خدماتي ${list(services)}.` : `My services include ${list(services)}.`),
+  ].filter(Boolean).join(" ");
+}
+
 async function momoOnboarding(request, env) {
   const auth = await authenticated(request, env);
   if (auth.response) return auth.response;
@@ -1787,26 +1851,32 @@ async function momoOnboarding(request, env) {
     EXISTS(SELECT 1 FROM provider_covers c WHERE c.provider_id=p.id) AS has_cover
     FROM provider_profiles p WHERE p.user_id=? AND p.provider_type IN ('coach','bodybuilding_coach')
     AND p.status IN ('pending','approved')`).bind(user.id).first();
-  if (!profile) return reply(request, env, { error: "coach_profile_required" }, 403);
+  const member = !profile && await isMemberAccount(env, user) && !await pacerProfileForUser(env, user.id);
+  if (!profile && !member) return reply(request, env, { error: "coach_profile_required" }, 403);
+  const missing = profile ? momoMissingInputs(profile) : [];
+  const preferences = await env.DB.prepare("SELECT email_enabled,momo_reminders_enabled FROM user_notification_preferences WHERE user_id=?").bind(user.id).first();
   if (request.method === "GET") {
+    const settings = { reminders_enabled: preferences?.momo_reminders_enabled !== 0, email_enabled: preferences?.email_enabled !== 0 };
+    if (member) return reply(request, env, { account_type: "member", ...settings });
     const completion = profileCompletion({ ...profile, email: user.email });
     const field = key => ({ key, en: MOMO_FIELD_LABELS[key][0], ar: MOMO_FIELD_LABELS[key][1] });
-    const preferences = await env.DB.prepare("SELECT email_enabled,momo_reminders_enabled FROM user_notification_preferences WHERE user_id=?").bind(user.id).first();
-    const required = [...completion.required, ...(!profile.has_profile_photo ? ["profile_photo"] : [])];
+    const required = [...new Set([...completion.required, ...missing.filter(field => field.key === "display_name").map(field => field.key), ...(!profile.has_profile_photo ? ["profile_photo"] : [])])];
     return reply(request, env, {
       required: required.map(field),
       recommended: completion.recommended.filter(key => !required.includes(key)).map(field),
       has_bio: !completion.required.includes("bio"),
-      reminders_enabled: preferences?.momo_reminders_enabled !== 0,
-      email_enabled: preferences?.email_enabled !== 0,
+      fields: missing.map(({ column, ...field }) => field),
+      photo_missing: !profile.has_profile_photo,
+      profile_version: profile.updated_at,
+      ...settings,
     });
   }
   if (!await rateLimitScoped(env, `momo-onboarding:${user.id}`, 12, 5)) return reply(request, env, { error: "rate_limited" }, 429);
-  const body = await readJson(request);
+  const body = request.method === "PUT" ? null : await readJson(request);
   const now = new Date().toISOString();
   const audit = (action, detail, onlyOnChange = false) => env.DB.prepare(`INSERT INTO account_events(id,actor_user_id,subject_user_id,action,detail,created_at)
     SELECT ?,?,?,?,?,? ${onlyOnChange ? "WHERE changes()=1" : ""}`)
-    .bind(randomId(), user.id, user.id, action, JSON.stringify({ profile_id: profile.id, ...detail }), now);
+    .bind(randomId(), user.id, user.id, action, JSON.stringify({ ...(profile ? { profile_id: profile.id } : {}), ...detail }), now);
 
   if (request.method === "PATCH" && typeof body?.reminders_enabled === "boolean") {
     await env.DB.batch([
@@ -1818,35 +1888,65 @@ async function momoOnboarding(request, env) {
     ]);
     return reply(request, env, { reminders_enabled: body.reminders_enabled });
   }
+  if (!profile) return reply(request, env, { error: "coach_profile_required" }, 403);
+  const nextVersion = new Date(Math.max(Date.now(), (Date.parse(profile.updated_at) || 0) + 1)).toISOString();
+  if (request.method === "PUT") {
+    const params = new URL(request.url).searchParams;
+    if (params.get("confirm") !== "true") return reply(request, env, { error: "confirmation_required" }, 400);
+    if (profile.has_profile_photo || params.get("profile_version") !== profile.updated_at) return reply(request, env, { error: "profile_changed" }, 409);
+    const image = await readImageBody(request, MAX_PROFILE_PHOTO_BYTES);
+    if (image.error) return reply(request, env, { error: image.error }, image.status);
+    const [change] = await env.DB.batch([
+      env.DB.prepare(`UPDATE provider_profiles SET profile_photo_bytes=?,profile_photo_content_type=?,profile_photo_updated_at=?,updated_at=?
+        WHERE id=? AND user_id=? AND updated_at=? AND status IN ('pending','approved')
+        AND provider_type IN ('coach','bodybuilding_coach') AND profile_photo_bytes IS NULL AND COALESCE(profile_photo_url,'')=''
+        AND EXISTS(SELECT 1 FROM users WHERE id=? AND role='provider' AND COALESCE(account_status,'active')='active')`)
+        .bind(image.bytes, image.contentType, nextVersion, nextVersion, profile.id, user.id, profile.updated_at, user.id),
+      audit("momo_profile_completed_fields", { fields: ["profile_photo"] }, true),
+    ]);
+    return change.meta.changes ? reply(request, env, { saved: true }) : reply(request, env, { error: "profile_changed" }, 409);
+  }
   if (request.method === "POST" && body?.action === "draft") {
-    const sport = text(body.sport, 100), audience = text(body.audience, 100), approach = text(body.approach, 250);
-    if (!sport || !audience || !approach) return reply(request, env, { error: "coach_facts_required" }, 400);
+    const fields = momoProfilePatch(body.fields, missing);
+    if (!fields) return reply(request, env, { error: "invalid_profile_fields" }, 400);
     const language = body.language === "ar" ? "ar" : "en";
-    const bio = language === "ar"
-      ? `أقدّم تدريباً في ${sport}، وأعمل مع ${audience}. يعتمد أسلوبي التدريبي على ${approach}.`
-      : `I coach ${sport} and work with ${audience}. My coaching approach focuses on ${approach}.`;
+    const sport = text(body.sport, 100), audience = text(body.audience, 100), approach = text(body.approach, 250);
+    let bio = "";
+    if (body.generate_bio !== false) {
+      if (sport && audience && approach) {
+        bio = language === "ar"
+          ? `أقدّم تدريباً في ${sport}، وأعمل مع ${audience}. يعتمد أسلوبي التدريبي على ${approach}.`
+          : `I coach ${sport} and work with ${audience}. My coaching approach focuses on ${approach}.`;
+      } else {
+        bio = momoBioFromProfile(profile, fields, language);
+      }
+      if (!bio && !Object.keys(fields).length) return reply(request, env, { error: "coach_facts_required" }, 400);
+    }
+    if (!bio && !Object.keys(fields).length) return reply(request, env, { error: "invalid_profile_fields" }, 400);
     const id = randomId();
     await env.DB.batch([
-      env.DB.prepare(`INSERT INTO momo_bio_confirmations(user_id,id,profile_id,profile_version,bio_digest,expires_at)
+      env.DB.prepare(`INSERT INTO momo_profile_confirmations(user_id,id,profile_id,profile_version,change_digest,expires_at)
         VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET id=excluded.id,profile_id=excluded.profile_id,
-        profile_version=excluded.profile_version,bio_digest=excluded.bio_digest,expires_at=excluded.expires_at`)
-        .bind(user.id, id, profile.id, profile.updated_at, await sha256(bio), Date.now() + 15 * 60000),
-      audit("momo_bio_drafted", { language }),
+        profile_version=excluded.profile_version,change_digest=excluded.change_digest,expires_at=excluded.expires_at`)
+        .bind(user.id, id, profile.id, profile.updated_at, await sha256(JSON.stringify({ bio, fields })), Date.now() + 15 * 60000),
+      audit(bio ? "momo_bio_drafted" : "momo_profile_drafted", { language, fields: Object.keys(fields) }),
     ]);
-    return reply(request, env, { draft_id: id, bio });
+    return reply(request, env, { draft_id: id, bio, fields });
   }
   if (request.method === "POST" && body?.action === "confirm" && body.confirm === true) {
-    const id = text(body.draft_id, 36), bio = text(body.bio, 1000);
-    if (!id || !bio) return reply(request, env, { error: "draft_required" }, 400);
-    const nextVersion = new Date(Math.max(Date.now(), (Date.parse(profile.updated_at) || 0) + 1)).toISOString();
+    const id = text(body.draft_id, 36), bio = text(body.bio, 4000), fields = momoProfilePatch(body.fields, missing);
+    if (!id || (!bio && !Object.keys(fields || {}).length)) return reply(request, env, { error: fields ? "draft_required" : "draft_stale" }, fields ? 400 : 409);
+    if (!fields) return reply(request, env, { error: "draft_stale" }, 409);
+    const updates = Object.entries(fields).map(([key, value]) => [MOMO_PROFILE_FIELDS[key].column || key, Array.isArray(value) ? JSON.stringify(value) : value]);
+    if (bio) updates.push(["bio", bio]);
     const [change] = await env.DB.batch([
-      env.DB.prepare(`UPDATE provider_profiles SET bio=?,updated_at=? WHERE id=? AND user_id=? AND updated_at=?
+      env.DB.prepare(`UPDATE provider_profiles SET ${updates.map(([column]) => column + "=?").join(",")},updated_at=? WHERE id=? AND user_id=? AND updated_at=?
         AND provider_type IN ('coach','bodybuilding_coach') AND status IN ('pending','approved')
         AND EXISTS(SELECT 1 FROM users WHERE id=? AND role='provider' AND COALESCE(account_status,'active')='active')
-        AND EXISTS(SELECT 1 FROM momo_bio_confirmations WHERE user_id=? AND id=? AND profile_id=provider_profiles.id
-          AND profile_version=provider_profiles.updated_at AND bio_digest=? AND expires_at>?)`)
-        .bind(bio, nextVersion, profile.id, user.id, profile.updated_at, user.id, user.id, id, await sha256(bio), Date.now()),
-      audit("momo_bio_saved", { draft_id: id }, true),
+        AND EXISTS(SELECT 1 FROM momo_profile_confirmations WHERE user_id=? AND id=? AND profile_id=provider_profiles.id
+          AND profile_version=provider_profiles.updated_at AND change_digest=? AND expires_at>?)`)
+        .bind(...updates.map(([, value]) => value), nextVersion, profile.id, user.id, profile.updated_at, user.id, user.id, id, await sha256(JSON.stringify({ bio, fields })), Date.now()),
+      audit(bio ? "momo_bio_saved" : "momo_profile_completed_fields", { draft_id: id, fields: updates.map(([column]) => column) }, true),
     ]);
     if (!change.meta.changes) return reply(request, env, { error: "draft_stale" }, 409);
     return reply(request, env, { saved: true, updated_at: nextVersion });
@@ -1854,44 +1954,53 @@ async function momoOnboarding(request, env) {
   return reply(request, env, { error: "invalid_onboarding_action" }, 400);
 }
 
-async function sendMomoSignupReminders(env, scheduledTime) {
+async function sendMomoProfileReminders(env, scheduledTime) {
   if (env.MOMO_COACH_REMINDER_EMAILS !== "true" || !emailDeliveryConfigured(env)) return;
-  const due = new Date(scheduledTime - 24 * 3600000).toISOString();
-  const oldest = new Date(scheduledTime - 47 * 3600000).toISOString();
-  const rows = await env.DB.prepare(`SELECT p.id,p.provider_type,p.display_name,p.bio,p.specialties_json,u.email,
-    (p.profile_photo_bytes IS NOT NULL OR COALESCE(p.profile_photo_url,'')<>'') AS has_profile_photo
-    FROM provider_profiles p JOIN users u ON u.id=p.user_id
+  const due = new Date(scheduledTime - 48 * 3600000).toISOString();
+  const rows = await env.DB.prepare(`WITH incomplete AS (
+    SELECT u.id,u.email,u.created_at,p.display_name,'coach' AS kind,f.last_contacted_at
+    FROM users u JOIN provider_profiles p ON p.user_id=u.id
     LEFT JOIN momo_coach_followups f ON f.coach_profile_id=p.id
     WHERE p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
-      AND (u.account_status IS NULL OR u.account_status='active')
-      AND u.created_at>? AND u.created_at<=?
-      AND f.last_contacted_at IS NULL AND COALESCE(f.status,'open') NOT IN ('dismissed','resolved')
+      AND COALESCE(f.status,'open')<>'dismissed'
+      AND (trim(p.display_name) IN ('','Coach profile') OR trim(p.bio) IN ('','Profile awaiting completion by the provider.')
+        OR CASE WHEN json_valid(p.specialties_json) THEN COALESCE(json_array_length(p.specialties_json),0) ELSE 0 END=0
+        OR (p.profile_photo_bytes IS NULL AND COALESCE(p.profile_photo_url,'')=''))
+    UNION ALL
+    SELECT u.id,u.email,u.created_at,m.display_name,'athlete' AS kind,NULL
+    FROM users u LEFT JOIN member_sports_profiles m ON m.user_id=u.id
+    WHERE NOT EXISTS (SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)
+      AND NOT EXISTS (SELECT 1 FROM pacer_profiles p WHERE p.user_id=u.id)
+      AND (m.user_id IS NULL OR trim(m.display_name)='' OR trim(m.goals)=''
+        OR CASE WHEN json_valid(m.sports_json) THEN COALESCE(json_array_length(m.sports_json),0) ELSE 0 END=0)
+  ), eligible AS (
+    SELECT i.*,MAX(i.created_at,COALESCE(i.last_contacted_at,i.created_at),
+      COALESCE((SELECT MAX(o.created_at) FROM coach_notification_outbox o WHERE o.recipient=i.email
+        AND o.event_key LIKE 'momo-profile:'||i.kind||':'||i.id||':%'),i.created_at)) AS last_touch
+    FROM incomplete i JOIN users u ON u.id=i.id
+    WHERE u.role='provider' AND COALESCE(u.account_status,'active')='active'
       AND NOT EXISTS (SELECT 1 FROM user_notification_preferences prefs WHERE prefs.user_id=u.id
         AND (prefs.email_enabled=0 OR prefs.momo_reminders_enabled=0))
-      AND NOT EXISTS (SELECT 1 FROM coach_notification_outbox o WHERE o.event_key='momo-signup-profile/'||p.id)
-    ORDER BY u.created_at,p.id LIMIT 25`).bind(oldest,due).all();
+  ) SELECT * FROM eligible WHERE last_touch<=? ORDER BY last_touch,id LIMIT 25`).bind(due).all();
   for (const row of rows.results || []) {
-    const email = emailValue(row.email);
-    const missing = profileCompletion(row).required;
-    if (!row.has_profile_photo) missing.push("profile_photo");
-    if (!email || !missing.length) continue;
-    const english = `Hi ${row.display_name || "Coach"}, I’m Momo, your MZActive assistant. Need a hand completing your profile?\n\n${missing.map(field => "- " + (MOMO_FIELD_LABELS[field]?.[0] || field)).join("\n")}\n\nFinish your profile: ${COACH_PROFILE_URL}`;
-    const arabic = `مرحباً ${row.display_name || "أيها المدرب"}، أنا مومو، مساعدك في MZActive. هل تحتاج إلى مساعدة في إكمال ملفك؟\n\n${missing.map(field => "• " + (MOMO_FIELD_LABELS[field]?.[1] || field)).join("\n")}\n\nأكمل ملفك: ${COACH_PROFILE_URL}`;
-    const result = await queueCoachEmail(env, {
-      eventKey: `momo-signup-profile/${row.id}`,
-      to: email,
-      subject: "MZActive | Complete your coach profile · أكمل ملفك التدريبي",
-      body: english + "\n\n" + arabic + "\n\nReminder preferences · تفضيلات التذكير: https://mzactive.com" + MOMO_ONBOARDING_URL,
-      momoReminder: true,
+    const to = emailValue(row.email);
+    if (!to) continue;
+    const coach = row.kind === "coach";
+    const url = "https://mzactive.com" + (coach ? MOMO_ONBOARDING_URL : "/dashboard.html?momo=onboarding#athleteProfilePanel");
+    const subject = coach ? "MZActive | Complete your coach profile · أكمل ملفك التدريبي"
+      : "MZActive | Complete your athlete profile · أكمل ملفك الرياضي";
+    const body = [
+      coach ? "Momo can help you fill in the missing details in your coach profile and write a biography from your information."
+        : "Complete your athlete profile by adding your name, sports and training goals.",
+      coach ? "يساعدك مومو في استكمال البيانات الناقصة في ملف المدرب وصياغة نبذة من معلوماتك."
+        : "أكمل ملفك الرياضي بإضافة اسمك والرياضات التي تمارسها وأهدافك التدريبية.",
+      "Open your profile or turn off reminders · افتح ملفك أو أوقف التذكيرات",
+      url,
+    ].join("\n\n");
+    await queueCoachEmail(env, {
+      eventKey: `momo-profile:${row.kind}:${row.id}:${row.last_touch}`,
+      to, subject, body, momoReminder: true,
     });
-    if (!result.ok) continue;
-    const now = new Date(scheduledTime).toISOString();
-    await env.DB.prepare(`INSERT INTO momo_coach_followups
-      (id,coach_profile_id,missing_fields_json,priority,message_en,message_ar,status,attempt_count,last_contacted_at,created_at,updated_at)
-      VALUES(?,?,?,'high',?,?,'contacted',1,?,?,?)
-      ON CONFLICT(coach_profile_id) DO UPDATE SET status='contacted',last_contacted_at=excluded.last_contacted_at,updated_at=excluded.updated_at
-      WHERE momo_coach_followups.status NOT IN ('dismissed','resolved')`)
-      .bind(randomId(),row.id,JSON.stringify(missing),english,arabic,now,now,now).run();
   }
 }
 
@@ -5915,7 +6024,7 @@ export default {
     }
     if (url.pathname.startsWith("/api/run-iq")) return handleRunIqApi(request, env, url);
     if (request.method === "POST" && url.pathname === "/api/assistant/chat") return assistantChat(request, env);
-    if (url.pathname === "/api/momo/onboarding" && ["GET","POST","PATCH"].includes(request.method)) return momoOnboarding(request, env);
+    if (url.pathname === "/api/momo/onboarding" && ["GET","POST","PATCH","PUT"].includes(request.method)) return momoOnboarding(request, env);
     if (request.method === "GET" && url.pathname === "/api/blog/posts") return publicBlogPosts(request, env);
     const publicCampaignMatch = /^\/api\/public\/campaigns\/([\w-]{1,40})$/.exec(url.pathname);
     if (request.method === "GET" && publicCampaignMatch) return publicCampaign(request, env);
@@ -6042,8 +6151,8 @@ export default {
     try { await deliverCommunityEventAlerts(env, communityEventAlertApi); } catch { /* never block other scheduled tasks */ }
     // Failed welcome deliveries retry safely; approval itself is never retried.
     try { await retryCoachWelcomeEmails(env); } catch { /* never block the scheduled analysis */ }
-    try { await sendMomoSignupReminders(env, event.scheduledTime || Date.now()); }
-    catch (error) { console.error("Momo signup reminder:", error.message); }
+    try { await sendMomoProfileReminders(env, event.scheduledTime || Date.now()); }
+    catch (error) { console.error("Momo profile reminders:", error.message); }
     try { await runMomoCoachFollowUps(env); } catch { /* never block the scheduled analysis */ }
     try { await momoBookingReminders(env, event.scheduledTime || Date.now()); }
     catch (error) { console.error("Momo booking reminders:", error.message); }
