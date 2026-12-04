@@ -194,6 +194,11 @@
     complete: ['Your required profile fields are complete.', 'جميع الحقول المطلوبة في ملفك مكتملة.'],
     editProfile: ['Open profile editor', 'افتح محرّر الملف'],
     reviewBio: ['Review this draft', 'راجع هذه المسودة'],
+    preparedBio: ['Momo prepared your biography', 'أعدّ مومو نبذتك المهنية'],
+    confirmPrepared: ['Confirm and save biography', 'أكّد حفظ النبذة'],
+    autoPublishOn: ['Allow Momo to publish my eligible profile', 'اسمح لمومو بنشر ملفي عند استيفاء الشروط'],
+    autoPublishOff: ['Turn off Momo automatic publishing', 'أوقف النشر التلقائي عبر مومو'],
+    autoPublishSaved: ['Automatic publishing preference saved.', 'حُفظ تفضيل النشر التلقائي.'],
     staleBio: ['This draft expired or the profile changed. Generate a new draft before saving.', 'انتهت صلاحية المسودة أو تغيّر الملف. أنشئ مسودة جديدة قبل الحفظ.'],
     reminderOn: ['Turn on Momo reminder emails', 'فعّل تذكيرات مومو عبر البريد'],
     reminderOff: ['Turn off Momo reminder emails', 'أوقف تذكيرات مومو عبر البريد'],
@@ -516,6 +521,30 @@
       onboardingCard.scrollIntoView({ block: 'nearest' });
       return;
     }
+    const prepared = profile.prepared_bio;
+    if (prepared) {
+      const heading = translated('strong', 'preparedBio');
+      const paragraph = document.createElement('p');
+      const bio = document.createElement('span');
+      bio.dataset.en = prepared.en;
+      bio.dataset.ar = prepared.ar;
+      bio.textContent = prepared[lang()];
+      paragraph.append(bio);
+      const confirm = action('confirmPrepared', async () => {
+        confirm.disabled = true;
+        const language = lang();
+        try {
+          await onboardingRequest(token, 'POST', { action: 'confirm', source: 'automatic', confirm: true,
+            draft_id: prepared.id, bio: prepared[language], language });
+          await openOnboarding('savedProfile');
+        } catch (error) {
+          if (error.message === '409') return await openOnboarding('staleBio');
+          onboardingCard.prepend(translated('p', 'checkFailed'));
+          confirm.disabled = false;
+        }
+      });
+      onboardingCard.append(heading, paragraph, confirm);
+    }
     for (const [key, fields] of [['missing', profile.required], ['recommended', profile.recommended]]) {
       if (!fields.length) {
         if (key === 'missing') onboardingCard.append(translated('p', 'complete'));
@@ -532,7 +561,17 @@
       }
       onboardingCard.append(translated('strong', key), list);
     }
-    onboardingCard.append(onboardingLink(profileEditor, 'editProfile'), reminder);
+    const publishing = action(profile.auto_publish_enabled ? 'autoPublishOff' : 'autoPublishOn', async () => {
+      publishing.disabled = true;
+      try {
+        await onboardingRequest(token, 'PATCH', { auto_publish_enabled: !profile.auto_publish_enabled });
+        await openOnboarding('autoPublishSaved');
+      } catch {
+        onboardingCard.prepend(translated('p', 'checkFailed'));
+        publishing.disabled = false;
+      }
+    });
+    onboardingCard.append(onboardingLink(profileEditor, 'editProfile'), reminder, publishing);
     if (profile.photo_missing) {
       const photoLabel = document.createElement('label'), photo = document.createElement('input');
       photo.type = 'file';

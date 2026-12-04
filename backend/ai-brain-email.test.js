@@ -420,3 +420,71 @@ test('unfinished coaches and athlete accounts are reminded every 48 hours until 
     assert.equal(reminders().length, 3);
   } finally { restore(); }
 });
+
+test('Momo prepares a bilingual draft after two days even before the coach visits Momo', async (t) => {
+  const { env, db } = makeEnv();
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-04T09:00:00Z') });
+  env.RESEND_API_KEY = '';
+  const coach = await registerCoach(env, 'auto-draft@example.test', { city: 'Doha', specialties: ['الجري'] });
+  await registerCoach(env, 'other-draft@example.test', { specialties: ['Cycling'] });
+  const tick = () => worker.scheduled({ scheduledTime: Date.now() }, env);
+  const query = token => call(env, 'momo/onboarding', 'GET', undefined, token);
+  t.mock.timers.tick(47 * 3600000);
+  await tick();
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM momo_prepared_profiles').get().count, 0);
+  t.mock.timers.tick(3600000);
+  await Promise.all([tick(), tick()]);
+  const signIn = email => call(env, 'auth/login', 'POST', { email, password: PASSWORD });
+  const session = (await signIn('auto-draft@example.test')).token;
+  const otherSession = (await signIn('other-draft@example.test')).token;
+  const profile = await query(session), draft = profile.prepared_bio;
+  assert.equal(profile.has_bio, false);
+  assert.match(draft.ar, /الجري.*الدوحة|الجري.*Doha/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM owner_agent_activity WHERE action='momo_automatic_draft_prepared' AND json_extract(details_json,'$.user_id')=?").get(coach.user.id).count, 1);
+  const request = { action: 'confirm', source: 'automatic', draft_id: draft.id, confirm: true, bio: draft.ar, language: 'ar' };
+  await call(env, 'momo/onboarding', 'POST', request, otherSession, 409);
+  await call(env, 'momo/onboarding', 'POST', { ...request, bio: draft.en }, session, 409);
+  await call(env, 'momo/onboarding', 'POST', request, session);
+  assert.equal((await query(session)).prepared_bio, null);
+  assert.equal(db.prepare('SELECT bio FROM provider_profiles WHERE user_id=?').get(coach.user.id).bio, draft.ar);
+});
+
+test('Momo publishes only ready public coaches and preserves verification, private drafts and opt-outs', async () => {
+  const { env, db } = makeEnv();
+  env.MOMO_AUTO_APPROVE_COACHES = 'true';
+  env.RESEND_API_KEY = '';
+  const past = new Date(Date.now() - 49 * 3600000).toISOString();
+  const cases = [
+    { key: 'submitted', submitted: past, expected: 'approved' },
+    { key: 'hidden', submitted: past, hidden: true, expected: 'pending' },
+    { key: 'opted-out', submitted: past, preference: false, expected: 'pending' },
+    { key: 'private-draft', submitted: past, draft: true, expected: 'pending' },
+    { key: 'opted-in', submitted: null, preference: true, expected: 'approved' },
+  ];
+  for (const item of cases) {
+    const coach = await registerCoach(env, item.key + '@example.test', { specialties: ['Running'], city: 'Doha' });
+    item.user = coach.user.id;
+    db.prepare('UPDATE users SET created_at=?,profile_visibility=? WHERE id=?').run(past, item.hidden ? 'hidden' : 'public', item.user);
+    db.prepare(`UPDATE provider_profiles SET updated_at=?,submitted_at=?,submission_state=?,profile_photo_bytes=?,
+      profile_photo_content_type='image/png' WHERE user_id=?`)
+      .run(past, item.submitted, item.draft ? 'draft' : 'submitted', new Uint8Array([137,80,78,71,13,10,26,10]), item.user);
+    if (item.preference !== undefined) {
+      await call(env, 'momo/onboarding', 'PATCH', { auto_publish_enabled: item.preference }, coach.token);
+    }
+  }
+  const tick = { scheduledTime: Date.now() };
+  await Promise.all([worker.scheduled(tick, env), worker.scheduled(tick, env)]);
+  for (const item of cases) {
+    const profile = db.prepare('SELECT * FROM provider_profiles WHERE user_id=?').get(item.user);
+    assert.equal(profile.status, item.expected, item.key);
+    assert.equal(profile.verified, 0, item.key);
+    if (item.expected === 'approved') {
+      assert.match(profile.bio, /I coach Running.*Doha/);
+      const { provider } = await call(env, 'providers/' + profile.id);
+      assert.equal(provider.id, profile.id);
+    } else {
+      assert.equal(profile.bio, 'Profile awaiting completion by the provider.', item.key);
+    }
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM owner_agent_activity WHERE action='momo_profile_published'").get().count, 2);
+});

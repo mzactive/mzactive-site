@@ -18,3 +18,19 @@ ALTER TABLE ai_brain_outbox ADD COLUMN last_attempt_at TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_coach_notification_outbox_recipient_date
   ON coach_notification_outbox(recipient, created_at);
+
+-- Private, versioned suggestions prepared after inactivity. Only a confirmed
+-- owner action copies a suggestion into the existing profile record.
+CREATE TABLE momo_prepared_profiles (
+  profile_id TEXT PRIMARY KEY REFERENCES provider_profiles(id) ON DELETE CASCADE,
+  id TEXT NOT NULL,
+  profile_version TEXT NOT NULL,
+  bio_en TEXT NOT NULL,
+  bio_ar TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+-- NULL uses the account's established public submission. Explicit opt-out
+-- always wins, and opt-in still requires public visibility and eligibility.
+ALTER TABLE user_notification_preferences ADD COLUMN momo_auto_publish_enabled INTEGER
+  CHECK (momo_auto_publish_enabled IN (0, 1));
