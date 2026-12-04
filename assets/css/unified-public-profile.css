@@ -43,3 +43,14 @@ body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.publ
  body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .left-rail{order:1}
  body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .poster-details>div{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
 }
+
+/* Identity before metadata; the original media is never clipped by a decorative frame. */
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-copy .name-line{order:-3}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-copy .headline{order:-2}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-copy .poster-details{order:-1}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial .identity-photo-wrap .avatar-fallback:not([hidden]){width:min(100%,10rem);height:auto;aspect-ratio:1}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface .card{background:#20463b!important;border-color:#416356!important;color:#f1f5f0!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface .card :is(h3,a){color:#f4d995!important}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-layout.public-layout .surface .facts>div{border-bottom-color:#416356}
+body.mza-coach-public:not(.home-page):has(.coach-editorial) .coach-editorial :is(a,button):focus-visible,body.pacer-portfolio :is(a,button):focus-visible{outline:2px solid #e8c779;outline-offset:3px}
+@media(max-width:720px){body.mza-coach-public:not(.home-page):has(.coach-editorial) .profile-heading.coach-editorial .profile-actions .button{min-height:48px;font-size:14px}}
