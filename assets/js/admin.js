@@ -974,6 +974,28 @@
     }
     panel.append(list);root.append(panel);
   }
+  async function momoPublicationPanel(root){
+    if(!managementIsAdmin)return;
+    const panel=node('section',null,'command-panel');
+    panel.append(node('h3',t('Automatic coach publication','النشر التلقائي للمدربين')));
+    const status=node('p',t('Checking configuration…','جارٍ التحقق من الإعدادات…'),'crm-note');
+    panel.append(status);root.append(panel);
+    try{
+      const config=await api('admin/momo-publication');
+      status.textContent=config.enabled?t('Enabled. Momo publishes eligible submitted coach profiles after 48 hours, respecting visibility, opt-outs and moderation holds.','مفعّل. ينشر مومو ملفات المدربين المستوفية للشروط بعد ٤٨ ساعة مع احترام الخصوصية وإيقاف النشر والقيود الرقابية.'):t('Automatic publication is disabled on the server.','النشر التلقائي متوقف على الخادم.');
+      if(!config.enabled)return;
+      const run=node('button',t('Run eligible publication now','شغّل النشر للمؤهلين الآن'));
+      run.type='button';const result=node('p');result.setAttribute('role','status');panel.append(run,result);
+      run.onclick=async()=>{
+        run.disabled=true;result.textContent=t('Running Momo…','جارٍ تشغيل مومو…');
+        try{
+          const response=await api('admin/momo-publication',{method:'POST',body:{}});
+          result.textContent=response.enabled?t('Profiles published or updated: ','الملفات المنشورة أو المحدثة: ')+response.published:t('Automatic publication is disabled.','النشر التلقائي متوقف.');
+          agentsOverview=null;dashboard=null;
+        }catch(error){result.textContent=errorMessage(error)}finally{run.disabled=false}
+      };
+    }catch(error){status.textContent=errorMessage(error)}
+  }
   async function aiBrainPanel(root) {
     const panel = node('section', null, 'command-panel');
     const head = node('div', null, 'panel-head');
@@ -1813,6 +1835,7 @@
     if(tab==='ai'){
       const data=await api('admin/agents'),tasks=data.tasks;
       root.append(node('p',t('An agent analyzes current business data every hour. Six specialist agents take turns; all seven modes are available for manual analysis. Drafts require your decision.','يحلل وكيل بيانات المنصة كل ساعة، ويتناوب ستة وكلاء متخصصون. تتوفر الأوضاع السبعة للتحليل اليدوي، وتتطلب المسودات قرارك.')));
+      await momoPublicationPanel(root);
       await aiBrainPanel(root);
       await runIQLaunchPanel(root);
       const select=node('select'),prompt=node('textarea');prompt.maxLength=1600;
