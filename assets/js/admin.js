@@ -773,12 +773,23 @@
         link.href=content.href;c.append(link);
       }
     }else c.append(node('p',output.answer));
-    c.append(node('strong',task.approval_status==='pending'?t('Awaiting approval','بانتظار الموافقة'):name(task.approval_status)));
-    if(content&&task.approval_status==='pending'&&managementIsAdmin){
-      c.append(button(t('Publish both community posts','انشر منشوري المجتمع باللغتين'),
-        ()=>save('admin/agents/'+task.id,{decision:'approved',publish_community:true})));
+    if(content){
+      if(output.content_review?.reviewer==='momo')c.append(node('p',t('Momo approved the community post and website promotion.','اعتمد مومو منشور المجتمع وترويج الموقع.')));
+      if(output.community_publication)c.append(node('p',t('Community posts published.','نُشر منشورا المجتمع.')));
+      c.append(node('strong',task.approval_status==='pending'?t('Ad copy awaiting review','مسودة الإعلان بانتظار المراجعة'):t('Ad copy','مسودة الإعلان')+' · '+name(task.approval_status)));
+      if(!output.community_publication&&managementIsAdmin){
+        c.append(button(t('Publish both community posts','انشر منشوري المجتمع باللغتين'),
+          ()=>save('admin/agents/'+task.id,{decision:'approved',publish_community:true})));
+      }
+    }else{
+      c.append(node('strong',task.approval_status==='pending'?t('Awaiting approval','بانتظار الموافقة'):name(task.approval_status)));
     }
-    if(task.approval_status==='pending')for(const decision of ['approved','rejected'])c.append(button(decision==='approved'?t('Approve draft','اعتماد المسودة'):t('Reject draft','رفض المسودة'),()=>save('admin/agents/'+task.id,{decision})));
+    if(task.approval_status==='pending')for(const decision of ['approved','rejected']){
+      const label=content
+        ? (decision==='approved'?t('Approve ad copy','اعتماد مسودة الإعلان'):t('Reject ad copy','رفض مسودة الإعلان'))
+        : (decision==='approved'?t('Approve draft','اعتماد المسودة'):t('Reject draft','رفض المسودة'));
+      c.append(button(label,()=>save('admin/agents/'+task.id,{decision})));
+    }
   }
   function communityPost(root,p){
     const title=[name(p.kind),p.author_name,p.author_verified?'✓':''].filter(Boolean).join(' · ');

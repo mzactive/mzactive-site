@@ -539,7 +539,7 @@ async function ownerAssistant(request, env) {
   return reply(request, env, outcome, outcome.answer ? 200 : outcome.error === "daily_limit_reached" ? 429 : 503);
 }
 
-// Call after the pending-to-approved transition in the same D1 batch.
+// Call after recording publication on the draft in the same D1 batch.
 function momoCommunityPublication(env, taskId, publisherId, actorId, content, postIds, now) {
   return [
     env.DB.prepare(`INSERT INTO owner_agent_activity(id,actor_user_id,agent_type,action,status,details_json,created_at)
@@ -556,16 +556,18 @@ async function publishScheduledMomoContent(env, taskId) {
   const settings = await aiBrainSettings(env);
   const publisher = settings.momo_community_publisher_id;
   if (!publisher) return;
-  const task = await env.DB.prepare(`SELECT output_json FROM owner_agent_tasks WHERE id=? AND source='scheduled' AND approval_status='pending'`)
+  const task = await env.DB.prepare(`SELECT output_json FROM owner_agent_tasks WHERE id=? AND source='scheduled' AND status='completed'`)
     .bind(taskId).first();
-  const content = safeParse(task?.output_json)?.content;
-  if (content?.source !== "template" || !content.en?.community_post || !content.ar?.community_post) return;
+  const output = safeParse(task?.output_json), content = output?.content;
+  if (output?.community_publication || output?.content_review?.community_post !== "approved"
+    || content?.source !== "template" || !content.en?.community_post || !content.ar?.community_post) return;
   const postIds = [randomId(),randomId()], now = new Date().toISOString();
+  const published = { ...output, community_publication: { source:"momo", post_ids:postIds, published_at:now } };
   await env.DB.batch([
-    env.DB.prepare(`UPDATE owner_agent_tasks SET approval_status='approved' WHERE id=? AND approval_status='pending'
+    env.DB.prepare(`UPDATE owner_agent_tasks SET output_json=? WHERE id=? AND status='completed'
       AND output_json=? AND EXISTS(SELECT 1 FROM ai_brain_settings s JOIN users u ON u.id=s.momo_community_publisher_id
         WHERE s.id=1 AND u.id=? AND u.role='admin' AND u.is_super_admin=1 AND u.account_status='active' AND u.profile_visibility='public')`)
-      .bind(taskId,task.output_json,publisher),
+      .bind(JSON.stringify(published),taskId,task.output_json,publisher),
     ...momoCommunityPublication(env, taskId, publisher, null, content, postIds, now),
   ]);
 }
@@ -588,15 +590,20 @@ async function runOwnerAnalysis(env, task, prompt, source, taskId=randomId(), co
   };
   try {
     if (contentTopic) {
-      const auto = source === "scheduled" && Boolean((await aiBrainSettings(env)).momo_community_publisher_id);
-      const content = await momoContentDraft(env, contentTopic, prompt, reserveAssistantRequest, text, auto);
+      const automatic = source === "scheduled";
+      const content = await momoContentDraft(env, contentTopic, prompt, reserveAssistantRequest, text, automatic);
       const answer = "Momo website content · محتوى الموقع من مومو";
       const completedAt = new Date().toISOString();
+      const review = automatic && content.source === "template" ? {
+        community_post:"approved", website_promo:"approved", reviewer:"momo", reviewed_at:completedAt,
+      } : null;
       await env.DB.batch([
         env.DB.prepare("UPDATE owner_agent_tasks SET status='completed',approval_status='pending',output_json=?,completed_at=? WHERE id=?")
-          .bind(JSON.stringify({ answer, content }),completedAt,taskId),
+          .bind(JSON.stringify({ answer, content, ...(review ? { content_review:review } : {}) }),completedAt,taskId),
         env.DB.prepare("INSERT INTO owner_agent_activity(id,agent_type,action,status,details_json,created_at) VALUES(?,?,'momo_content_drafted','completed',?,?)")
           .bind(randomId(),task,JSON.stringify({ task_id:taskId, topic:contentTopic }),completedAt),
+        ...(review ? [env.DB.prepare("INSERT INTO owner_agent_activity(id,agent_type,action,status,details_json,created_at) VALUES(?,?,'momo_content_approved','completed',?,?)")
+          .bind(randomId(),task,JSON.stringify({ task_id:taskId, community_post:"approved", website_promo:"approved" }),completedAt)] : []),
       ]);
       return { answer, task_id:taskId };
     }
@@ -1963,7 +1970,8 @@ async function publishMomoCoachProfiles(env, scheduledTime) {
       env.DB.prepare(`INSERT INTO owner_agent_activity(id,agent_type,action,status,details_json,created_at)
         SELECT ?,'support','momo_profile_published','completed',?,? WHERE changes()=1`)
         .bind(randomId(), JSON.stringify({
-          source:"momo", user_id:row.user_id, profile_id:row.id, generated_bio:Boolean(generated), ...(generated ? {draft_id:row.draft_id} : {}),
+          source:"momo", user_id:row.user_id, profile_id:row.id, from_status:row.status, to_status:"approved",
+          generated_bio:Boolean(generated), ...(generated ? {draft_id:row.draft_id} : {}),
         }), now),
     ]);
     if (published.meta.changes) {
@@ -4917,25 +4925,35 @@ async function adminApplications(request, env, user) {
     const task = await env.DB.prepare("SELECT id,status,approval_status,output_json FROM owner_agent_tasks WHERE id=?")
       .bind(agentTaskMatch[1]).first();
     if (!task) return reply(request, env, { error: "agent_task_not_found" }, 404);
-    if (!safeParse(task.output_json)?.answer || task.status !== "completed" || task.approval_status !== "pending") return reply(request, env, { error: "agent_task_not_pending" }, 409);
-    const now = new Date().toISOString();
+    const output = safeParse(task.output_json);
     const publish = body.publish_community === true;
-    const content = safeParse(task.output_json)?.content;
+    if (!output?.answer || task.status !== "completed" || (!publish && task.approval_status !== "pending")) {
+      return reply(request, env, { error: "agent_task_not_pending" }, 409);
+    }
+    const now = new Date().toISOString();
+    const content = output.content;
     const href = content?.href;
     const en = text(content?.en?.community_post, 600), ar = text(content?.ar?.community_post, 600);
     if (publish && !isSuperAdmin(user)) return reply(request, env, { error: "admin_required" }, 403);
     if (publish && (decision !== "approved" || !en || !ar || !["/coaches.html","/community.html"].includes(href))) {
       return reply(request, env, { error: "invalid_content_draft" }, 400);
     }
+    if (publish && output.community_publication) return reply(request, env, { error: "community_already_published" }, 409);
     const postIds = publish ? [randomId(),randomId()] : [];
-    const [updated] = await env.DB.batch([
+    const nextOutput = publish ? { ...output, community_publication: { source:"admin", post_ids:postIds, published_at:now } } : null;
+    const [updated] = await env.DB.batch(publish ? [
+      env.DB.prepare("UPDATE owner_agent_tasks SET output_json=? WHERE id=? AND status='completed' AND output_json=?")
+        .bind(JSON.stringify(nextOutput),task.id,task.output_json),
+      ...momoCommunityPublication(env, task.id, user.id, user.id, content, postIds, now),
+    ] : [
       env.DB.prepare("UPDATE owner_agent_tasks SET approval_status=? WHERE id=? AND approval_status='pending'").bind(decision,task.id),
-      ...(publish ? momoCommunityPublication(env, task.id, user.id, user.id, content, postIds, now)
-        : [env.DB.prepare("INSERT INTO owner_agent_activity(id,actor_user_id,agent_type,action,status,details_json,created_at) SELECT ?,?,'owner',?,?,?,? WHERE changes()=1")
-          .bind(randomId(),user.id,decision,decision,JSON.stringify({task_id:task.id}),now)]),
+      env.DB.prepare("INSERT INTO owner_agent_activity(id,actor_user_id,agent_type,action,status,details_json,created_at) SELECT ?,?,'owner',?,?,?,? WHERE changes()=1")
+        .bind(randomId(),user.id,decision,decision,JSON.stringify({task_id:task.id, ...(content ? {scope:"ad_copy"} : {})}),now),
     ]);
-    if (!updated.meta.changes) return reply(request,env,{error:"agent_task_not_pending"},409);
-    return reply(request, env, { updated: true, decision, task_id: task.id, ...(publish ? { post_ids:postIds } : {}) });
+    if (!updated.meta.changes) return reply(request,env,{error:publish ? "community_already_published" : "agent_task_not_pending"},409);
+    return reply(request, env, publish
+      ? { updated: true, task_id: task.id, post_ids:postIds }
+      : { updated: true, decision, task_id: task.id });
   }
   if (request.method === "GET" && requestUrl.pathname === "/api/admin/blog") {
     const posts = await env.DB.prepare(`SELECT b.id,b.title,b.summary,b.body,b.language,b.status,b.created_at,p.display_name AS coach_name

@@ -486,7 +486,8 @@ test('Momo publishes only ready public coaches and preserves verification, priva
       assert.equal(profile.bio, 'Profile awaiting completion by the provider.', item.key);
     }
   }
-  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM owner_agent_activity WHERE action='momo_profile_published'").get().count, 2);
+  assert.equal(db.prepare(`SELECT COUNT(*) AS count FROM owner_agent_activity WHERE action='momo_profile_published'
+    AND json_extract(details_json,'$.from_status')='pending' AND json_extract(details_json,'$.to_status')='approved'`).get().count, 2);
 });
 
 test('Momo prepares bilingual website promotions and can publish reviewed community posts only once', async (t) => {
@@ -501,6 +502,7 @@ test('Momo prepares bilingual website promotions and can publish reviewed commun
   const row = () => db.prepare('SELECT * FROM owner_agent_tasks WHERE id=?').get(draft.task_id);
   const content = JSON.parse(row().output_json).content;
   assert.equal(row().approval_status, 'pending');
+  assert.equal(JSON.parse(row().output_json).content_review, undefined);
   assert.equal(content.href, '/community.html');
   for (const locale of ['en','ar']) {
     assert.ok(content[locale].community_post);
@@ -514,7 +516,11 @@ test('Momo prepares bilingual website promotions and can publish reviewed commun
   await call(env, 'admin/agents/' + draft.task_id, 'PATCH', { ...decision, decision: 'rejected' }, admin, 400);
   const published = await call(env, 'admin/agents/' + draft.task_id, 'PATCH', decision, admin);
   assert.equal(published.post_ids.length, 2);
+  assert.equal(row().approval_status, 'pending');
+  assert.equal(JSON.parse(row().output_json).community_publication.source, 'admin');
   await call(env, 'admin/agents/' + draft.task_id, 'PATCH', decision, admin, 409);
+  await call(env, 'admin/agents/' + draft.task_id, 'PATCH', { decision: 'approved' }, admin);
+  assert.equal(row().approval_status, 'approved');
   const posts = db.prepare('SELECT language,status,body FROM community_posts ORDER BY language').all();
   assert.deepEqual(posts.map(({ language,status,body }) => [language,status,body]), [
     ['ar','published',content.ar.community_post], ['en','published',content.en.community_post],
@@ -526,7 +532,12 @@ test('Momo prepares bilingual website promotions and can publish reviewed commun
   const scheduled = db.prepare("SELECT * FROM owner_agent_tasks WHERE source='scheduled' AND title='Momo website content'").all();
   assert.equal(scheduled.length, 1);
   assert.equal(scheduled[0].approval_status, 'pending');
-  assert.ok(['/coaches.html','/community.html'].includes(JSON.parse(scheduled[0].output_json).content.href));
+  const editorial = JSON.parse(scheduled[0].output_json);
+  assert.ok(['/coaches.html','/community.html'].includes(editorial.content.href));
+  assert.equal(editorial.content_review.community_post, 'approved');
+  assert.equal(editorial.content_review.website_promo, 'approved');
+  assert.equal(editorial.community_publication, undefined);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM owner_agent_activity WHERE action='momo_content_approved'").get().count, 1);
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM community_posts').get().count, 2);
 });
 
@@ -541,8 +552,13 @@ test('a one-time admin setting lets Momo publish only its weekly website communi
   await Promise.all([tick(), tick()]);
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM community_posts WHERE status='published'").get().count, 2);
   const task = db.prepare("SELECT * FROM owner_agent_tasks WHERE source='scheduled' AND title='Momo website content'").get();
-  assert.equal(task.approval_status, 'approved');
-  assert.equal(JSON.parse(task.output_json).content.source, 'template');
+  assert.equal(task.approval_status, 'pending');
+  const published = JSON.parse(task.output_json);
+  assert.equal(published.content.source, 'template');
+  assert.equal(published.content_review.reviewer, 'momo');
+  assert.equal(published.community_publication.source, 'momo');
+  assert.equal(published.community_publication.post_ids.length, 2);
+  await call(env, 'admin/agents/' + task.id, 'PATCH', { decision:'approved', publish_community:true }, admin, 409);
   const audit = db.prepare("SELECT actor_user_id,details_json FROM owner_agent_activity WHERE action='momo_community_published'").get();
   assert.equal(audit.actor_user_id, null);
   assert.equal(JSON.parse(audit.details_json).automatic, true);
