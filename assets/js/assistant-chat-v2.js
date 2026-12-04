@@ -39,7 +39,7 @@
   @media(max-width:900px){#mz-assistant{inset-inline-end:calc(8px + env(safe-area-inset-right));inset-block-end:calc(76px + env(safe-area-inset-bottom))}#mz-assistant[dir=rtl]{inset-inline-end:calc(8px + env(safe-area-inset-left))}#mz-assistant-panel{inset-inline:10px;width:auto;inset-block-end:calc(76px + env(safe-area-inset-bottom));height:min(62dvh,480px);max-height:calc(100dvh - 100px)}#mz-assistant-launcher{width:72px}#mz-assistant-toggle{width:68px!important}#mz-assistant-toggle .momo-sprite{width:68px;height:109.083px}#mz-assistant-launcher .momo-ring{width:60px}#mz-assistant-hide{top:-8px;inset-inline-end:-5px}}
   #mz-momo-greeting{position:absolute;inset-inline-end:0;inset-block-end:calc(100% + 6px);width:max-content;max-width:min(205px,calc(100vw - 28px));padding:7px 10px;border:1px solid #d9ac4c;border-radius:12px;background:#09272d;color:#f0f5f3;font:600 12px/1.4 Arial,sans-serif;box-shadow:0 3px 12px #0004;pointer-events:none}
   @media(max-width:900px){#mz-momo-greeting{max-width:155px;font-size:11px;padding:5px 8px}}
-  /* Keep Momo alive through small, alternating gestures rather than a nonstop bounce. */
+  /* Keep Isak alive through small, alternating gestures rather than a nonstop bounce. */
   #mz-assistant-toggle .momo-sprite{animation:momoIdle 5s ease-in-out infinite}
   @keyframes momoIdle{0%,100%{transform:translateY(0) rotate(0deg) scale(1)}40%{transform:translateY(-1px) rotate(-.8deg) scale(1.012)}70%{transform:translateY(0) rotate(.6deg) scale(1.003)}}
   #mz-assistant.momo-gesture .momo-sprite{animation:momoBounce .9s ease-in-out}
@@ -118,23 +118,23 @@
   document.head.append(style);
   const COPY = {
     en: {
-      panel: 'Momo',
+      panel: 'Isak',
       close: 'Close help',
       note: 'Ask about coaches, bookings, or joining. AI answers may be mistaken. Don’t share passwords or sensitive details.',
       input: 'Your message',
       placeholder: 'Type your question…',
       send: 'Send',
-      toggle: 'Momo',
-      greeting: 'Hi! I’m Momo, your AI sports assistant. What would you like to achieve? I can find a coach, pacer or recovery specialist and help you request a session.',
+      toggle: 'Isak',
+      greeting: 'Hi! I’m Isak, your AI sports assistant. What would you like to achieve? I can find a coach, pacer or recovery specialist and help you request a session.',
       limit: 'The assistant has reached today’s usage limit. You can still browse the help pages.',
-      rateLimited: 'Momo is receiving a lot of questions right now. Please wait a moment and try again.',
+      rateLimited: 'Isak is receiving a lot of questions right now. Please wait a moment and try again.',
       unavailable: 'The assistant is unavailable right now. Please try again shortly.',
       answerFailed: 'I couldn’t prepare an answer. Please try again.',
       directoryIntro: 'Here are real, approved MZ Active profiles you can open now.',
       directoryEmpty: 'No approved profiles are available right now. You can still browse the coach directory.',
       inviteTitle: 'Need a hand finding someone?',
-      inviteBody: 'Momo can help you refine your search using real approved profiles.',
-      inviteAccept: 'Ask Momo',
+      inviteBody: 'Isak can help you refine your search using real approved profiles.',
+      inviteAccept: 'Ask Isak',
       inviteDismiss: 'Not now',
       inviteGreeting: 'Hi! What kind of coach, sport or service are you looking for? I can suggest real approved profiles and help you adjust your search. Use Edit Search or Reset Filters above to try again.',
       suggestionsTitle: 'Real approved profiles',
@@ -144,23 +144,23 @@
       broaden: 'Broaden search',
     },
     ar: {
-      panel: 'مومو',
+      panel: 'إيساك',
       close: 'إغلاق المساعدة',
       note: 'اسأل عن المدربين أو الحجوزات أو الانضمام. قد تكون إجابات الذكاء الاصطناعي غير دقيقة. لا تشارك كلمات المرور أو البيانات الحساسة.',
       input: 'رسالتك',
       placeholder: 'اكتب سؤالك…',
       send: 'إرسال',
-      toggle: 'مومو',
-      greeting: 'مرحباً! أنا مومو، مساعدك الرياضي بالذكاء الاصطناعي. ما هدفك؟ يمكنني مساعدتك في اختيار مدرب أو مرافق جري أو أخصائي تعافٍ وإرسال طلب حجز.',
+      toggle: 'إيساك',
+      greeting: 'مرحباً! أنا إيساك، مساعدك الرياضي بالذكاء الاصطناعي. ما هدفك؟ يمكنني مساعدتك في اختيار مدرب أو مرافق جري أو أخصائي تعافٍ وإرسال طلب حجز.',
       limit: 'وصل المساعد إلى حد الاستخدام اليومي. لا يزال يمكنك تصفح صفحات المساعدة.',
-      rateLimited: 'يتلقى مومو عددا كبيرا من الأسئلة الآن. يُرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
+      rateLimited: 'يتلقى إيساك عددا كبيرا من الأسئلة الآن. يُرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
       unavailable: 'المساعد غير متاح حالياً. يُرجى المحاولة بعد قليل.',
       answerFailed: 'لم أتمكن من تجهيز إجابة. يُرجى المحاولة مرة أخرى.',
       directoryIntro: 'إليك ملفات معتمدة حقيقية في MZ Active يمكنك فتحها الآن.',
       directoryEmpty: 'لا توجد ملفات معتمدة حالياً. لا يزال يمكنك تصفح دليل المدربين.',
       inviteTitle: 'هل تحتاج مساعدة في البحث؟',
-      inviteBody: 'يمكن لمومو مساعدتك في تحسين بحثك باستخدام ملفات معتمدة حقيقية.',
-      inviteAccept: 'اسأل مومو',
+      inviteBody: 'يمكن لإيساك مساعدتك في تحسين بحثك باستخدام ملفات معتمدة حقيقية.',
+      inviteAccept: 'اسأل إيساك',
       inviteDismiss: 'ليس الآن',
       inviteGreeting: 'مرحباً! ما نوع المدرب أو الرياضة أو الخدمة التي تبحث عنها؟ يمكنني اقتراح ملفات معتمدة حقيقية ومساعدتك في تعديل البحث. استخدم زر تعديل البحث أو إعادة ضبط عوامل التصفية أعلاه للمحاولة مرة أخرى.',
       suggestionsTitle: 'ملفات معتمدة حقيقية',
@@ -178,8 +178,8 @@
     confirmProfile: ['Confirm and save profile changes', 'أكّد حفظ تغييرات الملف'],
     savedProfile: ['Your profile changes were saved.', 'حُفظت تغييرات ملفك.'],
     generateBio: ['Write my biography from my profile facts', 'صُغ نبذتي من معلومات ملفي'],
-    profileFacts: ['Fill in any missing details you want Momo to save. Separate list items with commas. Momo can draft your biography from your specialties, city, experience and services.',
-      'أدخل البيانات الناقصة التي تريد حفظها، وافصل عناصر القوائم بفواصل. يمكن لمومو صياغة نبذتك من تخصصاتك ومدينتك وخبرتك وخدماتك.'],
+    profileFacts: ['Fill in any missing details you want Isak to save. Separate list items with commas. Isak can draft your biography from your specialties, city, experience and services.',
+      'أدخل البيانات الناقصة التي تريد حفظها، وافصل عناصر القوائم بفواصل. يمكن لإيساك صياغة نبذتك من تخصصاتك ومدينتك وخبرتك وخدماتك.'],
     selectPhoto: ['Choose a profile photo', 'اختر صورة للملف'],
     confirmPhoto: ['Confirm and save photo', 'أكّد حفظ الصورة'],
     savedPhoto: ['Your profile photo was saved.', 'حُفظت صورة ملفك.'],
@@ -187,15 +187,15 @@
     faqHelp: ['Reset a password', 'إعادة تعيين كلمة المرور'],
     coachSignIn: ['Sign in to check your profile.', 'سجّل الدخول للتحقق من ملفك.'],
     coachUnavailable: ['Open your own coach or bodybuilding coach account to continue.', 'تابع باستخدام حسابك الشخصي كمدرب أو مدرب كمال أجسام.'],
-    checkFailed: ['Momo could not complete this action. Please try again.', 'تعذّر على مومو إكمال الإجراء. حاول مرة أخرى.'],
+    checkFailed: ['Isak could not complete this action. Please try again.', 'تعذّر على إيساك إكمال الإجراء. حاول مرة أخرى.'],
     checking: ['Checking your coach profile…', 'جارٍ التحقق من ملف المدرب…'],
     missing: ['Required to complete your profile', 'البيانات المطلوبة لإكمال الملف'],
     recommended: ['Recommended additions', 'إضافات موصى بها'],
     complete: ['Your required profile fields are complete.', 'جميع الحقول المطلوبة في ملفك مكتملة.'],
     editProfile: ['Open profile editor', 'افتح محرّر الملف'],
     reviewBio: ['Review this draft', 'راجع هذه المسودة'],
-    preparedBio: ['Momo prepared your biography', 'أعدّ مومو نبذتك المهنية'],
-    bioInterview: ['Momo will write your bio. Answer three short questions.', 'سيصوغ مومو نبذتك. أجب عن ثلاثة أسئلة قصيرة.'],
+    preparedBio: ['Isak prepared your biography', 'أعدّ إيساك نبذتك المهنية'],
+    bioInterview: ['Isak will write your bio. Answer three short questions.', 'سيصوغ إيساك نبذتك. أجب عن ثلاثة أسئلة قصيرة.'],
     bioSport: ['What kind of coaching do you offer?', 'ما نوع التدريب الذي تقدّمه؟'],
     bioAudience: ['Who do you usually train?', 'مَن الأشخاص الذين تدرّبهم عادة؟'],
     bioApproach: ['What do you focus on in your coaching?', 'على ماذا تركّز في أسلوبك التدريبي؟'],
@@ -203,12 +203,12 @@
     bioWrite: ['Write my bio', 'صُغ نبذتي'],
     bioRevise: ['Edit my answers', 'عدّل إجاباتي'],
     confirmPrepared: ['Confirm and save biography', 'أكّد حفظ النبذة'],
-    autoPublishOn: ['Allow Momo to publish my eligible profile', 'اسمح لمومو بنشر ملفي عند استيفاء الشروط'],
-    autoPublishOff: ['Turn off Momo automatic publishing', 'أوقف النشر التلقائي عبر مومو'],
+    autoPublishOn: ['Allow Isak to publish my eligible profile', 'اسمح لإيساك بنشر ملفي عند استيفاء الشروط'],
+    autoPublishOff: ['Turn off Isak automatic publishing', 'أوقف النشر التلقائي عبر إيساك'],
     autoPublishSaved: ['Automatic publishing preference saved.', 'حُفظ تفضيل النشر التلقائي.'],
     staleBio: ['This draft expired or the profile changed. Generate a new draft before saving.', 'انتهت صلاحية المسودة أو تغيّر الملف. أنشئ مسودة جديدة قبل الحفظ.'],
-    reminderOn: ['Turn on Momo reminder emails', 'فعّل تذكيرات مومو عبر البريد'],
-    reminderOff: ['Turn off Momo reminder emails', 'أوقف تذكيرات مومو عبر البريد'],
+    reminderOn: ['Turn on Isak reminder emails', 'فعّل تذكيرات إيساك عبر البريد'],
+    reminderOff: ['Turn off Isak reminder emails', 'أوقف تذكيرات إيساك عبر البريد'],
     emailOff: ['Account email notifications are turned off.', 'إشعارات الحساب عبر البريد الإلكتروني متوقفة.'],
     reminderSaved: ['Reminder preference saved.', 'حُفظ تفضيل التذكيرات.'],
   };
@@ -225,7 +225,7 @@
     recovery:{en:['Train hard, recover well! What recovery support are you looking for?','Did you find the right specialist? I can help narrow your search.','Need recovery support?'],ar:['تدرّب بقوة وتعافَ جيداً! ما نوع الدعم الذي تحتاج إليه؟','هل وجدت الأخصائي المناسب؟ يمكنني مساعدتك في الاختيار.','هل تحتاج إلى دعم في التعافي؟']},
     community:{en:['Sports are better together! Explore the MZActive community and connect with fellow athletes.','Have you explored the community yet? I can help you find how to join.','Join our sports community!'],ar:['الرياضة أجمل مع الآخرين! اكتشف مجتمع MZActive وتواصل مع الرياضيين.','هل اكتشفت المجتمع؟ يمكنني مساعدتك في الانضمام.','انضم إلى مجتمعنا الرياضي!']},
     run:{en:['Let’s work on your running goal together.','Want help finding your next step in running?','Ready to run smarter?'],ar:['دعنا نعمل معاً على هدفك في الجري.','هل تريد المساعدة في تحديد خطوتك التالية؟','هل أنت مستعد للجري بذكاء؟']},
-    home:{en:['Hi! I’m Momo. Let’s find the right sports support for you.','Did you find what you need? I can help you take the next step.','Need a hand? I can help!'],ar:['مرحباً! أنا مومو. دعنا نجد الدعم الرياضي المناسب لك.','هل وجدت ما تحتاج إليه؟ يمكنني مساعدتك في الخطوة التالية.','هل تحتاج إلى المساعدة؟']}
+    home:{en:['Hi! I’m Isak. Let’s find the right sports support for you.','Did you find what you need? I can help you take the next step.','Need a hand? I can help!'],ar:['مرحباً! أنا إيساك. دعنا نجد الدعم الرياضي المناسب لك.','هل وجدت ما تحتاج إليه؟ يمكنني مساعدتك في الخطوة التالية.','هل تحتاج إلى المساعدة؟']}
   };
   for(const language of ['en','ar']){
     COPY[language].greeting=contextCopy[category][language][0];
@@ -236,12 +236,12 @@
   const root = document.createElement('div');
   root.id = 'mz-assistant';
   root.innerHTML = `<section id="mz-assistant-panel" aria-label="${COPY.en.panel}" data-en-aria-label="${COPY.en.panel}" data-ar-aria-label="${COPY.ar.panel}" hidden>
-    <div class="momo-chat-header"><span class="momo-chat-portrait" aria-hidden="true"></span><div class="momo-chat-identity"><strong id="momo-chat-name">Momo</strong><small id="momo-chat-subtitle"></small></div><button id="mz-assistant-close" type="button" aria-label="${COPY.en.close}" data-en-aria-label="${COPY.en.close}" data-ar-aria-label="${COPY.ar.close}">×</button></div>
+    <div class="momo-chat-header"><span class="momo-chat-portrait" aria-hidden="true"></span><div class="momo-chat-identity"><strong id="momo-chat-name">Isak</strong><small id="momo-chat-subtitle"></small></div><button id="mz-assistant-close" type="button" aria-label="${COPY.en.close}" data-en-aria-label="${COPY.en.close}" data-ar-aria-label="${COPY.ar.close}">×</button></div>
     
     <div id="mz-assistant-messages" role="log" aria-live="polite"></div>
     <form id="mz-assistant-form"><textarea id="mz-assistant-input" maxlength="1000" rows="1" aria-label="${COPY.en.input}" data-en-aria-label="${COPY.en.input}" data-ar-aria-label="${COPY.ar.input}" placeholder="${COPY.en.placeholder}" data-en-placeholder="${COPY.en.placeholder}" data-ar-placeholder="${COPY.ar.placeholder}" required></textarea><button id="mz-assistant-send" type="submit" data-en="${COPY.en.send}" data-ar="${COPY.ar.send}">${COPY.en.send}</button></form>
     <p id="mz-assistant-note" data-en="${COPY.en.note}" data-ar="${COPY.ar.note}">${COPY.en.note}</p>
-  </section><div id="mz-assistant-invite" role="status" aria-live="polite" hidden><strong data-en="Need a hand finding someone?" data-ar="هل تحتاج مساعدة في البحث؟">Need a hand finding someone?</strong><p data-en="Momo can help you refine your search using real approved profiles." data-ar="يمكن لمومو مساعدتك في تحسين بحثك باستخدام ملفات معتمدة حقيقية.">Momo can help you refine your search using real approved profiles.</p><div id="mz-assistant-invite-actions"><button id="mz-assistant-invite-accept" type="button" data-en="Ask Momo" data-ar="اسأل مومو">Ask Momo</button><button id="mz-assistant-invite-dismiss" type="button" data-en="Not now" data-ar="ليس الآن">Not now</button></div></div><button id="mz-assistant-toggle" type="button" aria-expanded="false" aria-label="${COPY.en.toggle}"><span class="momo-icon" aria-hidden="true">✦</span><span class="momo-label" data-en="${COPY.en.toggle}" data-ar="${COPY.ar.toggle}">${COPY.en.toggle}</span></button>`;
+  </section><div id="mz-assistant-invite" role="status" aria-live="polite" hidden><strong data-en="Need a hand finding someone?" data-ar="هل تحتاج مساعدة في البحث؟">Need a hand finding someone?</strong><p data-en="Isak can help you refine your search using real approved profiles." data-ar="يمكن لإيساك مساعدتك في تحسين بحثك باستخدام ملفات معتمدة حقيقية.">Isak can help you refine your search using real approved profiles.</p><div id="mz-assistant-invite-actions"><button id="mz-assistant-invite-accept" type="button" data-en="Ask Isak" data-ar="اسأل إيساك">Ask Isak</button><button id="mz-assistant-invite-dismiss" type="button" data-en="Not now" data-ar="ليس الآن">Not now</button></div></div><button id="mz-assistant-toggle" type="button" aria-expanded="false" aria-label="${COPY.en.toggle}"><span class="momo-icon" aria-hidden="true">✦</span><span class="momo-label" data-en="${COPY.en.toggle}" data-ar="${COPY.ar.toggle}">${COPY.en.toggle}</span></button>`;
   document.body.append(root);
   const panel = root.querySelector('#mz-assistant-panel');
   const toggle = root.querySelector('#mz-assistant-toggle');
@@ -264,12 +264,12 @@
   try { mascotHidden=localStorage.getItem(VISIBILITY_KEY)==='1'; } catch {}
   function mascotCopy(){
     const ar=lang()==='ar';
-    root.querySelector('#momo-chat-name').textContent=ar?'مومو':'Momo';
+    root.querySelector('#momo-chat-name').textContent=ar?'إيساك':'Isak';
     root.querySelector('#momo-chat-subtitle').textContent=ar?'مساعدك الرياضي الذكي':'Your sports concierge · AI';
     greetingBubble.textContent=contextCopy[category][lang()][2];
-    hide.setAttribute('aria-label',ar?'إخفاء مومو':'Hide Momo');hide.title=ar?'إخفاء مومو':'Hide Momo';
-    restore.textContent=ar?'مومو':'Momo';restore.setAttribute('aria-label',ar?'إظهار مومو':'Show Momo');
-    toggle.setAttribute('aria-label',ar?'تحدث مع مومو':'Chat with Momo');
+    hide.setAttribute('aria-label',ar?'إخفاء إيساك':'Hide Isak');hide.title=ar?'إخفاء إيساك':'Hide Isak';
+    restore.textContent=ar?'إيساك':'Isak';restore.setAttribute('aria-label',ar?'إظهار إيساك':'Show Isak');
+    toggle.setAttribute('aria-label',ar?'تحدث مع إيساك':'Chat with Isak');
   }
   function stopGreeting(){clearTimeout(greetingTimer);clearTimeout(greetingEnd);greetingBubble.hidden=true;}
   // One uninterrupted timeline, shared by the launcher and chat portrait.
@@ -431,7 +431,7 @@
       addMessage('assistant', '', 'directoryIntro');
       return appendProviderLinks(providers, 5);
     } catch (error) {
-      console.error('Momo coach directory fallback failed:', error);
+      console.error('Isak coach directory fallback failed:', error);
       return false;
     }
   }
@@ -857,7 +857,7 @@
       }
       chatHistory.push({ role: 'user', content: message }, { role: 'assistant', content: answer });
     } catch (error) {
-      console.error('Momo assistant request failed:', error);
+      console.error('Isak assistant request failed:', error);
       if (!await showDirectoryFallback()) addMessage('assistant', '', 'unavailable');
     } finally {
       send.disabled = false;
