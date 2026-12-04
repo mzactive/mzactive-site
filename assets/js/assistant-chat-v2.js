@@ -96,7 +96,7 @@
   #mz-assistant.momo-paused .momo-sprite,#mz-assistant.momo-paused .momo-chat-portrait{animation-play-state:paused}
   #mz-assistant[data-pose=invite] .momo-sprite,#mz-assistant[data-pose=invite] .momo-chat-portrait{animation:momoBeckon 2s ease-in-out infinite}
   #mz-assistant.momo-greeting-glow .momo-ring{animation:momoPortal 1.3s ease-out both}
-  /* ISAK finishes stretching with an inviting pose; no repeated workouts. */
+  /* ISAK performs one 60-second mixed warm-up, then an inviting pose. */
   #mz-assistant #mz-assistant-toggle .momo-sprite,#mz-assistant .momo-chat-portrait{animation:none!important}
   #mz-assistant[data-pose=invite]:not(.momo-paused) #mz-assistant-toggle .momo-sprite{animation:isakWelcome 8s ease-in-out infinite!important}
   @keyframes isakWelcome{0%,75%,100%{transform:translateY(0) rotate(0)}82%{transform:translateY(-2px) rotate(-3deg)}90%{transform:translateY(-1px) rotate(2deg)}}
@@ -277,7 +277,15 @@
   // One uninterrupted timeline, shared by the launcher and chat portrait.
   const sportsAtlas=new Image();
   sportsAtlas.src='/assets/brand/momo-workout.avif';
-  const HOME_WORKOUT=Array.from({length:3},()=>[{name:'stretch-right',duration:2000,frame:0},{name:'stretch-left',duration:2000,frame:1}]).flat();
+  const HOME_WORKOUT=[
+    {name:'side-stretch-right',duration:8000,frame:0},
+    {name:'side-stretch-left',duration:8000,frame:1},
+    {name:'deep-squat-mobility',duration:9000,frame:2},
+    {name:'plank',duration:8000,frame:3},
+    {name:'push-up-hold',duration:8000,frame:4},
+    {name:'overhead-reach',duration:9000,frame:5},
+    {name:'squat-hold',duration:10000,frame:6}
+  ];
   const INVITATION=[{name:'invite',duration:3000,frame:9}];
   const isLanding=path==='/'||path==='/index.html';
   const activePoses=isLanding?HOME_WORKOUT:INVITATION;
@@ -806,7 +814,7 @@
       greetingBubble.hidden=false;
       if(!motion.matches){root.classList.add('momo-greeting-glow');entranceTimer=setTimeout(()=>root.classList.remove('momo-greeting-glow'),1500)}
       greetingEnd=setTimeout(()=>{greetingBubble.hidden=true},10000);
-    },isLanding?Math.max(GREETING_DELAY,HOME_WORKOUT.reduce((total,pose)=>total+pose.duration,0)+500):GREETING_DELAY);
+    },GREETING_DELAY);
   }
   // A visitor actively scrolling or typing is not interrupted.
   for(const event of ['scroll','pointerdown','keydown','touchstart'])window.addEventListener(event,()=>{if(!greeted)scheduleGreeting();else if(!greetingBubble.hidden)stopGreeting()},{passive:true});
