@@ -19,6 +19,15 @@ async function photoCheck(page,selector){
  expect(Math.abs(metrics.ratio-.5)).toBeLessThan(.035);
  expect(metrics.overflow).toBeLessThanOrEqual(1);
 }
+async function bookingCheck(page,selector){
+ const button=page.locator(selector);
+ await expect(button).toBeVisible();
+ if(await page.evaluate(()=>innerWidth<=720)){
+  await expect(button).toHaveCSS('position','fixed');
+  await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+  await expect(button).toBeInViewport();
+ }
+}
 for(const ar of [false,true])test('unified coach and pacer portraits and card navigation '+(ar?'RTL':'LTR'),async({page})=>{
  await setup(page,ar);
  await page.goto('/coaches.html');
@@ -28,13 +37,18 @@ for(const ar of [false,true])test('unified coach and pacer portraits and card na
  await expect(page).toHaveURL(new RegExp('coach.html.*id='+id));
  await expect(page.locator('#name')).toBeVisible();
  await photoCheck(page,'#portrait');
- await expect(page.locator('#book')).toBeVisible();
+ await bookingCheck(page,'#book');
+ await page.locator('#book').click();
+ await expect(page.locator('#coachContact')).toBeVisible();
+ await page.locator('#contactClose').click();
  await expect(page.locator('#bio')).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('dir',ar?'rtl':'ltr');
  await page.goto('/pacer.html');
  await page.locator('#pacerGrid .pacer-card h3').click();
  await expect(page).toHaveURL(/pacer-profile.html.*id=pacer-e2e/);
  await photoCheck(page,'.pacer-hero img.pacer-photo');
- await expect(page.locator('.pacer-booking a').first()).toBeVisible();
+ await bookingCheck(page,'.pacer-booking a:first-child');
+ await page.locator('.pacer-booking a:first-child').click();
+ await expect(page.locator('#pacerQuickBooking')).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('dir',ar?'rtl':'ltr');
 });
