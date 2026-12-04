@@ -2195,8 +2195,9 @@ async function sendMomoProfileReminders(env, scheduledTime) {
     FROM users u LEFT JOIN member_sports_profiles m ON m.user_id=u.id
     WHERE NOT EXISTS (SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)
       AND NOT EXISTS (SELECT 1 FROM pacer_profiles p WHERE p.user_id=u.id)
-      AND (m.user_id IS NULL OR trim(m.display_name)='' OR trim(m.goals)=''
-        OR CASE WHEN json_valid(m.sports_json) THEN COALESCE(json_array_length(m.sports_json),0) ELSE 0 END=0)
+      AND (m.user_id IS NULL OR trim(COALESCE(m.display_name,''))='' OR trim(COALESCE(m.goals,''))=''
+        OR CASE WHEN json_valid(m.sports_json) THEN COALESCE(json_array_length(m.sports_json),0) ELSE 0 END=0
+        OR m.photo_bytes IS NULL)
   ), eligible AS (
     SELECT i.*,MAX(i.created_at,COALESCE(i.last_contacted_at,i.created_at),
       COALESCE((SELECT MAX(o.created_at) FROM coach_notification_outbox o WHERE o.recipient=i.email
@@ -2216,9 +2217,9 @@ async function sendMomoProfileReminders(env, scheduledTime) {
     const body = [
       ...(row.draft_ready ? ["ISAK prepared a biography for your review.", "أعدّ ISAK مسودة نبذة يمكنك مراجعتها."] : []),
       coach ? "ISAK can help you fill in the missing details in your coach profile and write a biography from your information."
-        : pacer ? "ISAK reminds you to complete any missing Pacer details: profile photo, biography, location and pacing distances." : "Complete your community member profile by adding your name, sports and training goals.",
+        : pacer ? "ISAK reminds you to complete any missing Pacer details: profile photo, biography, location and pacing distances." : "Complete any missing community profile details: name, sports, training goals and a profile photo if you wish.",
       coach ? "يساعدك ISAK في استكمال البيانات الناقصة في ملف المدرب وصياغة نبذة من معلوماتك."
-        : pacer ? "يذكّرك ISAK باستكمال البيانات الناقصة في ملف مرافق الجري: الصورة الشخصية والنبذة والموقع ومسافات المرافقة." : "أكمل ملفك في المجتمع بإضافة اسمك والرياضات التي تمارسها وأهدافك التدريبية.",
+        : pacer ? "يذكّرك ISAK باستكمال البيانات الناقصة في ملف مرافق الجري: الصورة الشخصية والنبذة والموقع ومسافات المرافقة." : "أكمل بيانات ملفك الناقصة في المجتمع: الاسم والرياضات والأهداف التدريبية والصورة الشخصية إن رغبت.",
       "Open your profile or turn off reminders · افتح ملفك أو أوقف التذكيرات",
       url,
       ...(pacer ? ["Reminder preferences · تفضيلات التذكير: https://mzactive.com/dashboard.html?momo=onboarding"] : []),
