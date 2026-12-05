@@ -208,3 +208,27 @@ test('a coach moves a draft on mobile and repeats the week without sending', asy
  await expect(page.getByRole('button',{name:'تكرار مسودة الأسبوع',exact:true})).toBeVisible();
  assertOfflineSafe(mock);
 });
+
+test('mobile coach sets a program deadline and returns to its athlete week', async ({page}) => {
+ const mock=await open(page); await choose(page);
+ await page.getByRole('button',{name:'Next week'}).click();
+ await page.getByRole('button',{name:'Set deadline',exact:true}).click();
+ const dlg=page.locator('#dialog');
+ await dlg.getByLabel('Send by',{exact:true}).fill(localDate());
+ await dlg.getByRole('button',{name:'Save deadline',exact:true}).click();
+ await expect(dlg).toBeHidden();
+ await page.reload(); await choose(page);
+ await page.locator('[data-screen=athletes]').click();
+ const queue=page.locator('#programDeadlines');
+ await expect(queue.getByRole('heading',{name:'Programs to send (1)'})).toBeVisible();
+ await expect(queue.getByText('Alex Runner',{exact:true})).toBeVisible();
+ await expect(queue.getByText('Sam Athlete',{exact:true})).toHaveCount(0);
+ await queue.getByRole('button',{name:'Open calendar',exact:true}).click();
+ await expect(page.locator('#athleteSelect')).toHaveValue('conn-a');
+ await expect(page.getByRole('button',{name:'Edit deadline',exact:true})).toBeVisible();
+ await page.locator('#lang').click();
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ await expect(page.getByRole('button',{name:'تعديل الموعد',exact:true})).toBeVisible();
+ expect(mock.calls.filter(c=>c.method==='POST'&&c.path.includes('/api/dashboard/programs'))).toHaveLength(0);
+ assertOfflineSafe(mock);
+});
