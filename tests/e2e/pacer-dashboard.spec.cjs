@@ -96,3 +96,26 @@ test('the Pacer workspace stays hidden for non-Pacer accounts', async ({ page })
   await expect(page.locator('#pacerDashboard')).toHaveCount(0);
   assertOfflineSafe(mock);
 });
+
+test('a Pacer opens the email link and turns off profile reminders in Arabic', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mzactive-language-manual', 'ar'));
+  await seedSession(page);
+  const mock = await installApiMock(page, {
+    overrides: {
+      'GET /api/pacer/profile': json({ profile: approvedPacer }),
+      'GET /api/pacer/profile/gallery': json({ photos: [] }),
+      'GET /api/pacer/requests': json({ requests: [] }),
+      'GET /api/momo/onboarding': json({ account_type: 'pacer', reminders_enabled: true, email_enabled: true }),
+      'PATCH /api/momo/onboarding': json({ reminders_enabled: false }),
+    },
+  });
+  await page.goto('/pacer-dashboard.html#reminderPreferences');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('#reminderPreferences')).toHaveAttribute('open', '');
+  await expect(page.locator('#remindersEnabled')).toBeEnabled();
+  await page.locator('#remindersEnabled').selectOption('off');
+  await page.locator('#saveReminders').click();
+  await expect(page.locator('#reminderStatus')).toHaveText('حُفظ تفضيل التذكيرات.');
+  assertOfflineSafe(mock);
+  expect(mock.calls.find(call => call.method === 'PATCH' && call.path === '/api/momo/onboarding').body).toEqual({ reminders_enabled: false });
+});

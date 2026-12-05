@@ -426,6 +426,28 @@ test('unfinished coaches, Pacers and community members are reminded every 48 hou
   } finally { restore(); }
 });
 
+test('a Pacer can stop ISAK profile reminders without coach privileges', async (t) => {
+  const { env } = makeEnv();
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-04T10:00:00Z') });
+  const emails = [], restore = mockResend(emails);
+  env.MOMO_COACH_REMINDER_EMAILS = 'true';
+  try {
+    const email = 'pacer-optout@example.test';
+    await call(env, 'pacer/register', 'POST', { email, display_name: 'Test Pacer', password: PASSWORD, consent: true }, null, 201);
+    const login = await call(env, 'auth/login', 'POST', { email, password: PASSWORD });
+    const path = 'momo/onboarding';
+    assert.deepEqual(await call(env, path, 'GET', undefined, login.token), {
+      account_type: 'pacer', reminders_enabled: true, email_enabled: true,
+    });
+    await call(env, path, 'PATCH', { auto_publish_enabled: true }, login.token, 403);
+    await call(env, path, 'PATCH', { reminders_enabled: false }, login.token);
+    assert.equal((await call(env, path, 'GET', undefined, login.token)).reminders_enabled, false);
+    t.mock.timers.tick(48 * 3600000);
+    await worker.scheduled({ scheduledTime: Date.now() }, env);
+    assert.ok(emails.every(({ body }) => !body.subject.includes('Complete your Pacer profile')));
+  } finally { restore(); }
+});
+
 test('Momo prepares a bilingual draft after two days even before the coach visits Momo', async (t) => {
   const { env, db } = makeEnv();
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-04T09:00:00Z') });
