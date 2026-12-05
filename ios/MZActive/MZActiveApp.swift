@@ -12,8 +12,8 @@ struct MZActiveApp: App {
                     .tabItem { Label(copy("Coaches", "المدربون"), systemImage: "figure.run") }
                 Directory(kind: .pacer, language: language)
                     .tabItem { Label(copy("Pacers", "مرافقو الجري"), systemImage: "timer") }
-                MomoChat(language: language)
-                    .tabItem { Label(copy("Momo", "مومو"), systemImage: "bubble.left") }
+                IsakChat(language: language)
+                    .tabItem { Label(copy("Isak", "إيساك"), systemImage: "bubble.left") }
                 NavigationStack {
                     Form {
                         Picker(copy("Language", "اللغة"), selection: $language) {
@@ -185,7 +185,7 @@ private struct Directory: View {
     private func copy(_ en: String, _ ar: String) -> String { language == "ar" ? ar : en }
 }
 
-private struct MomoChat: View {
+private struct IsakChat: View {
     let language: String
     @State private var draft = ""
     @State private var history: [ChatEntry] = []
@@ -198,11 +198,11 @@ private struct MomoChat: View {
                 ScrollViewReader { proxy in
                     List {
                         if history.isEmpty {
-                            Text(copy("Ask Momo about training, coaches or pacers.", "اسأل مومو عن التدريب أو المدربين أو مرافقي الجري."))
+                            Text(copy("Ask Isak about training, coaches or pacers.", "اسأل إيساك عن التدريب أو المدربين أو مرافقي الجري."))
                         }
                         ForEach(history) { entry in
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(entry.role == "user" ? copy("You", "أنت") : copy("Momo", "مومو"))
+                                Text(entry.role == "user" ? copy("You", "أنت") : copy("Isak", "إيساك"))
                                     .font(.caption.weight(.semibold))
                                 Text(entry.content).textSelection(.enabled)
                             }
@@ -210,7 +210,7 @@ private struct MomoChat: View {
                         }
                         if sending { ProgressView() }
                         if failed {
-                            Text(copy("Momo is unavailable. Try again.", "مومو غير متاح الآن. أعد المحاولة."))
+                            Text(copy("Isak is unavailable. Try again.", "إيساك غير متاح الآن. أعد المحاولة."))
                         }
                     }
                     .onChange(of: history.count) {
@@ -218,7 +218,7 @@ private struct MomoChat: View {
                     }
                 }
                 HStack {
-                    TextField(copy("Message Momo", "راسل مومو"), text: $draft)
+                    TextField(copy("Message Isak", "راسل إيساك"), text: $draft)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit { Task { await send() } }
                     Button(copy("Send", "إرسال")) { Task { await send() } }
@@ -226,7 +226,7 @@ private struct MomoChat: View {
                 }
                 .padding()
             }
-            .navigationTitle(copy("Momo", "مومو"))
+            .navigationTitle(copy("Isak", "إيساك"))
         }
     }
 
