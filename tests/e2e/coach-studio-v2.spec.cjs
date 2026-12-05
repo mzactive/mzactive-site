@@ -182,3 +182,29 @@ test('weekly summary separates private plans and actual athlete records',async({
  await page.locator('[data-screen=progress]').click();await expect(summary).toBeVisible();
  await page.locator('#lang').click();await expect(summary).toContainText('المسافة المسجلة');
 });
+
+test('a coach moves a draft on mobile and repeats the week without sending', async ({page}) => {
+ const mock=await open(page); await choose(page);
+ const grid=page.locator('#calendarGrid'), days=grid.locator('.day'), dlg=page.locator('#dialog');
+ const card=()=>grid.getByRole('button',{name:/Easy progression/});
+ await days.nth(0).getByRole('button',{name:'+ Workout',exact:true}).click();
+ await dlg.getByLabel('Coach instructions').fill('Easy progression');
+ await dlg.getByRole('button',{name:'Save workout',exact:true}).click();
+ await expect(days.nth(0).getByText('Easy progression')).toBeVisible();
+ await card().click();
+ await dlg.getByLabel('Workout day').selectOption({index:2});
+ await dlg.getByRole('button',{name:'Save workout',exact:true}).click();
+ await expect(days.nth(0).getByText('Easy progression')).toHaveCount(0);
+ await expect(days.nth(2).getByText('Easy progression')).toBeVisible();
+ await page.getByRole('button',{name:'Repeat draft week',exact:true}).click();
+ await dlg.getByRole('button',{name:'Create draft copy',exact:true}).click();
+ await expect(page.getByText('Week copied as a draft. Nothing was sent.')).toBeVisible();
+ await expect(days.nth(2).getByText('Easy progression')).toBeVisible();
+ await page.getByRole('button',{name:'Previous week'}).click();
+ await expect(days.nth(2).getByText('Easy progression')).toBeVisible();
+ expect(mock.calls.filter(c=>c.method==='POST'&&c.path.includes('/api/dashboard/programs'))).toHaveLength(0);
+ await page.locator('#lang').click();
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ await expect(page.getByRole('button',{name:'تكرار مسودة الأسبوع',exact:true})).toBeVisible();
+ assertOfflineSafe(mock);
+});
