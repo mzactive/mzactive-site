@@ -1,3 +1,4 @@
+import { athleteWhatsAppProgramConsentApi, coachWhatsAppProgramConsentApi } from "./whatsapp-program-consent.js";
 import { momoContentDraft } from "./momo-content.js";
 import { handleCommunityEventAlerts, deliverCommunityEventAlerts } from "./community-event-alerts.js";
 import { wellnessApi } from "./athlete-wellness.js";
@@ -3581,6 +3582,7 @@ async function canManageTeam(env, user, teamId) {
 async function dashboardApi(request, env, user) {
   const url = new URL(request.url), path = url.pathname;
   if (request.method === "GET" && path === "/api/dashboard") return dashboardOverview(request, env, user);
+  if (path === "/api/dashboard/whatsapp-program-consent") return coachWhatsAppProgramConsentApi(request,env,user,{reply});
   if (path === "/api/dashboard/wellness" || path.startsWith("/api/dashboard/wellness/")) return wellnessApi(request,env,user,reply,readJson,isMemberAccount);
   if (path === "/api/dashboard/coach-library" || path.startsWith("/api/dashboard/coach-library/")) return coachLibraryApi(request, env, user, reply, readJson);
   if (path === "/api/dashboard/program-draft") {
@@ -6392,6 +6394,10 @@ export default {
         return binaryReply(request, env, row.profile_photo_bytes, row.profile_photo_content_type, "private, no-store");
       }
       return uploadProfilePhoto(request, env, user);
+    }
+    if (url.pathname === "/api/me/whatsapp-program-consent") {
+      const user = await currentUser(request,env);
+      return athleteWhatsAppProgramConsentApi(request,env,user,{reply,readJson});
     }
     if (["GET", "PUT", "DELETE"].includes(request.method) && url.pathname === "/api/me/profile/cv") {
       const user = await currentUser(request, env);
