@@ -182,3 +182,20 @@ test('weekly summary separates private plans and actual athlete records',async({
  await page.locator('[data-screen=progress]').click();await expect(summary).toBeVisible();
  await page.locator('#lang').click();await expect(summary).toContainText('المسافة المسجلة');
 });
+
+test('official library exercise carries its demonstration into the assigned workout',async({page})=>{
+ const mock=await open(page,{overrides:{'POST /api/dashboard/programs':json({id:program},201),['POST /api/dashboard/programs/'+program+'/send']:json({sent:true,program_id:program})}});
+ await choose(page); await create(page); await page.locator('#calendarGrid').getByText('Strength A').click();
+ const d=page.locator('#dialog'); await d.locator('details').filter({hasText:'Exercise library'}).evaluate(x=>x.open=true);
+ const link='https://www.youtube.com/watch?v=nfX7IFK9UNI';
+ await expect(d.getByRole('link',{name:/Preview video/})).toHaveAttribute('href',link);
+ await d.getByRole('button',{name:'Close',exact:true}).click();
+ await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();
+ await d.getByLabel('Athlete phone (required by current program API)').fill('+97455555555');
+ await d.getByRole('button',{name:'Publish to athlete'}).click();
+ await expect(d).toBeHidden();
+ const data=mock.calls.find(c=>c.method==='POST'&&c.path==='/api/dashboard/programs');
+ const details=data.body.weeks[0].sessions[0].details;
+ expect(details).toContain('Goblet squat'); expect(details).toContain('sets: 3'); expect(details).toContain(link);
+ assertOfflineSafe(mock);
+});
