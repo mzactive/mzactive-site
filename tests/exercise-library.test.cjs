@@ -23,3 +23,18 @@ test('exact names beat incidental metadata and browse order remains unchanged',(
   assert.deepEqual(lib.search('squat dumbbell','strength',items),[exercise]);
   assert.deepEqual(lib.search('squat','strength',[{...metadataOnly,id:'constructor'}]).map(x=>x.id),['constructor']);
 });
+
+test('starter demonstrations are exact matches using canonical YouTube IDs',()=>{
+  const withVideo=lib.catalog.filter(x=>x.videoId).map(x=>[x.id,x.en,x.videoId]);
+  assert.deepEqual(withVideo,[
+    ['mza-1','Goblet squat','nfX7IFK9UNI'],
+    ['mza-12','Bulgarian split squat','hbw7hdyOpq0'],
+    ['mza-22','Push-up','WDIpL0pjun0'],
+  ]);
+  for(const [id,name,videoId] of withVideo){
+    assert.match(videoId,/^[A-Za-z0-9_-]{11}$/);
+    assert.equal(lib.search(name,'strength')[0]?.videoId,videoId);
+    assert.equal(lib.catalog.find(x=>x.id===id)?.videoId,videoId);
+  }
+  assert.equal(lib.catalog.find(x=>x.id==='mza-5')?.videoId,undefined);
+});

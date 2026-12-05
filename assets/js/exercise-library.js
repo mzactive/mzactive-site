@@ -1,4 +1,7 @@
-/* MZA original bilingual exercise-name index. No third-party media. */
+/* MZA original bilingual exercise-name index. Linked demonstrations only; no copied media.
+ * NASM Exercise Library (nasm.org/resource-center/exercise-library/):
+ * Goblet squat (goblet-squat), Bulgarian split squat (bulgarian-split-squat), and Push-up (push-up).
+ */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MZAExerciseLibrary=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const categories={strength:['Strength','القوة'],core:['Core','الجذع'],run:['Running','الجري'],mobility:['Mobility','المرونة'],bike:['Cycling','الدراجات'],swim:['Swimming','السباحة'],recovery:['Recovery','الاستشفاء']};
@@ -6,6 +9,7 @@ const sport={strength:'strength',core:'strength',run:'run',mobility:'recovery',b
 const catalog=[
  {
   "id": "mza-1",
+  "videoId": "nfX7IFK9UNI",
   "category": "strength",
   "en": "Goblet squat",
   "ar": "القرفصاء بالدمبل",
@@ -94,6 +98,7 @@ const catalog=[
  },
  {
   "id": "mza-12",
+  "videoId": "hbw7hdyOpq0",
   "category": "strength",
   "en": "Bulgarian split squat",
   "ar": "القرفصاء البلغارية",
@@ -174,6 +179,7 @@ const catalog=[
  },
  {
   "id": "mza-22",
+  "videoId": "WDIpL0pjun0",
   "category": "strength",
   "en": "Push-up",
   "ar": "تمرين الضغط",
