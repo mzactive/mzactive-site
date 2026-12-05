@@ -121,10 +121,13 @@
     if(details){
       details.replaceChildren();
       addFact(details, t('Location', 'الموقع'), [p.city, p.country].filter(Boolean).join(t(', ', '، ')));
+      if (!publicCoach) {
       addFact(details,t('Languages','اللغات'),(p.languages||[]).join(' · '));
       addFact(details,t('Session format','نوع الجلسة'),({online:t('Online','عن بُعد'),'in-person':t('In person','حضوري'),both:t('Online & in person','عن بُعد وحضوري')}[p.coaching_mode]||''));
       addFact(details,t('Program lengths','مدد البرامج'),(p.program_durations||[]).map(m=>m+t(' mo',' شهر')).join(' · '));
       addFact(details,t('Services','الخدمات'),(p.services||[]).join(' · '));
+      }
+
       details.hidden=!details.children.length;
     }
     const posterLinks=$('#posterLinks');

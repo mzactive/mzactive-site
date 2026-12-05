@@ -51,7 +51,8 @@ async function adminToken(env) {
   return data.token || '';
 }
 
-test('SAMLA campaign public state and admin updates are safe and scoped', async () => {
+test('SAMLA campaign public state and admin updates are safe and scoped', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-01T12:00:00Z') });
   const { db, env } = makeEnv();
   // Create an admin session directly.
   const stamp = new Date().toISOString();

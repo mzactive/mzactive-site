@@ -195,7 +195,7 @@ test('coach security, contact states, completeness and Momo drafts are enforced 
     const followups = (await call(env, 'admin/momo-followups', 'GET', undefined, admin)).followups;
     assert.equal(followups.length, 2);
     for (const followup of followups) {
-      assert.ok(followup.message.includes('Momo'));
+      assert.ok(followup.message.includes('ISAK'));
       assert.ok(followup.missing_fields.length > 0);
       assert.equal(followup.attempt_count, 1);
     }

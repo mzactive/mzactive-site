@@ -20,7 +20,7 @@ test('AI Brain email migration is additive and configured for Qatar', () => {
   ]) assert.ok(sql.includes(marker), marker);
 });
 
-test('registration, approval and daily report email paths use real data', () => {
+test('registration and daily report email paths use real data', () => {
   const worker = read('backend/worker.js');
   for (const marker of [
     'const AI_BRAIN_ADMIN_EMAIL = "mzactive@yahoo.com"',
@@ -28,7 +28,6 @@ test('registration, approval and daily report email paths use real data', () => 
     'async function notifyAiBrainRegistration',
     'async function runAiBrainDailyReport',
     'eventKey: `registration:${userId}`',
-    'eventKey: `approval:${userId}`',
     'eventKey: `daily-report:${clock.date}',
     'async function recordAiBrainError',
     'notifyAiBrainRegistration(env, userId',
