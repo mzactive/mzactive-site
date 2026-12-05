@@ -67,6 +67,17 @@
       <div id="pacesView" class="paces"></div>
     </details>
     <section class="card" id="galleryEditor"><h2 data-en="Race gallery" data-ar="معرض صور السباقات">Race gallery</h2><p data-en="Add up to six photos. Images up to 15 MB are resized automatically." data-ar="أضف حتى ست صور. تُصغّر الصور حتى 15 ميغابايت تلقائياً.">Add up to six photos. Images up to 15 MB are resized automatically.</p><label class="gallery-picker" for="galleryFiles"><strong data-en="Select photos" data-ar="اختر الصور">Select photos</strong><span data-en="Choose multiple photos at once" data-ar="اختر عدة صور دفعة واحدة">Choose multiple photos at once</span></label><input id="galleryFiles" class="gallery-input" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"><p id="galleryStatus" role="status" aria-live="polite"></p><div id="gallerySlots" class="gallery-slots"></div><button type="button" class="btn gallery-save" id="gallerySave" disabled data-en="Save all photos" data-ar="حفظ جميع الصور">Save all photos</button></section>
+    <details class="card" id="reminderPreferences">
+      <summary data-en="ISAK email reminders" data-ar="تذكيرات ISAK بالبريد الإلكتروني">تذكيرات ISAK بالبريد الإلكتروني</summary>
+      <form id="reminderForm">
+        <label><span data-en="Reminders about completing my Pacer profile" data-ar="تذكيرات استكمال ملف المرافق">تذكيرات استكمال ملف المرافق</span><select id="remindersEnabled" disabled>
+          <option value="on" data-en="Enabled" data-ar="مفعّلة">مفعّلة</option>
+          <option value="off" data-en="Disabled" data-ar="متوقفة">متوقفة</option>
+        </select></label>
+        <button id="saveReminders" class="btn" disabled data-en="Save reminder preference" data-ar="احفظ تفضيل التذكيرات">احفظ تفضيل التذكيرات</button>
+      </form>
+      <p id="reminderStatus" class="meta" role="status"></p>
+    </details>
     <section class="card" id="requests">
       <h2 data-en="Pacing requests" data-ar="طلبات المرافقة">طلبات المرافقة</h2>
       <p id="requestNotice" class="meta" role="status"></p>
@@ -169,6 +180,33 @@ function renderProfile() {
   $('pacerLocation').textContent = [profile.city,profile.country].filter(Boolean).join(' · ');
   $('pacerStatus').textContent = profile.verified ? t('Verified Pacer','مرافق موثّق') : statusLabel(profile.status);
 }
+$('reminderPreferences').addEventListener('toggle', async event => {
+  if (!event.currentTarget.open) return;
+  try {
+    const preference = await api('/api/momo/onboarding');
+    $('remindersEnabled').value = preference.reminders_enabled ? 'on' : 'off';
+    $('remindersEnabled').disabled = $('saveReminders').disabled = false;
+    $('reminderStatus').textContent = '';
+  } catch {
+    $('reminderStatus').textContent = t('Could not load reminder preferences. Reopen to retry.', 'تعذّر تحميل تفضيلات التذكير. أعد فتح القسم للمحاولة مجددًا.');
+  }
+});
+$('reminderForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('saveReminders');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await api('/api/momo/onboarding', {
+      method: 'PATCH', body: JSON.stringify({ reminders_enabled: $('remindersEnabled').value === 'on' }),
+    });
+    $('reminderStatus').textContent = t('Reminder preference saved.', 'حُفظ تفضيل التذكيرات.');
+  } catch {
+    $('reminderStatus').textContent = t('Could not save your preference. Try again.', 'تعذّر حفظ تفضيلك. حاول مجددًا.');
+  } finally {
+    button.disabled = false;
+  }
+});
 async function load() {
   if (!token()) { goToSignIn(); return; }
   try {
@@ -176,6 +214,7 @@ async function load() {
     $('pacerContent').hidden = false;
     $('notice').textContent = '';
     renderProfile();
+    if (location.hash === '#reminderPreferences') $('reminderPreferences').open = true;
     for (const key of ['availability','bio','experience','achievements']) $(key + 'Input').value = profile[key] || '';
     $('distancesInput').value = (profile.distances || []).join(', ');
     $('pacesView').replaceChildren(...Object.entries(profile.paces || {}).map(([distance,pace]) => textNode('p', distance + ' · ' + pace)));

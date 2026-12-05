@@ -2036,13 +2036,16 @@ async function momoOnboarding(request, env) {
     EXISTS(SELECT 1 FROM provider_covers c WHERE c.provider_id=p.id) AS has_cover
     FROM provider_profiles p WHERE p.user_id=? AND p.provider_type IN ('coach','bodybuilding_coach')
     AND p.status IN ('pending','approved')`).bind(user.id).first();
-  const member = !profile && await isMemberAccount(env, user) && !await pacerProfileForUser(env, user.id);
-  if (!profile && !member) return reply(request, env, { error: "coach_profile_required" }, 403);
+  const pacer = !profile && user.role === "provider" && await env.DB.prepare(
+    "SELECT 1 FROM pacer_profiles WHERE user_id=?"
+  ).bind(user.id).first();
+  const member = !profile && !pacer && await isMemberAccount(env, user);
+  if (!profile && !member && !pacer) return reply(request, env, { error: "coach_profile_required" }, 403);
   const missing = profile ? momoMissingInputs(profile) : [];
   const preferences = await env.DB.prepare("SELECT email_enabled,momo_reminders_enabled,momo_auto_publish_enabled FROM user_notification_preferences WHERE user_id=?").bind(user.id).first();
   if (request.method === "GET") {
     const settings = { reminders_enabled: preferences?.momo_reminders_enabled !== 0, email_enabled: preferences?.email_enabled !== 0 };
-    if (member) return reply(request, env, { account_type: "member", ...settings });
+    if (member || pacer) return reply(request, env, { account_type: pacer ? "pacer" : "member", ...settings });
     const completion = profileCompletion({ ...profile, email: user.email });
     const prepared = completion.required.includes("bio") ? await env.DB.prepare(`SELECT id,bio_en AS en,bio_ar AS ar
       FROM momo_prepared_profiles WHERE profile_id=? AND profile_version=?`).bind(profile.id, profile.updated_at).first() : null;
@@ -2221,7 +2224,7 @@ async function sendMomoProfileReminders(env, scheduledTime) {
         : pacer ? "يذكّرك ISAK باستكمال البيانات الناقصة في ملف مرافق الجري: الصورة الشخصية والنبذة والموقع ومسافات المرافقة." : "أكمل بيانات ملفك الناقصة في المجتمع: الاسم والرياضات والأهداف التدريبية والصورة الشخصية إن رغبت.",
       "Open your profile or turn off reminders · افتح ملفك أو أوقف التذكيرات",
       url,
-      ...(pacer ? ["Reminder preferences · تفضيلات التذكير: https://mzactive.com/dashboard.html?momo=onboarding"] : []),
+      ...(pacer ? ["Reminder preferences · تفضيلات التذكير: https://mzactive.com/pacer-dashboard.html#reminderPreferences"] : []),
     ].join("\n\n");
     await queueCoachEmail(env, {
       eventKey: `momo-profile:${row.kind}:${row.id}:${row.last_touch}`,
