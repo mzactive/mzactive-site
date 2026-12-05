@@ -286,12 +286,41 @@
     return (items || []).filter(post => (!kind || post.kind === kind) && (!sport || post.sport === sport));
   }
 
+  const feedBatchSize = 15;
+  let visiblePostCount = 0;
+  let canPageFeed = false;
   let feedRequest = 0;
+
+  function revealNextFeedBatch() {
+    const root = $('feedList');
+    const more = $('communityFeedMore');
+    const button = $('communityFeedMoreButton');
+    const status = $('communityFeedProgress');
+    if (!canPageFeed || more.hidden || root.hidden || visiblePostCount >= posts.length) return;
+    const cards = posts.slice(visiblePostCount, visiblePostCount + feedBatchSize).map(renderPost);
+    root.append(...cards);
+    visiblePostCount += cards.length;
+    status.hidden = false;
+    status.textContent = t(`Showing ${visiblePostCount} of ${posts.length} posts.`, `يُعرض ${visiblePostCount} من أصل ${posts.length} منشوراً.`);
+    if (visiblePostCount >= posts.length) {
+      if (document.activeElement === button && cards[0]) {
+        cards[0].tabIndex = -1;
+        cards[0].focus();
+      }
+      more.hidden = true;
+    }
+  }
+
   async function loadFeed() {
     const requestId = ++feedRequest;
     const following = !communityState.id && document.querySelector('[data-feed-tab="following"]')?.getAttribute('aria-selected') === 'true';
     const root = $('feedList');
     root.replaceChildren();
+    visiblePostCount = 0;
+    canPageFeed = false;
+    $('communityFeedMore').hidden = true;
+    $('communityFeedProgress').hidden = true;
+    $('communityFeedProgress').textContent = '';
     $('feedEmpty').hidden = true;
     if (following && !token) {
       $('feedEmpty').textContent = t('Sign in to see posts from coaches you follow.', 'سجّل الدخول لمشاهدة منشورات المدربين الذين تتابعهم.');
@@ -304,17 +333,24 @@
     if ($('feedSport').value) params.set('sport', $('feedSport').value);
     try {
       let data;
-      if (communityState.id) {
+      let nextPosts;
+      const scoped = Boolean(communityState.id);
+      if (scoped) {
         params.set('limit', '60');
         data = await api(`/communities/${encodeURIComponent(communityState.id)}/posts?${params}`);
-        posts = filterScopedPosts(data.posts || []);
+        nextPosts = filterScopedPosts(data.posts || []);
       } else {
         const query = params.toString();
         data = await api(`/community/posts${query ? '?' + query : ''}`);
-        posts = data.posts || [];
+        nextPosts = data.posts || [];
       }
       if (requestId !== feedRequest) return;
-      root.replaceChildren(...posts.map(renderPost));
+      posts = nextPosts;
+      const currentTab = document.querySelector('[data-feed-tab][aria-selected="true"]')?.dataset.feedTab;
+      canPageFeed = !scoped && ['feed', 'following'].includes(currentTab);
+      visiblePostCount = canPageFeed ? Math.min(feedBatchSize, posts.length) : posts.length;
+      root.replaceChildren(...posts.slice(0, visiblePostCount).map(renderPost));
+      $('communityFeedMore').hidden = visiblePostCount >= posts.length;
       $('feedEmpty').textContent = following ? t('No posts from followed coaches yet.', 'لا توجد منشورات من المدربين الذين تتابعهم بعد.') : t('No published community posts yet.', 'لا توجد منشورات مجتمعية منشورة بعد.');
       $('feedEmpty').hidden = posts.length > 0 || document.querySelector('[data-feed-tab="blogs"]')?.getAttribute('aria-selected') === 'true';
     } catch (error) { if (requestId === feedRequest) { notice(error.message); $('feedEmpty').textContent = t('Unable to load feed. Try again.', 'تعذّر تحميل الموجز. حاول مجدداً.'); $('feedEmpty').hidden = false; } }
@@ -539,6 +575,7 @@
   $('sportsForm').addEventListener('submit', saveSportsProfile);
   $('sportsPhotoUpload').addEventListener('click', uploadSportsPhoto);
   $('sportsPhotoRemove').addEventListener('click', removeSportsPhoto);
+  $('communityFeedMoreButton').addEventListener('click', revealNextFeedBatch);
   $('feedKind').addEventListener('change', loadFeed);
   $('feedSport').addEventListener('change', loadFeed);
   document.addEventListener('mzactive:language-change', () => { updateStaticLabels(); loadFeed(); });

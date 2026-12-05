@@ -180,6 +180,8 @@
     </form>
     <div class="feed-filters"><label><span data-en="Show" data-ar="عرض">Show</span><select id="feedKind"><option value="" data-en="All activity" data-ar="كل الأنشطة">All activity</option><option value="post" data-en="Updates" data-ar="تحديثات">Updates</option><option value="event" data-en="Events" data-ar="فعاليات">Events</option><option value="group_session" data-en="Group sessions" data-ar="جلسات جماعية">Group sessions</option><option value="challenge" data-en="Challenges" data-ar="تحديات">Challenges</option></select></label><label><span data-en="Sport" data-ar="الرياضة">Sport</span><select id="feedSport"><option value="" data-en="All sports" data-ar="كل الرياضات">All sports</option><option value="running">Running</option><option value="walking">Walking</option><option value="fitness">Fitness</option><option value="strength">Strength</option><option value="cycling">Cycling</option><option value="swimming">Swimming</option><option value="padel">Padel</option><option value="triathlon">Triathlon</option><option value="hyrox">Hyrox</option><option value="boxing">Boxing</option><option value="kickboxing">Kickboxing</option><option value="football">Football</option><option value="other">Other</option></select></label></div>
     <div id="feedList" class="grid" data-user-content data-feed-panel="feed"></div>
+    <div id="communityFeedMore" hidden style="margin:16px 0;text-align:center"><button id="communityFeedMoreButton" class="button small alt" type="button" aria-controls="feedList" data-en="Load more posts" data-ar="عرض المزيد من المنشورات">Load more posts</button></div>
+    <p id="communityFeedProgress" class="note" role="status" aria-live="polite" hidden></p>
     <div id="communityBlogs" class="grid" data-user-content data-feed-panel="blogs" hidden></div>
     <p id="communityBlogsEmpty" class="note" hidden data-en="No published articles yet." data-ar="لا توجد مقالات منشورة بعد.">No published articles yet.</p>
     <p id="feedEmpty" class="note social-empty card" data-en="No published community posts yet." data-ar="لا توجد منشورات مجتمعية منشورة بعد.">No published community posts yet.</p>
@@ -411,9 +413,9 @@
   document.addEventListener('mzactive:language-change',event=>{lang=event.detail.lang;render()});render();
 })();
 </script>
-<script src="assets/js/community-feed.js?v=20261125-public" defer></script>
+<script src="assets/js/community-feed.js?v=20261205-more" defer></script>
 <script src="assets/js/community-groups.js?v=20261125-simple" defer></script>
-<script src="assets/js/community-social.js?v=20261125-public" defer></script>
+<script src="assets/js/community-social.js?v=20261205-more" defer></script>
 <script src="assets/js/community-activity-log.js?v=20261125c" defer></script>
 <script src="assets/js/site-language.js?v=20261128a"></script>
 <script src="assets/js/pwa-install-v2.js?v=20261122a" defer></script>
