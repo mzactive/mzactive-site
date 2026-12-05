@@ -39,6 +39,7 @@ test('the AI Brain panel shows real status and requires confirmed admin actions'
     overrides: {
       'GET /api/me/access': access,
       'GET /api/admin/ai-brain': json(brain),
+      'GET /api/admin/momo-publication': json({ enabled: true, minimum_age_hours: 48 }),
       'PATCH /api/admin/ai-brain': json({ updated: true, settings: { ...brain.settings, report_time: '08:15' } }),
       'POST /api/admin/ai-brain/test-email': json({ delivered: true, provider_id: 'e2e_provider' }),
       'POST /api/admin/ai-brain/run': json({ report_date: '2026-11-23', email: { ok: true } }),
