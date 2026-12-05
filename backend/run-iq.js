@@ -2,6 +2,12 @@
 // All paces are min/km. Calculations use published general training principles,
 // rounded to 5 seconds to avoid false precision.
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const DEFAULT_DAYS = [
+  ["monday"], ["monday", "saturday"], ["monday", "wednesday", "saturday"],
+  ["monday", "wednesday", "friday", "sunday"],
+  ["monday", "tuesday", "thursday", "saturday", "sunday"],
+  ["monday", "tuesday", "wednesday", "friday", "saturday", "sunday"],
+];
 const EXPERIENCE = ["beginner", "intermediate", "advanced"];
 const DISTANCES = ["5K", "10K", "half", "marathon", "custom", "general"];
 const GOALS = ["start", "fitness", "distance", "finish", "time", "custom", "complete"];
@@ -67,7 +73,10 @@ export function distanceKm(value, custom = "") {
 function paceFromText(value) {
   const raw = cleanText(value, 120);
   let match = /(\d{1,2}):([0-5]\d)\s*\/\s*km/i.exec(raw);
-  if (match) return (Number(match[1]) * 60 + Number(match[2])) / 60;
+  if (match) {
+    const pace = (Number(match[1]) * 60 + Number(match[2])) / 60;
+    return pace >= 3 && pace <= 12 ? pace : null;
+  }
   match = /(\d+(?:\.\d+)?)\s*km?[^0-9]{0,20}(\d{1,2}):([0-5]\d)/i.exec(raw);
   if (match) {
     const pace = (Number(match[2]) * 60 + Number(match[3])) / 60 / Number(match[1]);
@@ -99,7 +108,7 @@ function weeksUntil(date) {
 export function assessmentFingerprint(a) {
   return JSON.stringify({
     experience: a.experience, goal: a.goal, target_distance: a.target_distance,
-    target_time: a.target_time, race_date: a.race_date, weeks: a.weeks,
+    target_time: a.target_time, custom_distance: a.custom_distance, race_date: a.race_date, weeks: a.weeks,
     weekly_km: a.weekly_km, frequency: a.frequency, benchmark: currentBenchmark(a)?.pace,
     days: a.days, custom_goal: a.custom_goal, limitations: a.limitations,
   });
@@ -120,7 +129,7 @@ export function cleanAssessment(value) {
     custom_distance: cleanText(value.custom_distance, 20),
     custom_goal: cleanText(value.custom_goal, 300),
     race_date: /^\d{4}-\d{2}-\d{2}$/.test(value.race_date || "") ? value.race_date : "",
-    frequency: clampNumber(value.frequency, 0, 7, 0),
+    frequency: Math.floor(clampNumber(value.frequency, 0, 7, 0)),
     weekly_km: clampNumber(value.weekly_km, 0, 300, 0) ?? 0,
     recent_distance: cleanText(value.recent_distance, 20),
     recent_time: cleanText(value.recent_time, 20),
@@ -140,6 +149,7 @@ export function cleanAssessment(value) {
 export function calculatePaces(a, level) {
   const benchmark = currentBenchmark(a);
   const current = benchmark?.pace || null;
+  const allowIntensity = !a.limitations && !(a.weeks != null && a.weeks <= 1);
   const factors = {
     beginner: { easy: [1.18, 1.32], long: [1.12, 1.25], tempo: null, interval: null },
     intermediate: { easy: [1.15, 1.28], long: [1.10, 1.22], tempo: [0.92, 0.98], interval: [0.85, 0.92] },
@@ -154,8 +164,8 @@ export function calculatePaces(a, level) {
     currentPace: current ? roundPace(current * 60) : null,
     easy: range(...factors.easy),
     long: range(...factors.long),
-    tempo: factors.tempo ? range(...factors.tempo) : null,
-    interval: factors.interval ? range(...factors.interval) : null,
+    tempo: allowIntensity && factors.tempo ? range(...factors.tempo) : null,
+    interval: allowIntensity && factors.interval ? range(...factors.interval) : null,
     targetPace,
     targetPaceLabel: formatPace(targetPace),
     targetKm, targetSeconds,
@@ -198,15 +208,21 @@ export function buildAdvice(a, analysis, history = []) {
   }
   const used = new Set(previous.slice(0, 3).flatMap((row) => (row.advice || []).map((item) => item.key)));
   const status = analysis.goalAssessment?.status;
+  if (a.limitations) {
+    return { fingerprint, advice: [
+      { key: "respect-limitation", title: "Your Priority", text: "Keep this week flexible and discuss the reported limitation with a qualified professional before resuming structured training." },
+      { key: "avoid-intensity", title: "Avoid This", text: "Skip speed work and progression while this limitation affects your running." },
+    ], reused: false };
+  }
   const priority = analysis.level === "beginner"
     ? { key: "consistent-base", title: "Your Priority", text: "Build a consistent easy-run base before adding speed work." }
     : analysis.level === "advanced"
-      ? { key: "advanced-quality", title: "Your Priority", text: "With your current volume, protect recovery and keep quality to one focused session per week." }
+      ? { key: "advanced-quality", title: "Your Priority", text: "Protect recovery and keep quality to one focused session per week after an easy starter week." }
       : { key: "intermediate-rhythm", title: "Your Priority", text: "Build a steady weekly rhythm with one controlled quality session and protected easy days." };
   const avoid = status === "ambitious" || status === "short-window"
     ? { key: "avoid-goal-pace", title: "Avoid This", text: "Do not run your target race pace in training just because it is your goal." }
     : analysis.level === "advanced"
-      ? { key: "avoid-second-hard", title: "Avoid This", text: "Avoid adding a second hard day; your recent 10K evidence already shows meaningful intensity." }
+      ? { key: "avoid-second-hard", title: "Avoid This", text: "Avoid adding a second hard day when you increase volume or recovery is poor." }
       : analysis.level === "intermediate"
         ? { key: "avoid-every-run-fast", title: "Avoid This", text: "Avoid turning every run into a tempo run; most sessions should stay conversational." }
         : { key: "avoid-hard-early", title: "Avoid This", text: "Avoid stacking hard days; recovery is part of the plan." };
@@ -302,18 +318,18 @@ export function analyzeAssessment(a) {
     : a.target_distance === "general" ? "General running" : a.target_distance.toUpperCase();
   const goalAssessment = assessGoal(a, paces, level);
   const heart = heartRateGuide(a);
-  const base = a.weekly_km || (level === "advanced" ? 40 : level === "intermediate" ? 20 : 10);
-  const summary = `Self-reported ${level} runner training about ${base} km/week, ${a.frequency || 3} sessions/week, working toward ${target}.`;
+  const base = a.weekly_km;
+  const sessionCount = starterDays(a).length;
+  const summary = `Self-reported ${level} runner training about ${base} km/week, ${sessionCount} available sessions/week, working toward ${target}.`;
   const paceAnalysis = paces.currentPace
     ? `Current benchmark ${formatPace(paces.currentPace)} from ${paces.benchmark.source.replace(/_/g, " ")}. Training ranges are conservative estimates.`
     : "No reliable current pace was supplied. Use talk-test and perceived effort; add a recent result later for specific training paces.";
-  const recommendations = [
+  const recommendations = a.limitations ? ["Adjust activity to the reported limitation and consult a qualified professional before resuming structured training."] : [
     paces.easy ? `Easy runs: ${formatPace(paces.easy[0])}–${formatPace(paces.easy[1])}. You should speak in full sentences.` : "Easy runs: conversational pace; you should speak in full sentences.",
     paces.tempo ? `Tempo: ${formatPace(paces.tempo[0])}–${formatPace(paces.tempo[1])} for experienced runners only.` : "Tempo: delay controlled faster work until you have a consistent easy-run base.",
     "Increase weekly distance by no more than about 10% when recovery is good.",
-    ...(a.limitations ? ["Respect the self-reported limitation and stop if symptoms worsen; this is not a medical assessment."] : []),
   ];
-  const structure = [
+  const structure = a.limitations ? ["Gentle mobility or rest"] : [
     "Easy aerobic run",
     "Easy run with short relaxed strides",
     level === "beginner" ? "Recovery or mobility" : "Gentle tempo or controlled intervals",
@@ -325,35 +341,37 @@ export function analyzeAssessment(a) {
     "No performance, health or injury outcome is guaranteed. This is educational guidance, not medical advice or a replacement for a qualified coach.",
   ];
   const raceCard = buildRaceCard(a, paces);
-  const racePrep = a.race_date ? buildRacePrep(a, target, level) : null;
+  const racePrep = a.race_date && !a.limitations ? buildRacePrep(a, target, level) : null;
   const weekPlan = buildStarterPlan(a, { level, base, paces, summary, assumptions }, mondayOf()).sessions;
   return {
     level, target, summary, paceAnalysis, paces, heart, goalAssessment,
     raceCard, racePrep, weekPlan,
     recommendations, structure, assumptions,
-    suggestedWeeklyKm: Math.max(3, Math.round(base * 1.1)), base,
+    suggestedWeeklyKm: Math.floor(base * 1.1 * 10) / 10, base,
   };
 }
 
+function starterDays(a) {
+  const count = Math.min(6, a.frequency || a.days.length || 3);
+  return a.days.length ? a.days.slice(0, count) : DEFAULT_DAYS[count - 1];
+}
+
 export function buildStarterPlan(a, analysis, weekStart) {
-  let days = a.days.slice(0, Math.min(6, a.frequency || a.days.length));
-  if (!days.length) {
-    if (a.frequency === 1) days = ["monday"];
-    else if (a.frequency === 2) days = ["monday", "saturday"];
-    else days = ["monday", "wednesday", "saturday"];
-  }
+  const days = starterDays(a);
   const base = analysis.base;
-  const longKm = Math.max(3, Math.round(base * 0.32));
-  const easyKm = Math.max(2, Math.round(base * 0.16));
-  const templates = [
-    { sport: "run", km: easyKm, detail: `Easy ${easyKm}-${easyKm + 2} km. ${analysis.paces.easy ? formatPace(analysis.paces.easy[0]) + "–" + formatPace(analysis.paces.easy[1]) : "Conversational effort."}` },
-    { sport: "run", km: easyKm, detail: `Easy ${easyKm}-${easyKm + 2} km with 4 short relaxed strides if you feel fresh.` },
-    { sport: "recovery", km: 0, detail: "Recovery: 20-30 min mobility, light strength or complete rest." },
-    { sport: "run", km: Math.max(2, Math.round(base * 0.12)), detail: analysis.level === "beginner" ? "Easy run or strength/mobility; no hard session yet." : `Controlled tempo: 10 min easy, 15 min comfortably hard, 10 min easy.` },
-    { sport: "run", km: longKm, detail: `Long run ${longKm}-${longKm + 2} km at conversational effort.` },
-    { sport: "strength", km: 0, detail: "Strength and mobility: 20-30 min, low impact." },
-  ];
-  const chosen = days.map((day, index) => ({ day_key: day, ...templates[index % templates.length] }));
+  // With no established running volume, start with time-based activity.
+  // Keep distance prescriptions within the reported baseline in a starter week.
+  const easyKm = Math.floor(base * 0.16 * 10) / 10;
+  const longKm = Math.floor(base * 0.32 * 10) / 10;
+  const easy = { sport: "run", km: easyKm, detail: `Easy ${easyKm} km at conversational effort.` };
+  const recovery = { sport: "recovery", km: 0, detail: "Recovery: gentle mobility or complete rest." };
+  const starting = { sport: "run", km: 0, detail: "Up to 15 min of easy walking or short walk–run intervals if already comfortable. Keep the effort conversational." };
+  const long = { sport: "run", km: longKm, detail: `Long run ${longKm} km at conversational effort.` };
+  const templates = [easy, easy, recovery, easy, long, recovery];
+  const chosen = days.map((day, index) => ({
+    day_key: day,
+    ...(a.limitations ? recovery : easyKm < 0.5 ? (index % 2 ? recovery : starting) : templates[index]),
+  }));
   return { week_start: weekStart, sessions: chosen, coach_note: `${analysis.summary} ${analysis.assumptions[0]}` };
 }
 

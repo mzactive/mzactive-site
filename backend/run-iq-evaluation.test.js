@@ -32,3 +32,30 @@ for (const [name, experience, target_distance, weekly_km, frequency, days, expec
     assert.deepEqual(weekPlan.map(session => session.day_key), expected);
   });
 }
+
+test('a zero-volume beginner and a low-mileage runner get conservative starter weeks', () => {
+  const input = { experience: 'beginner', target_distance: 'marathon', goal: 'finish', frequency: 4 };
+  const novice = analyzeAssessment(cleanAssessment({ ...input, weekly_km: 0 }));
+  assert.deepEqual(novice.weekPlan.map(item => item.day_key), ['monday', 'wednesday', 'friday', 'sunday']);
+  assert.ok(novice.weekPlan.every(item => item.km === 0));
+  assert.match(novice.weekPlan[0].detail, /easy walking/);
+  const low = analyzeAssessment(cleanAssessment({ ...input, weekly_km: 4, frequency: 5 }));
+  assert.ok(low.weekPlan.reduce((sum, item) => sum + item.km, 0) <= 4);
+});
+
+test('reported limitations suppress prescribed running and implausible benchmarks are ignored', () => {
+  const result = analyzeAssessment(cleanAssessment({
+    experience: 'advanced', weekly_km: 55, target_distance: 'half', goal: 'time',
+    frequency: 6, comfortable_pace: '0:30/km', limitations: 'Returning after injury',
+  }));
+  assert.equal(result.paces.currentPace, null);
+  assert.ok(result.weekPlan.every(item => item.sport === 'recovery'));
+});
+
+test('the final split exactly matches the requested marathon finish time', () => {
+  const result = analyzeAssessment(cleanAssessment({
+    experience: 'intermediate', weekly_km: 35, target_distance: 'marathon',
+    goal: 'time', target_time: '3:37:09',
+  }));
+  assert.equal(result.raceCard.splits.at(-1).cumulative, '3:37:09');
+});
