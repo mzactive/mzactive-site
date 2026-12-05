@@ -65,7 +65,12 @@ test('community discovery, detail, events, feed and chat use live fixture data',
 
   await page.locator('#joinButton').click();
   await expect(page.locator('#joinButton')).toHaveText('Leave community');
+  await expect(page.locator('#postForm')).toBeHidden();
+  await page.locator('#fbComposerText').fill('Preparing for an easy club run.');
+  await page.locator('#fbComposerText').press('Enter');
   await expect(page.locator('#postForm')).toBeVisible();
+  await expect(page.locator('#postBody')).toHaveValue('Preparing for an easy club run.');
+  await page.locator('#closePostComposer').click();
 
   await page.locator('[data-community-tab="events"]').click();
   await expect(page.locator('#communityEventList')).toContainText('Saturday Easy Run');
@@ -96,7 +101,7 @@ test('an eligible member creates an active community and a moderator creates a r
   await page.locator('#newCommunityLocation').fill('Doha');
   await page.locator('#newCommunityVisibility').selectOption('private');
   await page.locator('#newCommunityRules').fill('Be respectful.');
-  await page.locator('#createCommunityForm').getByRole('button', { name: 'Create community' }).click();
+  await page.locator('#createCommunityForm').getByRole('button', { name: 'Create club' }).click();
 
   await expect(page.locator('#discoverNotice')).toContainText('Community created and active now.');
   await expect(page.locator('#communityName')).toHaveText('E2E Cycling Community');
@@ -267,7 +272,7 @@ test('the community page keeps Arabic RTL discovery and placeholders', async ({ 
   await page.goto('/community.html');
 
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.locator('#discover h2')).toContainText('اكتشف المجتمعات');
+  await expect(page.locator('#discover h2')).toContainText('اكتشف الأندية والمجموعات');
   await expect(page.locator('#communitySearch')).toHaveAttribute('placeholder', 'الاسم أو الرياضة أو الوصف');
   await expect(page.locator('#communityList')).toContainText('Doha Morning Runners');
   assertOfflineSafe(mock);
