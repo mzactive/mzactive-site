@@ -416,7 +416,10 @@ test('unfinished coaches, Pacers and community members are reminded every 48 hou
     assert.equal(reminders().at(-1).body.to[0], 'athlete-cycle@example.test');
     const login = await call(env, 'auth/login', 'POST', { email: 'athlete-cycle@example.test', password: PASSWORD });
     assert.equal(login.user.id, athlete.user.id);
-    await call(env, 'momo/onboarding', 'PATCH', { reminders_enabled: false }, login.token);
+    await call(env, 'me/sports-profile', 'PUT', {
+      display_name: 'Test runner', sports: ['Running'], goals: 'Finish a first 5K',
+    }, login.token);
+    assert.equal(db.prepare('SELECT photo_bytes FROM member_sports_profiles WHERE user_id=?').get(athlete.user.id).photo_bytes, null);
     t.mock.timers.tick(48 * 3600000);
     await tick();
     assert.equal(reminders().length, 4);

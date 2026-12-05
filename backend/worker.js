@@ -2196,8 +2196,7 @@ async function sendMomoProfileReminders(env, scheduledTime) {
     WHERE NOT EXISTS (SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)
       AND NOT EXISTS (SELECT 1 FROM pacer_profiles p WHERE p.user_id=u.id)
       AND (m.user_id IS NULL OR trim(COALESCE(m.display_name,''))='' OR trim(COALESCE(m.goals,''))=''
-        OR CASE WHEN json_valid(m.sports_json) THEN COALESCE(json_array_length(m.sports_json),0) ELSE 0 END=0
-        OR m.photo_bytes IS NULL)
+        OR CASE WHEN json_valid(m.sports_json) THEN COALESCE(json_array_length(m.sports_json),0) ELSE 0 END=0)
   ), eligible AS (
     SELECT i.*,MAX(i.created_at,COALESCE(i.last_contacted_at,i.created_at),
       COALESCE((SELECT MAX(o.created_at) FROM coach_notification_outbox o WHERE o.recipient=i.email
