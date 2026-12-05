@@ -100,7 +100,7 @@ function key(){return selected+'|'+week}
 function draft(){const k=key();if(!drafts[k])drafts[k]={sessions:[],pending:''};return drafts[k]}
 function ownDraft(){return draft().sessions}
 function parse(s){const lines=String(s.details||'').split('\n');let m={};if(lines[1]?.startsWith('[MZ:')){try{m=JSON.parse(lines[1].slice(4,-1))}catch{}return{title:lines[0],km:m.km||'',minutes:m.minutes||'',exerciseLength:m.exerciseLength,videoId:m.workoutVideoId,notes:lines.slice(2).join('\n')}}return{title:lines[0],notes:lines.slice(1).join('\n'),km:'',minutes:''}}
-function published(){const a=athlete();if(!a)return[];return programs.filter(p=>p.athlete_user_id===a.athlete_user_id).flatMap(p=>(p.sessions||[]).map(s=>({...s,date:dateOK(s.session_date)?s.session_date:dateOK(p.week_start)&&days.includes(s.day_key)?shift(mon(p.week_start),days.indexOf(s.day_key)):'',programId:p.id}))).filter(s=>dateOK(s.date))}
+function published(a=athlete()){if(!a)return[];return programs.filter(p=>p.athlete_user_id===a.athlete_user_id).flatMap(p=>(p.sessions||[]).map(s=>({...s,date:dateOK(s.session_date)?s.session_date:dateOK(p.week_start)&&days.includes(s.day_key)?shift(mon(p.week_start),days.indexOf(s.day_key)):'',programId:p.id}))).filter(s=>dateOK(s.date))}
 function heading(title,sub){const r=node('div',undefined,'heading'),l=node('div');l.append(node('h1',title),node('p',sub));r.append(l);return r}
 function titleDialog(title){const d=$('dialog');d.classList.remove('library-drawer');d.replaceChildren();const top=node('div',undefined,'dialog-top'),h=node('h2',title);h.id='dialogTitle';top.append(h,btn(T('Close','إغلاق'),()=>{if(!busy&&!libraryBusy)d.close()}));d.append(top);return d}
 function openDialog(d){if(!d.open)d.showModal()}
@@ -169,10 +169,95 @@ function repeatDraftWeek(){
  d.append(form);openDialog(d);
 }
 function workoutMeasure(km,minutes){return [Number(km)>0?km+' '+T('km','كم'):'',Number(minutes)>0?minutes+' '+T('min','د'):''].filter(Boolean).join(' · ')}
+function dueDateOK(value){
+ return dateOK(value)&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+}
+const deadlineStoreKey=()=>owner?'mza-studio-v2-deadlines:'+owner:'';
+const deadlineKey=(c,trainingWeek)=>c.id+'|'+trainingWeek;
+function readDeadlines(){
+ const deadlines=valid()?read(localStorage,deadlineStoreKey(),{}):{};
+ return deadlines&&typeof deadlines==='object'&&!Array.isArray(deadlines)?deadlines:{};
+}
+function weekAssigned(c,trainingWeek){
+ const localDraft=drafts[deadlineKey(c,trainingWeek)];
+ if(localDraft?.pending||localDraft?.sessions?.length)return false;
+ const end=shift(trainingWeek,6);
+ const inWeek=new Set(published(c).filter(w=>w.date>=trainingWeek&&w.date<=end).map(w=>w.programId));
+ return programs.some(p=>p.athlete_user_id===c.athlete_user_id&&inWeek.has(p.id)&&
+  dueDateOK(p.start_date)&&dueDateOK(p.end_date)&&p.start_date<=trainingWeek&&p.end_date>=end&&
+  typeof p.sent_at==='string'&&Number.isFinite(Date.parse(p.sent_at)));
+}
+function deadlineState(date,reference=today()){
+ return date<reference?T('Overdue','متأخر'):date===reference?T('Due today','مستحق اليوم'):T('Upcoming','قريباً');
+}
+function pendingDeadlines(deadlines=readDeadlines()){
+ const rows=[];
+ for(const [key,date] of Object.entries(deadlines)){
+  const split=key.lastIndexOf('|');
+  if(split<1||!dueDateOK(date))continue;
+  const c=connections.find(c=>c.id===key.slice(0,split)),trainingWeek=key.slice(split+1);
+  if(!c||!dueDateOK(trainingWeek)||mon(trainingWeek)!==trainingWeek||weekAssigned(c,trainingWeek))continue;
+  rows.push({c,trainingWeek,date});
+ }
+ return rows.sort((a,b)=>a.date.localeCompare(b.date)||a.trainingWeek.localeCompare(b.trainingWeek));
+}
+function deadlineHelp(){
+ return node('small',T('Private to this browser on this device. No reminders are sent.','المواعيد خاصة بهذا المتصفح على هذا الجهاز. لا تُرسل تذكيرات.'),'muted');
+}
+function editDeadline(c,trainingWeek){
+ if(!valid()||busy||libraryBusy||!connections.some(x=>x.id===c.id))return;
+ const id=deadlineKey(c,trainingWeek),current=readDeadlines()[id];
+ const d=titleDialog(T('Program deadline','موعد إرسال البرنامج')),form=node('form',undefined,'form-grid'),date=input('date',dueDateOK(current)?current:trainingWeek);
+ date.required=true;
+ const status=node('p',undefined,'info');status.setAttribute('role','status');
+ const actions=node('div',undefined,'controls'),save=node('button',T('Save deadline','حفظ الموعد'),'primary');save.type='submit';actions.append(save);
+ function setDeadline(value){
+  if(!valid()||busy||libraryBusy||!connections.some(x=>x.id===c.id))return;
+  const deadlines=readDeadlines();
+  if(value)deadlines[id]=value;else delete deadlines[id];
+  if(!write(localStorage,deadlineStoreKey(),deadlines)){
+   status.textContent=T('This browser could not save your deadline.','تعذّر حفظ الموعد في هذا المتصفح.');return;
+  }
+  d.close();render();notice(value?T('Deadline saved in this browser.','تم حفظ الموعد في هذا المتصفح.'):T('Deadline removed.','تم حذف الموعد.'));
+ }
+ form.onsubmit=e=>{e.preventDefault();if(dueDateOK(date.value))setDeadline(date.value)};
+ if(dueDateOK(current))actions.append(btn(T('Remove deadline','حذف الموعد'),()=>setDeadline('')));
+ form.append(node('p',(c.athlete_name||T('Athlete','رياضي'))+' · '+T('Week of ','أسبوع ')+fmt(trainingWeek,{day:'numeric',month:'short',year:'numeric'})),field(T('Send by','الإرسال قبل أو في تاريخ'),date),deadlineHelp(),actions,status);
+ d.append(form);openDialog(d);
+}
+function renderCalendarDeadline(c){
+ const panel=node('section',undefined,'planning-banner'),desc=node('div'),date=readDeadlines()[deadlineKey(c,week)],assigned=weekAssigned(c,week);
+ desc.append(node('strong',T('Program deadline','موعد إرسال البرنامج')));
+ if(assigned)desc.append(node('p',T('Full-week program assigned in MZActive.','البرنامج الأسبوعي معيّن في MZActive.'),'muted'));
+ else if(dueDateOK(date))desc.append(node('p',deadlineState(date)+' · '+fmt(date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),'muted'));
+ else desc.append(node('p',T('No deadline set for this week.','لم يُحدد موعد لهذا الأسبوع.'),'muted'));
+ desc.append(deadlineHelp());
+ panel.append(desc);
+ if(!assigned||dueDateOK(date))panel.append(btn(dueDateOK(date)?T('Edit deadline','تعديل الموعد'):T('Set deadline','تحديد الموعد'),()=>editDeadline(c,week)));
+ return panel;
+}
+function renderDeadlineQueue(){
+ const rows=pendingDeadlines(),panel=node('section',undefined,'panel');
+ panel.id='programDeadlines';
+ panel.append(node('h2',T('Programs to send','البرامج المطلوب إرسالها')+' ('+rows.length+')'),deadlineHelp());
+ if(!rows.length)panel.append(node('p',T('No unassigned weeks with a deadline. Open an athlete’s calendar to set one.','لا توجد أسابيع بموعد إرسال بلا حصص معيّنة. افتح تقويم الرياضي لتحديد موعد.'),'muted'));
+ for(const {c,trainingWeek,date} of rows){
+  const row=node('div',undefined,'listrow'),desc=node('div');
+  desc.append(node('strong',c.athlete_name||T('Athlete','رياضي')),
+   node('small',deadlineState(date)+' · '+fmt(date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),'muted'),
+   node('small',T('Training week of ','أسبوع التدريب ابتداءً من ')+fmt(trainingWeek,{day:'numeric',month:'short',year:'numeric'}),'muted'));
+  row.append(desc,btn(T('Open calendar','فتح التقويم'),()=>{
+   if(!valid()||busy||libraryBusy||!connections.some(x=>x.id===c.id))return;
+   week=trainingWeek;selectAthlete(c.id);
+  }));panel.append(row);
+ }
+ return panel;
+}
 function renderCalendar(){const host=$('screen'),a=athlete(),h=heading(T('Training calendar','تقويم التدريب'),T('Plan privately or select an athlete to assign training.','خطط بشكل خاص أو اختر رياضياً لتعيين التدريب.'));host.append(h);
 const tools=node('div',undefined,'toolbar'),pick=node('select');pick.id='athleteSelect';pick.append(new Option(T('Private planning — no athlete required','تخطيط خاص — دون رياضي'),''));for(const c of connections)pick.append(new Option(c.athlete_name||T('Athlete','رياضي'),c.id));pick.value=selected;pick.disabled=busy;pick.onchange=()=>selectAthlete(pick.value);
 const label=field(T('Calendar for','تقويم'),pick);label.classList.add('grow');tools.append(label,btn('‹',()=>{week=shift(week,-7);render()}),node('strong',fmt(week,{day:'numeric',month:'short'})+' – '+fmt(shift(week,6),{day:'numeric',month:'short',year:'numeric'})),btn('›',()=>{week=shift(week,7);render()}),btn(T('Today','اليوم'),()=>{week=mon(today());render()}));
 tools.children[1].setAttribute('aria-label',T('Previous week','الأسبوع السابق'));tools.children[3].setAttribute('aria-label',T('Next week','الأسبوع التالي'));host.append(tools);
+if(a)host.append(renderCalendarDeadline(a));
 if(!a){const intro=node('div',undefined,'planning-banner');const copy=node('div');copy.append(node('strong',T('Your private planning calendar','تقويم التخطيط الخاص بك')),node('p',T('Build and test a week, save it as a reusable program, or copy it to an athlete later. Nothing is sent from this calendar.','أنشئ أسبوعاً واختبره واحفظه كقالب أو انسخه إلى رياضي لاحقاً. لا يُرسل شيء من هذا التقويم.'),'muted'));intro.append(copy,btn(T('My athletes','رياضيوني'),()=>changeScreen('athletes')));host.append(intro)}
 const d=draft(),rows=published(),grid=node('div',undefined,'week');grid.id='calendarGrid';
 host.append(weeklySummary(rows,d.sessions,week,!a));
@@ -243,7 +328,7 @@ async function decideRequest(c,status){
  finally{busy=false;render()}
 }
 function renderAthletes(){
- const host=$('screen'),h=heading(T('Athletes & teams','الرياضيون والفرق'),T('Manage coaching relationships in this workspace.','أدر علاقات التدريب من مساحة العمل.'));h.append(btn(T('Refresh','تحديث'),async()=>{if(busy)return;busy=true;try{await refreshAthletes();notice()}catch{notice(T('Could not refresh requests.','تعذر تحديث الطلبات.'),true)}finally{busy=false;render()}}));host.append(h);
+ const host=$('screen'),h=heading(T('Athletes & teams','الرياضيون والفرق'),T('Manage coaching relationships in this workspace.','أدر علاقات التدريب من مساحة العمل.'));h.append(btn(T('Refresh','تحديث'),async()=>{if(busy)return;busy=true;try{const [links,snapshot]=await Promise.all([api('/api/connections'),api('/api/dashboard')]);if(valid()){loadConnections(links);programs=snapshot.programs||[];notice()}}catch{notice(T('Could not refresh athletes and programs.','تعذر تحديث الرياضيين والبرامج.'),true)}finally{busy=false;render()}}));host.append(h,renderDeadlineQueue());
  const inbox=node('section',undefined,'panel');inbox.append(node('h2',T('Coaching requests','طلبات التدريب')+' ('+requests.length+')'));
  if(myProfile?.id){
   const guestInbox=node('a',T('Guest messages and requests','رسائل وطلبات الزوار'),'text-link');
