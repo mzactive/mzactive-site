@@ -174,6 +174,8 @@ test('copying a published workout link opens the authenticated athlete route',as
 test('weekly summary separates private plans and actual athlete records',async({page})=>{
  await open(page);await expect(page.locator('#studio')).toBeVisible();const summary=page.locator('.weekly-summary');await expect(summary).toContainText('Draft workouts');
  await choose(page);await expect(summary).toContainText('1 / 1');await expect(summary).toContainText('5 km');await expect(summary).toContainText('30 min');
+ await expect(summary.locator('.weekly-tile').filter({hasText:'Logged distance'})).toContainText('1 of 1 workouts');
+ await expect(summary.locator('.weekly-tile').filter({hasText:'Planned distance'})).toContainText('0 of 1 workouts');
  await page.getByRole('button',{name:'Next week'}).click();await expect(summary).toContainText('0 / 0');await expect(summary).not.toContainText('5 km');
  await page.getByRole('button',{name:'Today',exact:true}).click();await expect(summary).toContainText('5 km');
  await choose(page,'conn-b');await expect(summary).toContainText('0 / 0');await expect(summary).not.toContainText('5 km');
