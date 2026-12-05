@@ -5,10 +5,10 @@ const coach='e2e-coach',athlete='11111111-1111-4111-8111-111111111111',second='2
 const connection=(id,user,name)=>({id,coach_user_id:coach,athlete_user_id:user,athlete_name:name,status:'accepted',workspace_status:'active'});
 const connections=[connection('conn-a',athlete,'Alex Runner'),connection('conn-b',second,'Sam Athlete'),{...connection('conn-c','no-access','Closed athlete'),workspace_status:'closed'}];
 function localDate(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-async function open(page,{type='coach',signedIn=true,overrides={},libraryItems=null,athleteConnections=connections,profileData={}}={}){
+async function open(page,{type='coach',signedIn=true,overrides={},libraryItems=null,athleteConnections=connections,profileData={},whatsappPreview=false}={}){
  const mock=await installApiMock(page,{libraryItems,connections:athleteConnections,profile:{status:'approved',provider_type:type,...profileData},dashboard:{role:'provider',teams:[],programs:[{id:'old',athlete_user_id:athlete,athlete_name:'Alex Runner',week_start:localDate(),sessions:[{id:program,session_date:localDate(),sport_type:'run',details:'Existing completed run\nKeep steady',completed_at:'2026-11-24T07:00:00Z',actual_km:5,duration_minutes:30}]}]},overrides:{'GET /api/me/access':json({account_type:'provider',user:{id:coach},dashboard_path:'/dashboard.html'}),...overrides}});
  if(signedIn)await seedSession(page,{storage:'session'});
- await page.goto('/coach-studio.html');return mock;
+ await page.goto('/coach-studio.html'+(whatsappPreview?'?whatsapp-preview=1':''));return mock;
 }
 async function choose(page,id='conn-a'){await expect(page.locator('#studio')).toBeVisible();await page.locator('#athleteSelect').selectOption(id)}
 async function create(page){await page.locator('#calendarGrid .day').first().getByRole('button',{name:'+ Workout',exact:true}).click();const d=page.locator('#dialog');await d.locator('details').filter({hasText:'Workout details (optional)'}).evaluate(x=>x.open=true);await d.getByLabel('Workout name').fill('Strength A');await d.locator('details').filter({hasText:'Exercise library'}).evaluate(x=>x.open=true);await d.getByLabel('Add exercise').fill('goblet');await d.getByRole('button',{name:/Goblet squat/}).click();await d.getByLabel('Sets',{exact:true}).fill('3');await d.getByLabel('Reps',{exact:true}).fill('10');await d.getByLabel('Weight (kg)').fill('12');await d.getByRole('button',{name:'Save workout'}).click();await expect(page.locator('#calendarGrid').getByText('Strength A')).toBeVisible()}
@@ -230,5 +230,36 @@ test('mobile coach sets a program deadline and returns to its athlete week', asy
  await expect(page.locator('html')).toHaveAttribute('dir','rtl');
  await expect(page.getByRole('button',{name:'تعديل الموعد',exact:true})).toBeVisible();
  expect(mock.calls.filter(c=>c.method==='POST'&&c.path.includes('/api/dashboard/programs'))).toHaveLength(0);
+ assertOfflineSafe(mock);
+});
+
+
+test('coach sees only the selected athlete WhatsApp consent in preview, without sending', async ({page}) => {
+ const endpoint='/api/dashboard/whatsapp-program-consent';
+ const mock=await open(page,{whatsappPreview:true,overrides:{['GET '+endpoint]:ctx=>{
+  if(ctx.query.athlete_user_id===athlete)return json({state:'not_granted',sendable:false});
+  if(ctx.query.athlete_user_id===second)return json({state:'consent_recorded_unlinked',sendable:false});
+  return json({error:'not_found'},404);
+ }}});
+ const status=page.locator('#whatsappProgramConsent');
+ await expect(status).toHaveCount(0);
+ await choose(page);
+ await expect(status.getByText('Waiting for the athlete’s consent.')).toBeVisible();
+ await choose(page,'conn-b');
+ await expect(status.getByText('Consent recorded. A verified WhatsApp number is still needed.')).toBeVisible();
+ await expect(status.getByRole('button')).toHaveCount(0);
+ await page.locator('#lang').click();
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ await expect(status.getByText('سُجّلت الموافقة. لا يزال التحقق من رقم واتساب مطلوباً.')).toBeVisible();
+ expect(mock.calls.filter(c=>c.path===endpoint).every(c=>c.method==='GET')).toBe(true);
+ assertOfflineSafe(mock);
+});
+
+test('coach WhatsApp consent panel is absent in the normal workspace', async ({page}) => {
+ const mock=await open(page);
+ await choose(page);
+ await expect(page.locator('#calendarGrid')).toBeVisible();
+ await expect(page.locator('#whatsappProgramConsent')).toHaveCount(0);
+ expect(mock.calls.some(c=>c.path==='/api/dashboard/whatsapp-program-consent')).toBe(false);
  assertOfflineSafe(mock);
 });

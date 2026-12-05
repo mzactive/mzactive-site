@@ -253,11 +253,35 @@ function renderDeadlineQueue(){
  }
  return panel;
 }
+function renderWhatsAppConsentPreview(c){
+ if(!valid()||new URLSearchParams(location.search).get('whatsapp-preview')!=='1')return null;
+ const panel=node('section',undefined,'planning-banner'),desc=node('div');
+ panel.id='whatsappProgramConsent';panel.hidden=true;
+ panel.setAttribute('aria-label',T('WhatsApp program consent','موافقة إشعارات البرامج عبر واتساب'));
+ panel.append(desc);
+ const stillCurrent=()=>panel.isConnected&&valid()&&athlete()?.id===c.id&&athlete()?.athlete_user_id===c.athlete_user_id;
+ async function refresh(){
+  panel.hidden=true;
+  try{
+   const result=await api('/api/dashboard/whatsapp-program-consent?athlete_user_id='+encodeURIComponent(c.athlete_user_id));
+   if(!stillCurrent()||result.sendable!==false||!['not_granted','consent_recorded_unlinked'].includes(result.state))return;
+   const text=result.state==='consent_recorded_unlinked'
+    ?T('Consent recorded. A verified WhatsApp number is still needed.','سُجّلت الموافقة. لا يزال التحقق من رقم واتساب مطلوباً.')
+    :T('Waiting for the athlete’s consent.','بانتظار موافقة الرياضي.');
+   const status=node('p',text,'muted');status.setAttribute('role','status');
+   desc.replaceChildren(node('strong',T('WhatsApp program updates','إشعارات البرامج عبر واتساب')),status,
+    node('p',T('Preview only. The athlete controls consent. No WhatsApp messages will be sent.','للمعاينة فقط. يختار الرياضي الموافقة بنفسه. لن تُرسل أي رسائل واتساب.'),'muted'));
+   panel.hidden=false;
+  }catch{ /* Disabled previews and inaccessible relationships stay hidden. */ }
+ }
+ refresh();
+ return panel;
+}
 function renderCalendar(){const host=$('screen'),a=athlete(),h=heading(T('Training calendar','تقويم التدريب'),T('Plan privately or select an athlete to assign training.','خطط بشكل خاص أو اختر رياضياً لتعيين التدريب.'));host.append(h);
 const tools=node('div',undefined,'toolbar'),pick=node('select');pick.id='athleteSelect';pick.append(new Option(T('Private planning — no athlete required','تخطيط خاص — دون رياضي'),''));for(const c of connections)pick.append(new Option(c.athlete_name||T('Athlete','رياضي'),c.id));pick.value=selected;pick.disabled=busy;pick.onchange=()=>selectAthlete(pick.value);
 const label=field(T('Calendar for','تقويم'),pick);label.classList.add('grow');tools.append(label,btn('‹',()=>{week=shift(week,-7);render()}),node('strong',fmt(week,{day:'numeric',month:'short'})+' – '+fmt(shift(week,6),{day:'numeric',month:'short',year:'numeric'})),btn('›',()=>{week=shift(week,7);render()}),btn(T('Today','اليوم'),()=>{week=mon(today());render()}));
 tools.children[1].setAttribute('aria-label',T('Previous week','الأسبوع السابق'));tools.children[3].setAttribute('aria-label',T('Next week','الأسبوع التالي'));host.append(tools);
-if(a)host.append(renderCalendarDeadline(a));
+if(a){const whatsapp=renderWhatsAppConsentPreview(a);if(whatsapp)host.append(whatsapp);host.append(renderCalendarDeadline(a));}
 if(!a){const intro=node('div',undefined,'planning-banner');const copy=node('div');copy.append(node('strong',T('Your private planning calendar','تقويم التخطيط الخاص بك')),node('p',T('Build and test a week, save it as a reusable program, or copy it to an athlete later. Nothing is sent from this calendar.','أنشئ أسبوعاً واختبره واحفظه كقالب أو انسخه إلى رياضي لاحقاً. لا يُرسل شيء من هذا التقويم.'),'muted'));intro.append(copy,btn(T('My athletes','رياضيوني'),()=>changeScreen('athletes')));host.append(intro)}
 const d=draft(),rows=published(),grid=node('div',undefined,'week');grid.id='calendarGrid';
 host.append(weeklySummary(rows,d.sessions,week,!a));
