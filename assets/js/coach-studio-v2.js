@@ -111,11 +111,32 @@ function render(){if(!valid())return;renderNav();$('screen').replaceChildren();i
 function weeklySummary(rows,draftsForWeek,start,privatePlanning=false){
  const m=window.MZAStudioMetrics.summarize(rows,draftsForWeek,start,shift(start,6),parse);
  const out=node('section',undefined,'weekly-summary');out.setAttribute('aria-label',T('Weekly training summary','ملخص التدريب الأسبوعي'));
- const fmtMetric=(v,unit)=>v.total===null?'—':new Intl.NumberFormat(T('en-GB','ar-QA'),{maximumFractionDigits:1}).format(v.total)+' '+unit;
- const km=T('km','كم'),min=T('min','د');
- const tiles=privatePlanning?[[T('Draft workouts','الحصص في المسودة'),String(m.drafts)],[T('Draft distance','مسافة المسودة'),fmtMetric(m.draftKm,km)],[T('Draft duration','مدة المسودة'),fmtMetric(m.draftMinutes,min)]]:[[T('Assigned / completed','المعيّنة / المكتملة'),m.assigned+' / '+m.completed],[T('Planned distance','المسافة المخططة'),fmtMetric(m.plannedKm,km)],[T('Logged distance','المسافة المسجلة'),fmtMetric(m.actualKm,km)],[T('Planned duration','المدة المخططة'),fmtMetric(m.plannedMinutes,min)],[T('Logged duration','المدة المسجلة'),fmtMetric(m.actualMinutes,min)],[T('Unpublished drafts','المسودات غير المنشورة'),String(m.drafts)]];
- for(const [label,value] of tiles){const tile=node('div',undefined,'weekly-tile');tile.append(node('span',label),node('strong',value));out.append(tile)}
- const note=node('p',T('Totals use available workout records; — means no positive value recorded.','تعتمد المجاميع على بيانات الحصص المتاحة؛ تشير — إلى عدم تسجيل قيمة موجبة.'),'weekly-note');out.append(note);
+ const numbers = new Intl.NumberFormat(T('en-GB','ar-QA'), { maximumFractionDigits: 1 });
+ const measure = (label, metric, unit, sessions) => [
+  label,
+  metric.total === null ? '—' : numbers.format(metric.total) + ' ' + unit,
+  sessions ? T(`${numbers.format(metric.count)} of ${numbers.format(sessions)} workouts`, `${numbers.format(metric.count)} من ${numbers.format(sessions)} حصص`) : '',
+ ];
+ const km = T('km','كم'), min = T('min','د');
+ const tiles = privatePlanning ? [
+  [T('Draft workouts','الحصص في المسودة'), numbers.format(m.drafts)],
+  measure(T('Draft distance','مسافة المسودة'), m.draftKm, km, m.drafts),
+  measure(T('Draft duration','مدة المسودة'), m.draftMinutes, min, m.drafts),
+ ] : [
+  [T('Completed / assigned','المكتملة / المعيّنة'), numbers.format(m.completed) + ' / ' + numbers.format(m.assigned)],
+  measure(T('Planned distance','المسافة المخططة'), m.plannedKm, km, m.assigned),
+  measure(T('Logged distance','المسافة المسجلة'), m.actualKm, km, m.completed),
+  measure(T('Planned duration','المدة المخططة'), m.plannedMinutes, min, m.assigned),
+  measure(T('Logged duration','المدة المسجلة'), m.actualMinutes, min, m.completed),
+  [T('Unpublished drafts','المسودات غير المنشورة'), numbers.format(m.drafts)],
+ ];
+ for (const [label,value,coverage] of tiles) {
+  const tile = node('div',undefined,'weekly-tile');
+  tile.append(node('span',label), node('strong',value));
+  if (coverage) tile.append(node('small',coverage,'muted'));
+  out.append(tile);
+ }
+ out.append(node('p', T('— means no positive measurement was recorded.', 'تشير — إلى عدم تسجيل قياس موجب.'), 'weekly-note'));
  return out;
 }
 function workoutMeasure(km,minutes){return [Number(km)>0?km+' '+T('km','كم'):'',Number(minutes)>0?minutes+' '+T('min','د'):''].filter(Boolean).join(' · ')}
