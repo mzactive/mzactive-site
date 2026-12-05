@@ -82,3 +82,37 @@ test('guest following feed shows sign-in notice without public feed fallback', a
   await expect(page.locator('#feedList')).not.toContainText(POST.body);
   assertOfflineSafe(mock);
 });
+
+
+test('public feed mounts posts in batches while keeping guest visibility and resetting tabs', async ({ page }) => {
+  const posts = Array.from({ length: 32 }, (_, i) => ({
+    ...POST, id: 'batch-post-' + i, body: 'Community run #' + (i + 1),
+  }));
+  const mock = await installApiMock(page, {
+    overrides: { 'GET /api/community/posts': json({ posts }) },
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/community.html');
+  const cards = page.locator('#feedList > *');
+  const more = page.getByRole('button', { name: 'Load more posts' });
+  await expect(cards).toHaveCount(15);
+  await more.click();
+  await expect(cards).toHaveCount(30);
+  await expect(page.locator('#communityFeedProgress')).toHaveText('Showing 30 of 32 posts.');
+  await more.click();
+  await expect(cards).toHaveCount(32);
+  await expect(more).toBeHidden();
+  await expect(cards.nth(30)).toBeFocused();
+  await expect(cards.last()).toContainText('Community run #32');
+
+  await page.locator('#feedSport').selectOption('running');
+  await expect(cards).toHaveCount(15);
+  await expect(more).toBeVisible();
+  await page.locator('[data-feed-tab="blogs"]').click();
+  await expect(more).toBeHidden();
+  await page.locator('[data-feed-tab="following"]').click();
+  await expect(page.locator('#feedEmpty')).toContainText('Sign in');
+  await expect(cards).toHaveCount(0);
+  await expect(more).toBeHidden();
+  assertOfflineSafe(mock);
+});

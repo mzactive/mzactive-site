@@ -82,6 +82,8 @@
     if (blogs) blogs.hidden = key !== 'blogs';
     if ($('communityBlogsEmpty')) $('communityBlogsEmpty').hidden = key !== 'blogs';
     if (feed) feed.hidden = key === 'blogs';
+    if ($('communityFeedMore')) $('communityFeedMore').hidden = true;
+    if ($('communityFeedProgress')) $('communityFeedProgress').hidden = true;
     if ($('feedEmpty')) $('feedEmpty').hidden = key === 'blogs';
     if (key === 'groups') {
       $('discover')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
