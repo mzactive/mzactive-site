@@ -3661,6 +3661,8 @@ async function dashboardApi(request, env, user) {
           ?='mzactive' AND ?='' AND ?='' AND EXISTS (
             SELECT 1 FROM coach_connections c JOIN users u ON u.id=c.athlete_user_id WHERE c.id=athlete_programs_v2.target_connection_id
             AND c.coach_user_id=? AND c.athlete_user_id=? AND c.status='accepted'
+            AND EXISTS(SELECT 1 FROM provider_profiles coach WHERE coach.user_id=c.coach_user_id
+              AND coach.status='approved' AND coach.provider_type IN ('coach','bodybuilding_coach'))
             AND COALESCE(c.workspace_status,'active')<>'closed' AND u.role='provider'
             AND COALESCE(u.account_status,'active')='active'
             AND NOT EXISTS(SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)
@@ -3750,6 +3752,8 @@ function prepareProgram(body) {
         return reply(request,env,{error:"invalid_connected_program"},400);
       const connection=await env.DB.prepare(`SELECT c.id FROM coach_connections c JOIN users u ON u.id=c.athlete_user_id
         WHERE c.id=? AND c.coach_user_id=? AND c.status='accepted' AND COALESCE(c.workspace_status,'active')<>'closed'
+        AND EXISTS(SELECT 1 FROM provider_profiles coach WHERE coach.user_id=c.coach_user_id
+          AND coach.status='approved' AND coach.provider_type IN ('coach','bodybuilding_coach'))
         AND u.role='provider' AND COALESCE(u.account_status,'active')='active'
         AND NOT EXISTS(SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)`).bind(targetConnection,user.id).first();
       if(!connection)return reply(request,env,{error:"athlete_not_connected"},403);
