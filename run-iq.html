@@ -53,13 +53,91 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
  .quick-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
  .quick-form .btn{grid-column:1/-1;width:100%}
 }
+
+.run-iq-modes{display:flex;gap:.4rem;flex-wrap:wrap;margin:6px 0 10px}
+.run-iq-modes button{appearance:none;min-height:40px;padding:.4rem .7rem;background:#07151f;color:var(--text);border:1px solid #658181;border-radius:6px;font-weight:700;cursor:pointer}
+.run-iq-modes button[aria-pressed=true]{background:#f3deb5;color:#122f31;border-color:#f3deb5}
+.run-iq-modes button:focus-visible,.race-detail summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.run-iq-race-mode .quick-start .hero-inner{width:min(920px,92%)}
+.race-form,.race-result{max-width:none}
+.race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(11.5rem,1.4fr) auto}
+.pace-unit-field{min-inline-size:0;padding:0;margin:0;border:0}
+.pace-unit-field legend{padding:0 0 6px;color:#e3ebf0;font-size:14px;font-weight:800}
+.pace-unit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));inline-size:min(100%,10.5rem);gap:.18rem;padding:.2rem;background:#07151f;border:1px solid #486467;border-radius:12px;color:var(--text)}
+.pace-unit-option{position:relative;display:block;min-inline-size:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pace-unit-option input{position:absolute;opacity:0;inset:0;inline-size:100%;block-size:100%;margin:0;cursor:pointer}
+.pace-unit-option span{min-block-size:44px;display:flex;align-items:center;justify-content:center;padding:.24rem .3rem;text-align:center;border:1px solid transparent;border-radius:9px;font-size:.88rem;font-weight:760;line-height:1.15;overflow-wrap:anywhere;transition:background-color .15s,color .15s,transform .12s}
+.pace-unit-option input:checked + span{background:#f3deb5;border-color:#f3deb5;color:#122f31}
+.pace-unit-option input:focus-visible + span{outline:2px solid var(--gold);outline-offset:2px}
+.pace-unit-option input:active + span{transform:scale(.96)}
+.race-form .field input{min-block-size:52px;text-align:center;font-size:1.125rem;font-weight:700;font-variant-numeric:tabular-nums;border-radius:10px}
+.race-form .btn{min-block-size:52px;border-radius:10px;border:1px solid #e5ad4d;background:#e5ad4d;box-shadow:0 2px 0 #8f6430;color:#122f31;letter-spacing:normal;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s,background-color .15s,box-shadow .15s}
+.race-form .btn:active{transform:translateY(1px);background:#f3deb5;box-shadow:none}
+@media(forced-colors:active){
+ .pace-unit-options{border-color:ButtonText}
+ .pace-unit-option input:checked + span{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+ .pace-unit-option input:focus-visible + span{outline-color:Highlight}
+ .race-form .btn{border-color:ButtonText}
+}
+@media(prefers-reduced-motion:reduce){
+ .pace-unit-option span,.race-form .btn{transition:none}
+ .pace-unit-option input:active + span,.race-form .btn:active{transform:none}
+}
+.race-result table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.95em}
+.race-result th,.race-result td{border-bottom:1px solid #2b4658;padding:.36em .15em;text-align:start;overflow-wrap:anywhere}
+.race-result td{font-variant-numeric:tabular-nums;color:#f3deb5}
+.race-result .race-striped,.race-split-panel tbody tr:nth-child(even){background:#0e202a}
+.race-main-table td.race-entry-cell{padding:0}
+.race-split-trigger{inline-size:100%;min-block-size:44px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:.35rem;border:0;background:transparent;color:#eef5f7;text-align:start;font:inherit;font-weight:750;cursor:pointer;padding:.45rem .2rem;touch-action:manipulation}
+.race-split-trigger:hover,.race-split-trigger[aria-expanded=true]{background:#183238}
+.race-split-trigger:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.race-row-time{color:#ffe4ac;justify-self:start}
+.race-row-cue{color:#bbd0d1;font-size:.78em;white-space:nowrap;display:inline-flex;align-items:center;gap:.35em}
+.race-row-cue::after{content:'';width:.38em;height:.38em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-inline-end:.15em}
+.race-split-trigger[aria-expanded=true] .race-row-cue::after{transform:rotate(225deg)}
+.race-comparison .race-split-trigger{grid-template-columns:minmax(0,1fr) auto;padding-inline:0;font-size:.9em}
+.race-split-panel{padding:.55rem .45rem;color:#eef5f7;background:#10242d}
+.race-split-panel h3{margin:.2rem 0 .4rem;font-size:1em}
+.race-split-panel tbody th{width:52%;font-weight:600}
+@media(min-width:760px){
+ .race-result{padding:20px 24px}
+ .race-result th,.race-result td{padding:.57em .56em}
+ .race-comparison th:not(:first-child),.race-comparison td{text-align:center}
+}
+.race-result thead th{color:var(--muted);font-size:.86em}
+.race-comparison th:first-child{width:25%}
+.race-comparison .selected-pace{background:#244b4b;color:#ffe6b6;font-weight:800}
+.race-result.comparison-open .race-main-table{display:none}
+@media(max-width:620px){.race-comparison td,.race-comparison thead th:not(:first-child){font-size:.8em}}
+.race-result small{display:block;color:var(--muted);margin:.4rem 0}
+.race-detail{margin-block-start:.7rem}.race-detail summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.race-detail h3{margin:.75rem 0 .2rem;font-size:.95em}
+.race-detail .field{max-width:15rem;margin:.35rem 0}
+.run-iq-race-mode #assessment,.run-iq-race-mode #resultsSection,.run-iq-race-mode #signupSection,.run-iq-race-mode #coachSection,.run-iq-race-mode #planSection{display:none}
+@media(max-width:620px){
+ header .nav{min-height:62px;gap:.55rem;padding:.3rem 0}
+ header .brand{flex:none}header .brand img{width:108px}
+ header .main-nav{min-width:0;flex:1;flex-wrap:wrap;gap:0 .65rem;justify-content:flex-end;overflow:visible}
+ header .main-nav a{padding:.2rem 0;font-size:11px}
+ .race-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+ .race-form .pace-unit-field,.race-form .btn{grid-column:1/-1}
+ .race-form .btn{width:100%;white-space:normal}
+ .race-result th,.race-result td{padding-block:.55em}
+ .race-main-table td{font-weight:780}
+ .race-detail summary{padding-block:.4rem}
+}
 </style>
 </head>
 <body data-language-skip>
 <header><div class="wrap nav"><a class="brand" href="index.html"><img src="assets/brand/mzactive-logo.webp" alt="MZ Active"></a><nav class="main-nav" aria-label="Primary navigation"><a href="index.html" data-en="Home" data-ar="الرئيسية">Home</a><a href="coaches.html" data-en="Find a Coach" data-ar="ابحث عن مدرب">Find a Coach</a><a href="pacer.html" data-en="Pacers" data-ar="المرافقون">Pacers</a><a href="run-iq.html" aria-current="page" data-en="MZA Run IQ" data-ar="MZA Run IQ">MZA Run IQ</a></nav></div></header>
 <main>
-<section class="hero quick-start" aria-labelledby="quickTitle"><div class="wrap hero-inner">
+<section class="hero quick-start" id="runIqHero" aria-labelledby="quickTitle"><div class="wrap hero-inner">
  <div class="eyebrow">MZA RUN IQ</div>
+ <nav class="run-iq-modes" id="runIqModes" aria-label="Run IQ calculators">
+  <button type="button" id="modeEasy" aria-pressed="true" aria-controls="easyPaceMode">Easy-run pace</button>
+  <button type="button" id="modeRace" aria-pressed="false" aria-controls="racePaceMode">Race finish time</button>
+ </nav>
+ <div id="easyPaceMode">
  <h1 id="quickTitle">Find your easy-run pace</h1>
  <p class="hero-copy" id="quickLead">Enter a recent race result to get an easy-run pace range. No account needed.</p>
  <form class="quick-form" id="quickPaceForm">
@@ -74,6 +152,35 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
   <h2 id="quickResultTitle">Suggested easy-run pace</h2><div class="quick-numbers"><strong><bdi id="quickEasyRange"></bdi></strong></div>
   <p id="quickNote"></p>
  </section>
+
+ </div>
+ <div id="racePaceMode" hidden>
+  <h1 id="raceCalcTitle">Calculate your finish time</h1>
+  <p class="hero-copy" id="raceCalcLead">Enter a pace to see finish times for six race distances.</p>
+  <form class="quick-form race-form" id="racePaceForm" aria-describedby="racePaceStatus" novalidate>
+   <div class="field"><label id="paceMinutesLabel" for="paceMinutes">Minutes</label><input id="paceMinutes" inputmode="numeric" maxlength="2" dir="ltr" placeholder="5" required></div>
+   <div class="field"><label id="paceSecondsLabel" for="paceSeconds">Seconds</label><input id="paceSeconds" inputmode="numeric" maxlength="2" dir="ltr" value="00" required></div>
+   <fieldset class="pace-unit-field">
+    <legend id="paceUnitsLabel">Pace unit</legend>
+    <div class="pace-unit-options">
+     <label class="pace-unit-option"><input id="paceUnitKm" type="radio" name="paceUnit" value="km" checked><span id="paceKm">min/km</span></label>
+     <label class="pace-unit-option"><input id="paceUnitMi" type="radio" name="paceUnit" value="mi"><span id="paceMi">min/mi</span></label>
+    </div>
+   </fieldset>
+   <button type="submit" class="btn" id="calculateRace">Calculate finish times</button>
+  </form>
+  <p class="status quick-status" id="racePaceStatus" role="status"></p>
+  <section id="racePaceResults" class="quick-result race-result" tabindex="-1" aria-labelledby="raceTimesTitle" hidden>
+   <h2 id="raceTimesTitle">Finish times at this pace</h2><p><bdi id="racePaceSummary"></bdi></p>
+   <small id="tapRace">Tap a distance or time for splits.</small>
+   <table class="race-main-table" aria-labelledby="raceTimesTitle"><thead><tr><th id="raceTimesDistance" scope="col">Distance</th><th id="raceTimesFinish" scope="col">Finish time</th></tr></thead><tbody id="raceFinishRows"></tbody></table>
+   <small id="raceMathNote">Assumes a constant pace. Not a prediction of race performance.</small>
+   <details class="race-detail" id="racePaceDetails">
+    <summary id="moreRaceDetails">Compare nearby paces</summary>
+    <table class="race-comparison" aria-labelledby="moreRaceDetails"><thead><tr id="raceCompareHead"><th id="compareDistance" scope="col">Distance</th></tr></thead><tbody id="raceCompareRows"></tbody></table>
+   </details>
+  </section>
+ </div>
 </div></section>
 
 <section class="section" id="assessment"><div class="wrap"><details class="full-assessment" id="fullAssessment">
@@ -108,6 +215,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 <section class="section"><div class="wrap card"><h2 id="privacyTitle"></h2><p class="lead" id="privacyCopy"></p><div id="shareList"></div></div></section>
 </main>
 <script src="assets/js/site-language.js?v=20261128a" defer></script>
+<script src="assets/js/run-iq-race-pace.js?v=20261206-row-splits" defer></script>
 <script>
 (() => {
   'use strict';
