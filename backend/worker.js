@@ -3656,8 +3656,18 @@ async function dashboardApi(request, env, user) {
       if (!allowed) return reply(request, env, { error: "athlete_not_connected" }, 403);
       const updated = await env.DB.prepare(`UPDATE athlete_programs_v2 SET athlete_user_id=?,sent_at=?,
         athlete_name=COALESCE((SELECT display_name FROM member_sports_profiles WHERE user_id=?),athlete_name)
-        WHERE id=? AND coach_user_id=? AND sent_at IS NULL`)
-        .bind(athleteId, now, athleteId, programId, sendAuth.user.id).run();
+        WHERE id=? AND coach_user_id=? AND sent_at IS NULL
+        AND (target_connection_id IS NULL OR (
+          ?='mzactive' AND ?='' AND ?='' AND EXISTS (
+            SELECT 1 FROM coach_connections c JOIN users u ON u.id=c.athlete_user_id WHERE c.id=athlete_programs_v2.target_connection_id
+            AND c.coach_user_id=? AND c.athlete_user_id=? AND c.status='accepted'
+            AND COALESCE(c.workspace_status,'active')<>'closed' AND u.role='provider'
+            AND COALESCE(u.account_status,'active')='active'
+            AND NOT EXISTS(SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)
+          )
+        ))`)
+        .bind(athleteId, now, athleteId, programId, sendAuth.user.id,
+          channel, recipientEmail, recipientPhone, sendAuth.user.id, athleteId).run();
       if (!updated.meta.changes) return reply(request, env, { error: "program_already_sent_or_missing" }, 409);
       const href = `/dashboard.html?program=${programId}#athleteProgramHistory`;
       await createNotification(env, athleteId, "program_assigned", "New training program", "Your coach sent you a training program.", "training_program", programId, href);
@@ -3674,7 +3684,7 @@ async function dashboardApi(request, env, user) {
     }
     if (channel === "email" && recipientEmail) {
       const updated = await env.DB.prepare(`UPDATE athlete_programs_v2 SET sent_at=?
-        WHERE id=? AND coach_user_id=? AND sent_at IS NULL`).bind(now, programId, sendAuth.user.id).run();
+        WHERE id=? AND coach_user_id=? AND sent_at IS NULL AND target_connection_id IS NULL`).bind(now, programId, sendAuth.user.id).run();
       if (!updated.meta.changes) return reply(request, env, { error: "program_already_sent_or_missing" }, 409);
       const href = `/dashboard.html?program=${programId}#athleteProgramHistory`;
       await queueCoachEmail(env, {
@@ -3687,7 +3697,7 @@ async function dashboardApi(request, env, user) {
     }
     if (channel === "whatsapp" && recipientPhone) {
       const updated = await env.DB.prepare(`UPDATE athlete_programs_v2 SET sent_at=?
-        WHERE id=? AND coach_user_id=? AND sent_at IS NULL`).bind(now, programId, sendAuth.user.id).run();
+        WHERE id=? AND coach_user_id=? AND sent_at IS NULL AND target_connection_id IS NULL`).bind(now, programId, sendAuth.user.id).run();
       if (!updated.meta.changes) return reply(request, env, { error: "program_already_sent_or_missing" }, 409);
       return reply(request, env, { sent: true, program_id: programId, sent_at: now, channel, recipient_phone: recipientPhone, whatsapp_url: `https://wa.me/${recipientPhone.replace(/\D/g, "")}?text=${encodeURIComponent("Training program from your MZ Active coach: https://mzactive.com/dashboard.html#loginForm")}` });
     }
@@ -3732,13 +3742,24 @@ function prepareProgram(body) {
     if(!admin&&!await isApprovedCoach(env,user))return reply(request,env,{error:"approved_coach_required"},403);
     const body=await readJson(request), prepared=prepareProgram(body);
     const athleteName=text(body?.athlete_name,80),athletePhone=normalizeWhatsApp(body?.athlete_phone||"");
-    if(!prepared||!athleteName||!athletePhone)return reply(request,env,{error:"invalid_flexible_program"},400);
     const teamId=text(body?.team_id,36)||null,athleteId=text(body?.athlete_user_id,36)||null;
+    const targetConnection=body?.connected_athlete_connection_id;
+    if(!prepared||!athleteName||(!athletePhone&&!targetConnection))return reply(request,env,{error:"invalid_flexible_program"},400);
+    if(targetConnection){
+      if(typeof targetConnection!=="string"||!/^[-\w]{36}$/.test(targetConnection)||teamId||athleteId||body?.athlete_phone)
+        return reply(request,env,{error:"invalid_connected_program"},400);
+      const connection=await env.DB.prepare(`SELECT c.id FROM coach_connections c JOIN users u ON u.id=c.athlete_user_id
+        WHERE c.id=? AND c.coach_user_id=? AND c.status='accepted' AND COALESCE(c.workspace_status,'active')<>'closed'
+        AND u.role='provider' AND COALESCE(u.account_status,'active')='active'
+        AND NOT EXISTS(SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)`).bind(targetConnection,user.id).first();
+      if(!connection)return reply(request,env,{error:"athlete_not_connected"},403);
+    }
+    // Leave the draft unassigned: member queries use athlete_user_id for visibility.
     const id=randomId(),now=new Date().toISOString(),codes=[],statements=[
-      env.DB.prepare(`INSERT INTO athlete_programs_v2(id,coach_user_id,team_id,athlete_user_id,athlete_name,athlete_phone,athlete_type,week_start,coach_note,created_at,source,duration_value,duration_unit,start_date,end_date,updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,'coach',?,?,?,?,?)`)
+      env.DB.prepare(`INSERT INTO athlete_programs_v2(id,coach_user_id,team_id,athlete_user_id,athlete_name,athlete_phone,athlete_type,week_start,coach_note,created_at,source,duration_value,duration_unit,start_date,end_date,updated_at,target_connection_id)
+        VALUES(?,?,?,?,?,?,?,?,?,?,'coach',?,?,?,?,?,?)`)
         .bind(id,user.id,teamId,athleteId,athleteName,athletePhone,prepared.athleteType,prepared.weekStart,text(body?.coach_note,1200),now,
-          prepared.value,prepared.unit,prepared.startDate,prepared.endDate,now),
+          prepared.value,prepared.unit,prepared.startDate,prepared.endDate,now,targetConnection||null),
     ];
     prepared.sessions.forEach((item,index)=>{
       const prefix=(item.day_key.slice(0,3)+"-"+item.sport_type.slice(0,1)).toUpperCase();
@@ -4900,7 +4921,7 @@ async function adminApplications(request, env, user) {
       sort: requestUrl.searchParams.get("sort"), limit: requestUrl.searchParams.get("limit"),
       offset: requestUrl.searchParams.get("offset"),
     });
-    const unlinked = await env.DB.prepare("SELECT id,athlete_name,week_start FROM athlete_programs_v2 WHERE athlete_user_id IS NULL ORDER BY week_start DESC").all();
+    const unlinked = await env.DB.prepare("SELECT id,athlete_name,week_start FROM athlete_programs_v2 WHERE athlete_user_id IS NULL AND target_connection_id IS NULL ORDER BY week_start DESC").all();
     return reply(request, env, { ...directory, unlinked: unlinked.results || [] });
   }
   const athleteRecommendationMatch = /^\/api\/admin\/athletes\/([\w-]{36})\/recommendations$/.exec(requestUrl.pathname);
@@ -4966,7 +4987,7 @@ async function adminApplications(request, env, user) {
   if (request.method === "PATCH" && assign) {
     const body = await readJson(request), athlete = text(body?.athlete_id,36);
     const [update] = await env.DB.batch([
-      env.DB.prepare(`UPDATE athlete_programs_v2 SET athlete_user_id=? WHERE id=? AND athlete_user_id IS NULL
+      env.DB.prepare(`UPDATE athlete_programs_v2 SET athlete_user_id=? WHERE id=? AND athlete_user_id IS NULL AND target_connection_id IS NULL
         AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND role='provider' AND NOT EXISTS(SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id))`).bind(athlete,assign[1],athlete),
       env.DB.prepare("INSERT INTO owner_agent_activity(id,actor_user_id,agent_type,action,status,details_json,created_at) SELECT ?,?,'owner','program_assigned','completed',?,? WHERE changes()=1")
         .bind(randomId(),user.id,JSON.stringify({program_id:assign[1],athlete_id:athlete}),new Date().toISOString())
