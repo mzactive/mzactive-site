@@ -34,7 +34,7 @@ for(const [method,action,lang] of [['editor','move','en'],['editor','copy','en']
    if(method==='editor'){
     await click(source);
     if(action==='move'){
-     await dialog.getByLabel('Workout day',{exact:true}).selectOption(destination);controls++;
+     await dialog.getByLabel('Workout day').selectOption(destination);controls++;
      await click(dialog.getByRole('button',{name:'Save workout',exact:true}));
     } else {
      await click(dialog.getByRole('button',{name:'Copy',exact:true}));
