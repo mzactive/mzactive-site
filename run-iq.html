@@ -63,7 +63,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 .race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(11.5rem,1.4fr) auto}
 .pace-unit-field{min-inline-size:0;padding:0;margin:0;border:0}
 .pace-unit-field legend{padding:0 0 6px;color:#e3ebf0;font-size:14px;font-weight:800}
-.pace-unit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.18rem;padding:.2rem;background:#07151f;border:1px solid #486467;border-radius:12px;color:var(--text)}
+.pace-unit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));inline-size:min(100%,10.5rem);gap:.18rem;padding:.2rem;background:#07151f;border:1px solid #486467;border-radius:12px;color:var(--text)}
 .pace-unit-option{position:relative;display:block;min-inline-size:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .pace-unit-option input{position:absolute;opacity:0;inset:0;inline-size:100%;block-size:100%;margin:0;cursor:pointer}
 .pace-unit-option span{min-block-size:44px;display:flex;align-items:center;justify-content:center;padding:.24rem .3rem;text-align:center;border:1px solid transparent;border-radius:9px;font-size:.88rem;font-weight:760;line-height:1.15;overflow-wrap:anywhere;transition:background-color .15s,color .15s,transform .12s}
@@ -86,7 +86,19 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 .race-result table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.95em}
 .race-result th,.race-result td{border-bottom:1px solid #2b4658;padding:.36em .15em;text-align:start;overflow-wrap:anywhere}
 .race-result td{font-variant-numeric:tabular-nums;color:#f3deb5}
-.race-result tbody tr:nth-child(even){background:#0e202a}
+.race-result .race-striped,.race-split-panel tbody tr:nth-child(even){background:#0e202a}
+.race-main-table td.race-entry-cell{padding:0}
+.race-split-trigger{inline-size:100%;min-block-size:44px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:.35rem;border:0;background:transparent;color:#eef5f7;text-align:start;font:inherit;font-weight:750;cursor:pointer;padding:.45rem .2rem;touch-action:manipulation}
+.race-split-trigger:hover,.race-split-trigger[aria-expanded=true]{background:#183238}
+.race-split-trigger:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.race-row-time{color:#ffe4ac;justify-self:start}
+.race-row-cue{color:#bbd0d1;font-size:.78em;white-space:nowrap;display:inline-flex;align-items:center;gap:.35em}
+.race-row-cue::after{content:'';width:.38em;height:.38em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-inline-end:.15em}
+.race-split-trigger[aria-expanded=true] .race-row-cue::after{transform:rotate(225deg)}
+.race-comparison .race-split-trigger{grid-template-columns:minmax(0,1fr) auto;padding-inline:0;font-size:.9em}
+.race-split-panel{padding:.55rem .45rem;color:#eef5f7;background:#10242d}
+.race-split-panel h3{margin:.2rem 0 .4rem;font-size:1em}
+.race-split-panel tbody th{width:52%;font-weight:600}
 @media(min-width:760px){
  .race-result{padding:20px 24px}
  .race-result th,.race-result td{padding:.57em .56em}
@@ -160,17 +172,12 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
   <p class="status quick-status" id="racePaceStatus" role="status"></p>
   <section id="racePaceResults" class="quick-result race-result" tabindex="-1" aria-labelledby="raceTimesTitle" hidden>
    <h2 id="raceTimesTitle">Finish times at this pace</h2><p><bdi id="racePaceSummary"></bdi></p>
+   <small id="tapRace">Tap a distance or time for splits.</small>
    <table class="race-main-table" aria-labelledby="raceTimesTitle"><thead><tr><th id="raceTimesDistance" scope="col">Distance</th><th id="raceTimesFinish" scope="col">Finish time</th></tr></thead><tbody id="raceFinishRows"></tbody></table>
    <small id="raceMathNote">Assumes a constant pace. Not a prediction of race performance.</small>
    <details class="race-detail" id="racePaceDetails">
     <summary id="moreRaceDetails">Compare nearby paces</summary>
     <table class="race-comparison" aria-labelledby="moreRaceDetails"><thead><tr id="raceCompareHead"><th id="compareDistance" scope="col">Distance</th></tr></thead><tbody id="raceCompareRows"></tbody></table>
-   </details>
-   <details class="race-detail" id="raceSplitDetails">
-    <summary id="showSplits">Show split times</summary>
-    <h3 id="splitsTitle">Split times</h3>
-    <div class="field"><label id="splitDistanceLabel" for="splitDistance">Distance for splits</label><select id="splitDistance"><option value="5k">5 km</option><option value="10k" selected>10 km</option><option value="10mi">10 miles</option><option value="half">Half marathon</option><option value="marathon">Marathon</option><option value="50k">50 km</option></select></div>
-    <table aria-labelledby="splitsTitle"><thead><tr><th id="splitMarker" scope="col">Point</th><th id="splitTime" scope="col">Elapsed time</th></tr></thead><tbody id="raceSplitRows"></tbody></table>
    </details>
   </section>
  </div>
@@ -208,7 +215,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 <section class="section"><div class="wrap card"><h2 id="privacyTitle"></h2><p class="lead" id="privacyCopy"></p><div id="shareList"></div></div></section>
 </main>
 <script src="assets/js/site-language.js?v=20261128a" defer></script>
-<script src="assets/js/run-iq-race-pace.js?v=20261206-units" defer></script>
+<script src="assets/js/run-iq-race-pace.js?v=20261206-row-splits" defer></script>
 <script>
 (() => {
   'use strict';
