@@ -13,6 +13,7 @@ for (const lang of ['en', 'ar']) {
 test(`[${lang}] an assigned strength workout reaches the athlete, print plan and completion log`, async ({ page, context }) => {
   const t = (en, ar) => lang === 'ar' ? ar : en;
   const exercise = t('Goblet squat', 'القرفصاء بالدمبل');
+  const technique = t("Hold the dumbbell close to your chest. Lower between your hips and stand with your whole foot on the floor.", "أمسك الدمبل قريباً من صدرك. اخفض الوركين ثم قف مع إبقاء كامل القدم على الأرض.");
   const directions = t('Studio strength fixture', 'حصة قوة تجريبية');
   const assertPrescription = async surface => {
     for (const [field, value] of Object.entries({ sets: '3', reps: '8', load: t('16 kg', '16 كغ'), rest: t('90 sec', '90 ث') })) {
@@ -44,6 +45,7 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   await editor.locator('details').filter({ hasText: t('Exercise library', 'مكتبة التمارين') }).evaluate(el => { el.open = true; });
   await editor.getByLabel(t('Add exercise', 'أضف تمريناً')).fill(exercise);
   await editor.getByRole('button', { name: exercise, exact: false }).click();
+  await expect(editor.getByText(technique, { exact: true })).toBeVisible();
   await editor.getByLabel(t('Sets', 'المجموعات'), { exact: true }).fill('3');
   await editor.getByLabel(t('Reps', 'التكرارات'), { exact: true }).fill('8');
   await editor.getByLabel(t('Weight (kg)', 'الوزن (كغ)'), { exact: true }).fill('16');
@@ -61,6 +63,8 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   const payload = calls[0].body.weeks[0].sessions[0];
   expect(payload.sport_type).toBe('strength');
   expect(payload.details).toContain(clip);
+  expect(payload.details).toContain(technique);
+  expect(payload.details.length).toBeLessThanOrEqual(1600);
 
   const athletePage = await context.newPage();
   const athleteMock = await installApiMock(athletePage, {
@@ -86,6 +90,7 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   await expect(doc.getByRole('img', { name: 'MZActive' })).toBeVisible();
   await expect(doc.locator('.mza-week-plan')).toHaveAttribute('dir', t('ltr', 'rtl'));
   await assertPrescription(doc);
+  await expect(doc.locator('.mza-athlete-exercise-list').getByText(technique, { exact: true })).toBeVisible();
   const namedDemo = { name: t('Watch demonstration on YouTube: ', 'شاهد شرح التمرين على يوتيوب: ') + exercise };
   await expect(doc.getByRole('link', namedDemo)).toHaveAttribute('href', clip);
   await doc.getByRole('button', { name: t('Print / Save as PDF', 'طباعة / حفظ بصيغة PDF') }).click();
@@ -99,6 +104,7 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   const details = athletePage.locator('#mzaAthleteWorkout');
   await expect(details.getByRole('link', namedDemo)).toHaveAttribute('href', clip);
   await assertPrescription(details);
+  await expect(details.locator('.mza-athlete-exercise-list').getByText(technique, { exact: true })).toBeVisible();
   await details.getByLabel(t('Actual duration (min)', 'المدة الفعلية (دقائق)')).fill('35');
   await details.getByRole('button', { name: t('Mark completed / save log', 'تسجيل الحصة كمكتملة') }).click();
   await expect(calendar.getByText('1 / 1', { exact: true })).toBeVisible();
