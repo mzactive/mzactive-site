@@ -31,14 +31,57 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 .assessment-options[open] summary{margin-block-end:16px}
 .assessment-options summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
 @media(max-width:820px){#assessment,#resultsSection{scroll-margin-top:108px}}
+
+.quick-start .hero-inner{padding:clamp(20px,4vw,40px) 0}
+.quick-start h1{margin:8px 0 9px;line-height:1.09}
+.quick-start .hero-copy{margin:0 0 15px}
+.quick-form{max-width:710px;display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:10px}
+.quick-form .field{min-width:0}.quick-form label{font-size:14px}.quick-form input,.quick-form select{border-radius:6px;font-size:16px}
+.quick-form .btn{border-radius:6px;white-space:nowrap}
+.quick-status{min-height:0;margin:9px 0 0}.quick-status:empty{display:none}
+.quick-result{max-width:710px;margin-top:16px;padding:14px;background:#07151f;border:1px solid #385756;border-radius:8px;scroll-margin-top:100px}
+.quick-result h2{margin:0 0 6px;font-size:21px}.quick-result p{margin:4px 0 0;font-size:13px}
+.quick-numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quick-numbers strong{display:block;color:var(--gold);font-size:20px}
+.quick-numbers bdi{white-space:nowrap}
+#assessment{padding-block:16px 30px}
+.full-assessment>summary{width:fit-content;max-width:100%;cursor:pointer;text-decoration:underline;text-underline-offset:.25em;font-weight:700;padding:.4rem 0}
+.full-assessment>summary:focus-visible,.quick-result:focus-visible,.quick-form .btn:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.full-assessment .lead{margin:6px 0 0}
+.full-assessment:not([open]) .lead{display:none}
+@media(max-width:620px){
+ .quick-start .hero-copy{font-size:15px}
+ .quick-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ .quick-form .btn{grid-column:1/-1;width:100%}
+}
 </style>
 </head>
 <body data-language-skip>
 <header><div class="wrap nav"><a class="brand" href="index.html"><img src="assets/brand/mzactive-logo.webp" alt="MZ Active"></a><nav class="main-nav" aria-label="Primary navigation"><a href="index.html" data-en="Home" data-ar="الرئيسية">Home</a><a href="coaches.html" data-en="Find a Coach" data-ar="ابحث عن مدرب">Find a Coach</a><a href="pacer.html" data-en="Pacers" data-ar="المرافقون">Pacers</a><a href="run-iq.html" aria-current="page" data-en="MZA Run IQ" data-ar="MZA Run IQ">MZA Run IQ</a></nav></div></header>
 <main>
-<section class="hero"><div class="wrap hero-inner"><div class="eyebrow">MZA RUN IQ</div><h1 data-en="Discover your running pace" data-ar="اكتشف وتيرتك في الجري">Discover your running pace</h1><p data-en="Get suggested training paces based on your level and goal. Free, with no account needed." data-ar="احصل على وتائر تدريب مقترحة حسب مستواك وهدفك. مجاناً ودون حساب.">Get suggested training paces based on your level and goal. Free, with no account needed.</p></div></section>
+<section class="hero quick-start" aria-labelledby="quickTitle"><div class="wrap hero-inner">
+ <div class="eyebrow">MZA RUN IQ</div>
+ <h1 id="quickTitle">Find your training paces</h1>
+ <p class="hero-copy" id="quickLead">Enter a recent race time to get suggested paces for easy and long runs. No account needed.</p>
+ <form class="quick-form" id="quickPaceForm">
+  <div class="field"><label id="quickDistanceLabel" for="quickDistance">Race distance</label><select id="quickDistance" name="distance" required>
+   <option value="" id="quickDistancePlaceholder">Choose a distance</option><option value="5K" id="quickFive">5 km</option><option value="10K" id="quickTen">10 km</option><option value="half" id="quickHalf">Half marathon</option><option value="marathon" id="quickMarathon">Marathon</option>
+  </select></div>
+  <div class="field"><label id="quickTimeLabel" for="quickTime">Finish time</label><input id="quickTime" name="time" placeholder="50:00 or 2:05:00" aria-describedby="quickStatus" dir="ltr" maxlength="9" inputmode="text" autocomplete="off" spellcheck="false" required></div>
+  <button class="btn" type="submit" id="quickPaces">Get my paces</button>
+ </form>
+ <p class="status quick-status" id="quickStatus" role="status"></p>
+ <section class="quick-result" id="quickResult" tabindex="-1" aria-labelledby="quickResultTitle" hidden>
+  <h2 id="quickResultTitle">Suggested paces</h2><div class="quick-numbers">
+   <div><span id="quickEasy">Easy run</span><strong><bdi id="quickEasyRange"></bdi></strong></div>
+   <div><span id="quickLong">Long run</span><strong><bdi id="quickLongRange"></bdi></strong></div>
+  </div><p id="quickNote"></p>
+ </section>
+</div></section>
 
-<section class="section" id="assessment"><div class="wrap">
+<section class="section" id="assessment"><div class="wrap"><details class="full-assessment" id="fullAssessment">
+  <summary id="fullAssessmentLabel">Full assessment: race goals or no race time</summary>
+  <p class="lead" id="fullAssessmentLead">Get effort guidance without a race time, or add a race goal and get a sample training week.</p>
   <div class="progress"><span id="progressBar"></span></div>
   <div class="step-head"><span id="stepLabel"></span><span id="stepCount"></span></div>
   <div class="panel on" id="step0"><h2 id="qLevel"></h2><div class="options levels" id="levelOptions"></div><div class="level-helper" id="levelHelper" hidden></div></div>
@@ -47,7 +90,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
   <div class="panel" id="step3"><details class="assessment-options"><summary id="qPrefs"></summary><div class="fields"><div class="field full"><label id="daysLabel"></label><div class="days" id="days"></div></div><div class="field"><label id="restHrLabel"></label><input id="restingHr" type="number" min="30" max="120"></div><div class="field"><label id="maxHrLabel"></label><input id="maxHr" type="number" min="120" max="230"></div><div class="field"><label id="cityLabel"></label><input id="city" placeholder="Doha"></div><div class="field full"><label id="limitLabel"></label><textarea id="limitations" maxlength="500"></textarea></div></div></details></div>
   <div class="nav-buttons"><button class="btn ghost" id="backButton" type="button"></button><button class="btn" id="nextButton" type="button"></button></div>
   <p class="status" id="assessmentStatus" role="status"></p>
-</div></section>
+</details></div></section>
 
 <section class="section alt result" id="resultsSection"><div class="wrap" id="results" data-language-skip><h2 id="resultsTitle"></h2><div id="dashboard" class="grid"></div>
   <div class="pace-grid" id="paceCards"></div>
@@ -173,6 +216,81 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
   const GOALS = ['start','fitness','distance','finish','time','custom'];
   const fmtPace = s => s ? `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}/km` : '—';
   const range = pair => pair ? `${fmtPace(pair[0])}–${fmtPace(pair[1])}` : '—';
+
+
+  const quickCopy={
+    quickTitle:['Find your training paces','اعرف وتيرتك في التدريب'],
+    quickLead:['Enter a recent race time to get suggested paces for easy and long runs. No account needed.','أدخل زمن سباق حديث لتحصل على وتيرة مقترحة للجري السهل والطويل. لا يلزم حساب.'],
+    quickDistanceLabel:['Race distance','مسافة السباق'],quickDistancePlaceholder:['Choose a distance','اختر المسافة'],
+    quickFive:['5 km','٥ كم'],quickTen:['10 km','١٠ كم'],quickHalf:['Half marathon','نصف ماراثون'],quickMarathon:['Marathon','ماراثون'],
+    quickTimeLabel:['Finish time','زمن الإنهاء'],quickPaces:['Get my paces','احسب وتيرتي'],
+    quickResultTitle:['Suggested paces','الوتيرة المقترحة'],quickEasy:['Easy run','الجري السهل'],quickLong:['Long run','الجري الطويل'],
+    quickNote:['Conservative estimates from this race only. Slow down if you can’t speak in full sentences.','تقديرات محافظة تعتمد على هذا السباق فقط. خفّف سرعتك إذا لم تستطع التحدث بجمل كاملة.'],
+    fullAssessmentLabel:['Full assessment: race goals or no race time','التقييم الكامل: هدف سباق أو دون زمن سابق'],
+    fullAssessmentLead:['Get effort guidance without a race time, or add a race goal and get a sample training week.','احصل على إرشادات حسب الجهد دون زمن سباق، أو أضف هدف سباق لتحصل على مثال لأسبوع تدريبي.'],
+    invalid:['Enter a finish time like 50:00 or 2:05:00.','أدخل زمن الإنهاء مثل 50:00 أو 2:05:00.'],
+    noPaces:['No pace estimate for this time and distance. Check the result you entered or use the full assessment.','لا يتوفر تقدير لهذه المسافة وهذا الزمن. راجع النتيجة التي أدخلتها أو استخدم التقييم الكامل.'],
+    failure:['Couldn’t load pace estimates. Try again.','تعذر تحميل تقديرات الوتيرة. حاول مرة أخرى.'],
+    loading:['Calculating your paces…','جارٍ حساب الوتيرة…'],
+  };
+  const quickText=key=>quickCopy[key][ar()?1:0];
+  const quickDistances=new Set(['5K','10K','half','marathon']);
+  let quickState='',quickResult=null,quickVersion=0;
+  function normalizeRaceTime(value){
+    const cleaned=value.trim().replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)&15));
+    if(!/^\d{1,3}:[0-5]\d(?::[0-5]\d)?$/.test(cleaned)||!cleaned.split(':').some(v=>Number(v)>0))return '';
+    return cleaned;
+  }
+  function renderQuick(){
+    for(const key of ['quickTitle','quickLead','quickDistanceLabel','quickDistancePlaceholder','quickFive','quickTen','quickHalf','quickMarathon','quickTimeLabel','quickPaces','quickResultTitle','quickEasy','quickLong','quickNote','fullAssessmentLabel','fullAssessmentLead']){
+      $(key).textContent=quickText(key);
+    }
+    $('quickStatus').textContent=quickState?quickText(quickState):'';
+    $('quickPaces').disabled=quickState==='loading';
+    $('quickResult').hidden=!quickResult;
+    if(quickResult){
+      const unit=ar()?'د/كم':'min/km';
+      const fmt=value=>Math.floor(value/60)+':'+String(value%60).padStart(2,'0');
+      for(const [id,pair] of [['quickEasyRange',quickResult.easy],['quickLongRange',quickResult.long]]){
+        $(id).textContent=fmt(pair[0])+'–'+fmt(pair[1])+' '+unit;
+      }
+    }else for(const id of ['quickEasyRange','quickLongRange'])$(id).textContent='';
+  }
+  $('quickPaceForm').addEventListener('input',()=>{
+    quickVersion++;quickState='';quickResult=null;renderQuick();
+  });
+  $('quickPaceForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const distance=$('quickDistance').value,time=normalizeRaceTime($('quickTime').value);
+    if(!quickDistances.has(distance))return;
+    if(!time){quickState='invalid';renderQuick();$('quickTime').focus();return;}
+    quickResult=null;quickState='loading';renderQuick();
+    const version=++quickVersion;
+    try{
+      // The existing algorithm requires a profile. Use only its conservative
+      // pace-range coefficients; the quick route is not a level assessment.
+      const d=await apiCall('/api/run-iq/preview',{method:'POST',body:JSON.stringify({experience:'beginner',goal:'fitness',recent_distance:distance,recent_time:time,recent_when:'recent'})});
+      if(version!==quickVersion)return;
+      const {easy,long}=d.preview?.paces||{};
+      const isRange=pair=>Array.isArray(pair)&&pair.length===2&&pair[0]<=pair[1]&&pair.every(n=>Number.isInteger(n)&&n>0);
+      if(!isRange(easy)||!isRange(long)){quickState='noPaces';renderQuick();return;}
+      quickResult={easy,long};quickState='';renderQuick();$('quickResult').focus();
+    }catch{
+      if(version!==quickVersion)return;
+      quickState='failure';renderQuick();
+    }
+  });
+  $('fullAssessment').addEventListener('toggle',()=>{
+    if(!$('fullAssessment').open)return;
+    const raceTime=normalizeRaceTime($('quickTime').value),distance=$('quickDistance').value;
+    if(raceTime&&quickDistances.has(distance)){
+      if(!$('recentDistance').value)$('recentDistance').value=distance;
+      if(!$('recentTime').value)$('recentTime').value=raceTime;
+    }
+  });
+  const openAssessmentAnchor=()=>{if(location.hash==='#assessment')$('fullAssessment').open=true;};
+  window.addEventListener('hashchange',openAssessmentAnchor);
+  openAssessmentAnchor();
 
   function option(id, value, icon, title, desc, onSelect, small=false) {
     const el = document.createElement('button'); el.type='button'; el.className='opt'+(small?' small':'');
@@ -369,9 +487,9 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
       await apiCall('/api/run-iq/save',{method:'POST',body:JSON.stringify({assessment:state.assessment,name:$('saveName').value,phone:$('savePhone').value})});track('plan_saved','plan');$('saveStatus').textContent=t('done');await loadMine();}
     catch(err){if(err.status===409)await loadMine();else $('saveStatus').textContent=t('error');}};
   $('raceButton').onclick=async()=>{$('raceStatus').textContent=t('results');try{const d=await apiCall('/api/run-iq/race-result',{method:'POST',body:JSON.stringify({distance:$('actualDistance').value,time:$('actualTime').value,effort:$('actualEffort').value,notes:$('actualNotes').value,target_pace:state.preview?.paces?.targetPace})});$('raceStatus').textContent=t('logged');$('raceOutcome').textContent=d.result.summary+' '+d.result.recovery;}catch{$('raceStatus').textContent=t('error');}};
-  document.addEventListener('mzactive:language-change',()=>{renderSteps();if(state.preview)renderResults();renderPlan(state.mine||{shares:[],program:null});renderCoaches();renderFeedback();});
+  document.addEventListener('mzactive:language-change',()=>{renderQuick();renderSteps();if(state.preview){renderResults();renderCoaches();}renderPlan(state.mine||{shares:[],program:null});renderFeedback();});
   $('privacyTitle').textContent=t('privacyTitle');$('privacyCopy').textContent=t('privacyCopy');
-  renderSteps();renderFeedback();renderCoaches();loadMine();track('page_view',location.pathname);
+  renderQuick();renderSteps();renderFeedback();loadMine();track('page_view',location.pathname);
 })();
 </script>
 <script src="/assets/js/assistant-chat-v2.js?v=20261204-isak" defer></script></body>

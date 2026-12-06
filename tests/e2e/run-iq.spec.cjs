@@ -31,6 +31,7 @@ test('guest assessment shows full results before optional account creation', asy
     },
   });
   await page.goto('/run-iq.html');
+  await page.locator('#fullAssessmentLabel').click();
 
   await expect(page.locator('#signupSection')).toBeHidden();
   await page.locator('#levelOptions button[data-value="beginner"]').click();
@@ -89,6 +90,7 @@ test('Help Me Choose suggests a conservative level and can be accepted', async (
     },
   });
   await page.goto('/run-iq.html');
+  await page.locator('#fullAssessmentLabel').click();
   await page.locator('#levelOptions button[data-value="help"]').click();
   await expect(page.locator('#levelHelper')).toBeVisible();
   await page.locator('.helper-choice[data-group="freq"][data-value="low"]').click();
@@ -115,11 +117,53 @@ test('Arabic Run IQ renders RTL with translated step cards', async ({ page }) =>
   const mock = await installApiMock(page, { overrides: { 'GET /api/run-iq/coaches': json({ coaches: [] }) } });
   await page.addInitScript(() => { try { localStorage.setItem('mzactive-language-manual', 'ar'); } catch {} });
   await page.goto('/run-iq.html');
+  await page.locator('#fullAssessmentLabel').click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('body')).toHaveClass(/rtl/);
   await expect(page.locator('#levelOptions')).toContainText('مبتدئ');
   await expect(page.locator('#levelOptions')).toContainText('ساعدني في الاختيار');
   await page.locator('#levelOptions button[data-value="help"]').click();
   await expect(page.locator('#levelHelper')).toContainText('ثلاثة أسئلة قصيرة');
+  assertOfflineSafe(mock);
+});
+
+test('first visit shows a two-field pace estimate and keeps the full assessment optional',async({page})=>{
+  const {cleanAssessment,analyzeAssessment}=await import('../../backend/run-iq.js');
+  const mock=await installApiMock(page,{overrides:{'POST /api/run-iq/preview':({body})=>json({preview:analyzeAssessment(cleanAssessment(body))})}});
+  await page.goto('/run-iq.html');
+  await expect(page.getByRole('heading',{name:'Find your training paces'})).toBeVisible();
+  await expect(page.locator('#quickPaceForm input, #quickPaceForm select')).toHaveCount(2);
+  await expect(page.locator('#levelOptions')).toBeHidden();
+  await page.getByLabel('Race distance').selectOption('10K');
+  await page.getByLabel('Finish time').fill('50:70');
+  await page.getByRole('button',{name:'Get my paces'}).click();
+  await expect(page.locator('#quickStatus')).toContainText('Enter a finish time');
+  expect(mock.calls.filter(c=>c.path==='/api/run-iq/preview')).toHaveLength(0);
+  await page.getByLabel('Finish time').fill('50:00');
+  await page.getByRole('button',{name:'Get my paces'}).click();
+  await expect(page.locator('#quickEasyRange')).toHaveText('5:55–6:35 min/km');
+  await expect(page.locator('#quickLongRange')).toHaveText('5:35–6:15 min/km');
+  await expect(page.locator('#signupSection')).toBeHidden();
+  const sent=mock.calls.find(c=>c.path==='/api/run-iq/preview');
+  expect(sent.body).toEqual({experience:'beginner',goal:'fitness',recent_distance:'10K',recent_time:'50:00',recent_when:'recent'});
+  expect(mock.calls.filter(c=>c.path==='/api/auth/register'||c.path==='/api/run-iq/save')).toHaveLength(0);
+  await page.locator('#fullAssessmentLabel').click();
+  await expect(page.locator('#recentTime')).toHaveValue('50:00');
+  await expect(page.locator('#levelOptions')).toBeVisible();
+  assertOfflineSafe(mock);
+});
+test('quick pace route renders Arabic RTL and accepts Arabic numerals',async({page})=>{
+  const {cleanAssessment,analyzeAssessment}=await import('../../backend/run-iq.js');
+  const mock=await installApiMock(page,{overrides:{'POST /api/run-iq/preview':({body})=>json({preview:analyzeAssessment(cleanAssessment(body))})}});
+  await page.addInitScript(()=>localStorage.setItem('mzactive-language-manual','ar'));
+  await page.goto('/run-iq.html');
+  await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+  await expect(page.getByRole('heading',{name:'اعرف وتيرتك في التدريب'})).toBeVisible();
+  await page.getByLabel('مسافة السباق').selectOption('10K');
+  await page.getByLabel('زمن الإنهاء').fill('٥٠:٠٠');
+  await page.getByRole('button',{name:'احسب وتيرتي'}).click();
+  await expect(page.locator('#quickEasyRange')).toHaveText('5:55–6:35 د/كم');
+  await expect(page.locator('#fullAssessment')).not.toHaveAttribute('open','');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   assertOfflineSafe(mock);
 });
