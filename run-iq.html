@@ -41,7 +41,6 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 .quick-status{min-height:0;margin:9px 0 0}.quick-status:empty{display:none}
 .quick-result{max-width:710px;margin-top:16px;padding:14px;background:#07151f;border:1px solid #385756;border-radius:8px;scroll-margin-top:100px}
 .quick-result h2{margin:0 0 6px;font-size:21px}.quick-result p{margin:4px 0 0;font-size:13px}
-.quick-numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .quick-numbers strong{display:block;color:var(--gold);font-size:20px}
 .quick-numbers bdi{white-space:nowrap}
 #assessment{padding-block:16px 30px}
@@ -61,21 +60,19 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 <main>
 <section class="hero quick-start" aria-labelledby="quickTitle"><div class="wrap hero-inner">
  <div class="eyebrow">MZA RUN IQ</div>
- <h1 id="quickTitle">Find your training paces</h1>
- <p class="hero-copy" id="quickLead">Enter a recent race time to get suggested paces for easy and long runs. No account needed.</p>
+ <h1 id="quickTitle">Find your easy-run pace</h1>
+ <p class="hero-copy" id="quickLead">Enter a recent race result to get an easy-run pace range. No account needed.</p>
  <form class="quick-form" id="quickPaceForm">
   <div class="field"><label id="quickDistanceLabel" for="quickDistance">Race distance</label><select id="quickDistance" name="distance" required>
    <option value="" id="quickDistancePlaceholder">Choose a distance</option><option value="5K" id="quickFive">5 km</option><option value="10K" id="quickTen">10 km</option><option value="half" id="quickHalf">Half marathon</option><option value="marathon" id="quickMarathon">Marathon</option>
   </select></div>
   <div class="field"><label id="quickTimeLabel" for="quickTime">Finish time</label><input id="quickTime" name="time" placeholder="50:00 or 2:05:00" aria-describedby="quickStatus" dir="ltr" maxlength="9" inputmode="text" autocomplete="off" spellcheck="false" required></div>
-  <button class="btn" type="submit" id="quickPaces">Get my paces</button>
+  <button class="btn" type="submit" id="quickPaces">Get my pace</button>
  </form>
  <p class="status quick-status" id="quickStatus" role="status"></p>
  <section class="quick-result" id="quickResult" tabindex="-1" aria-labelledby="quickResultTitle" hidden>
-  <h2 id="quickResultTitle">Suggested paces</h2><div class="quick-numbers">
-   <div><span id="quickEasy">Easy run</span><strong><bdi id="quickEasyRange"></bdi></strong></div>
-   <div><span id="quickLong">Long run</span><strong><bdi id="quickLongRange"></bdi></strong></div>
-  </div><p id="quickNote"></p>
+  <h2 id="quickResultTitle">Suggested easy-run pace</h2><div class="quick-numbers"><strong><bdi id="quickEasyRange"></bdi></strong></div>
+  <p id="quickNote"></p>
  </section>
 </div></section>
 
@@ -219,19 +216,19 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 
 
   const quickCopy={
-    quickTitle:['Find your training paces','اعرف وتيرتك في التدريب'],
-    quickLead:['Enter a recent race time to get suggested paces for easy and long runs. No account needed.','أدخل زمن سباق حديث لتحصل على وتيرة مقترحة للجري السهل والطويل. لا يلزم حساب.'],
+    quickTitle:['Find your easy-run pace','اعرف وتيرتك للجري السهل'],
+    quickLead:['Enter a recent race result to get an easy-run pace range. No account needed.','أدخل نتيجة سباق حديث لتحصل على نطاق وتيرة للجري السهل. لا يلزم حساب.'],
     quickDistanceLabel:['Race distance','مسافة السباق'],quickDistancePlaceholder:['Choose a distance','اختر المسافة'],
     quickFive:['5 km','٥ كم'],quickTen:['10 km','١٠ كم'],quickHalf:['Half marathon','نصف ماراثون'],quickMarathon:['Marathon','ماراثون'],
-    quickTimeLabel:['Finish time','زمن الإنهاء'],quickPaces:['Get my paces','احسب وتيرتي'],
-    quickResultTitle:['Suggested paces','الوتيرة المقترحة'],quickEasy:['Easy run','الجري السهل'],quickLong:['Long run','الجري الطويل'],
+    quickTimeLabel:['Finish time','زمن الإنهاء'],quickPaces:['Get my pace','احسب وتيرتي'],
+    quickResultTitle:['Suggested easy-run pace','الوتيرة المقترحة للجري السهل'],
     quickNote:['Conservative estimates from this race only. Slow down if you can’t speak in full sentences.','تقديرات محافظة تعتمد على هذا السباق فقط. خفّف سرعتك إذا لم تستطع التحدث بجمل كاملة.'],
     fullAssessmentLabel:['Full assessment: race goals or no race time','التقييم الكامل: هدف سباق أو دون زمن سابق'],
     fullAssessmentLead:['Get effort guidance without a race time, or add a race goal and get a sample training week.','احصل على إرشادات حسب الجهد دون زمن سباق، أو أضف هدف سباق لتحصل على مثال لأسبوع تدريبي.'],
     invalid:['Enter a finish time like 50:00 or 2:05:00.','أدخل زمن الإنهاء مثل 50:00 أو 2:05:00.'],
     noPaces:['No pace estimate for this time and distance. Check the result you entered or use the full assessment.','لا يتوفر تقدير لهذه المسافة وهذا الزمن. راجع النتيجة التي أدخلتها أو استخدم التقييم الكامل.'],
-    failure:['Couldn’t load pace estimates. Try again.','تعذر تحميل تقديرات الوتيرة. حاول مرة أخرى.'],
-    loading:['Calculating your paces…','جارٍ حساب الوتيرة…'],
+    failure:['Couldn’t load the pace estimate. Try again.','تعذر تحميل تقديرات الوتيرة. حاول مرة أخرى.'],
+    loading:['Calculating your pace…','جارٍ حساب الوتيرة…'],
   };
   const quickText=key=>quickCopy[key][ar()?1:0];
   const quickDistances=new Set(['5K','10K','half','marathon']);
@@ -242,7 +239,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
     return cleaned;
   }
   function renderQuick(){
-    for(const key of ['quickTitle','quickLead','quickDistanceLabel','quickDistancePlaceholder','quickFive','quickTen','quickHalf','quickMarathon','quickTimeLabel','quickPaces','quickResultTitle','quickEasy','quickLong','quickNote','fullAssessmentLabel','fullAssessmentLead']){
+    for(const key of ['quickTitle','quickLead','quickDistanceLabel','quickDistancePlaceholder','quickFive','quickTen','quickHalf','quickMarathon','quickTimeLabel','quickPaces','quickResultTitle','quickNote','fullAssessmentLabel','fullAssessmentLead']){
       $(key).textContent=quickText(key);
     }
     $('quickStatus').textContent=quickState?quickText(quickState):'';
@@ -251,10 +248,8 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
     if(quickResult){
       const unit=ar()?'د/كم':'min/km';
       const fmt=value=>Math.floor(value/60)+':'+String(value%60).padStart(2,'0');
-      for(const [id,pair] of [['quickEasyRange',quickResult.easy],['quickLongRange',quickResult.long]]){
-        $(id).textContent=fmt(pair[0])+'–'+fmt(pair[1])+' '+unit;
-      }
-    }else for(const id of ['quickEasyRange','quickLongRange'])$(id).textContent='';
+      $('quickEasyRange').textContent=fmt(quickResult[0])+'–'+fmt(quickResult[1])+' '+unit;
+    }else $('quickEasyRange').textContent='';
   }
   $('quickPaceForm').addEventListener('input',()=>{
     quickVersion++;quickState='';quickResult=null;renderQuick();
@@ -271,10 +266,10 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
       // pace-range coefficients; the quick route is not a level assessment.
       const d=await apiCall('/api/run-iq/preview',{method:'POST',body:JSON.stringify({experience:'beginner',goal:'fitness',recent_distance:distance,recent_time:time,recent_when:'recent'})});
       if(version!==quickVersion)return;
-      const {easy,long}=d.preview?.paces||{};
+      const easy=d.preview?.paces?.easy;
       const isRange=pair=>Array.isArray(pair)&&pair.length===2&&pair[0]<=pair[1]&&pair.every(n=>Number.isInteger(n)&&n>0);
-      if(!isRange(easy)||!isRange(long)){quickState='noPaces';renderQuick();return;}
-      quickResult={easy,long};quickState='';renderQuick();$('quickResult').focus();
+      if(!isRange(easy)){quickState='noPaces';renderQuick();return;}
+      quickResult=easy;quickState='';renderQuick();$('quickResult').focus();
     }catch{
       if(version!==quickVersion)return;
       quickState='failure';renderQuick();

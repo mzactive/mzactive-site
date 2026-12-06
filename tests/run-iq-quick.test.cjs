@@ -21,7 +21,6 @@ test('a 50-minute 10K shows actual backend paces without collecting training vol
  await h.submit();
  assert.deepEqual(h.calls,[['/api/run-iq/preview',{experience:'beginner',goal:'fitness',recent_distance:'10K',recent_time:'50:00',recent_when:'recent'}]]);
  assert.equal(h.get('quickEasyRange').textContent,'5:55–6:35 min/km');
- assert.equal(h.get('quickLongRange').textContent,'5:35–6:15 min/km');
  assert.equal(h.get('quickResult').focused,true);
  h.get('fullAssessment').open=true;h.get('fullAssessment').handlers.toggle();
  assert.equal(h.get('recentDistance').value,'10K');assert.equal(h.get('recentTime').value,'50:00');
