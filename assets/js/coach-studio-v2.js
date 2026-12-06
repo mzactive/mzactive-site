@@ -263,11 +263,53 @@ const d=draft(),rows=published(),grid=node('div',undefined,'week');grid.id='cale
 host.append(weeklySummary(rows,d.sessions,week,!a));
 for(let i=0;i<7;i++){const date=shift(week,i),col=node('section',undefined,'day'+(date===today()?' today':''));col.dataset.date=date;const top=node('div',undefined,'day-head');top.append(node('span',fmt(date,{weekday:'short'})),node('b',fmt(date,{day:'numeric'})));col.append(top);
 for(const s of rows.filter(s=>s.date===date)){const p=parse(s),card=btn('',()=>viewPublished(s),'workout planned'+(s.completed_at?' done':''));card.append(node('small',T(...(sports[s.sport_type]||sports.other))),node('b',p.title),node('small',workoutMeasure(p.km,p.minutes),'workout-measure'),node('small',s.completed_at?T('Completed','مكتملة'):T('Published','منشورة')));col.append(card)}
-for(const s of d.sessions.filter(s=>s.date===date)){const card=btn('',()=>editWorkout(date,s),'workout');card.append(node('small',T(...(sports[s.sport]||sports.other))),node('b',s.title),node('small',workoutMeasure(s.km,s.minutes),'workout-measure'),node('small',T('Draft','مسودة')+' · '+(s.exercises||[]).length+' '+T('exercises','تمارين')));col.append(card)}
+for(const s of d.sessions.filter(s=>s.date===date)){const card=btn('',()=>editWorkout(date,s),'workout');card.append(node('small',T(...(sports[s.sport]||sports.other))),node('b',s.title),node('small',workoutMeasure(s.km,s.minutes),'workout-measure'),node('small',T('Draft','مسودة')+' · '+(s.exercises||[]).length+' '+T('exercises','تمارين')));const group=node('div',undefined,'draft-workout');group.append(card);if(!d.pending){const quick=btn(T('Move / copy','نقل / نسخ'),()=>openDraftDayAction(s.id),'add');quick.setAttribute('aria-label',T('Move / copy: ','نقل / نسخ: ')+s.title);group.append(quick)}col.append(group)}
 const add=btn(T('+ Workout','+ حصة'),()=>editWorkout(date),'add');add.disabled=!!d.pending;const from=btn(T('From library','من المكتبة'),()=>openLibrary(date),'add');from.disabled=!!d.pending;col.append(add,from);if(clipboard&&!d.pending){const paste=btn(T('Paste','لصق'),()=>{if(d.sessions.length>=35){notice(T('Maximum 35 workouts per week.','الحد الأقصى 35 حصة أسبوعياً.'),true);return}d.sessions.push({...structuredClone(clipboard),id:crypto.randomUUID(),date});persist();render()},'add');col.append(paste)}grid.append(col)}
 host.append(grid);const legend=node('div',undefined,'legend');for(const [c,l] of [['',T('Draft','مسودة')],['published',T('Published','منشورة')],['complete',T('Completed','مكتملة')]]){const x=node('span');x.append(node('i',undefined,'dot '+c),document.createTextNode(l));legend.append(x)}host.append(legend);
 const actions=node('div',undefined,'controls');const library=btn(T('Add from library','أضف من المكتبة'),()=>openLibrary(week));library.disabled=!!d.pending;actions.append(library);const save=btn(T('Save week as template','حفظ الأسبوع كقالب'),()=>saveTemplate());save.disabled=!d.sessions.length||!!d.pending;const publish=btn(d.pending?T('Retry publishing','إعادة محاولة النشر'):T('Send to my athlete','إرسال إلى رياضيّي'),()=>publishDialog(),'primary');publish.disabled=!d.sessions.length||!a;const repeat=btn(T('Repeat draft week','تكرار مسودة الأسبوع'),repeatDraftWeek);repeat.disabled=!d.sessions.length||!!d.pending;actions.append(repeat,save);if(a)actions.append(publish);else{const send=btn(T('Send to my athlete','إرسال إلى رياضيّي'),()=>chooseProgramRecipient(d.sessions),'primary');send.disabled=!d.sessions.length||!connections.length;actions.append(send)}host.append(actions);
 if(d.pending)host.append(node('p',T('This draft was saved on the server but publishing did not complete. Retry; editing is locked to avoid duplicate programs.','حُفظت المسودة في الخادم لكن لم يكتمل النشر. أعد المحاولة؛ التعديل مقفل لتجنب التكرار.'),'info'));
+}
+function openDraftDayAction(id){
+ if(!valid()||busy||libraryBusy)return;
+ const context=key(),d=draft(),source=d.sessions.find(w=>w.id===id);
+ if(!source||d.pending)return;
+ const dates=Array.from({length:7},(_,i)=>shift(week,i));
+ const dlg=titleDialog(T('Move or copy workout','نقل الحصة أو نسخها'));
+ const rows=node('div',undefined,'draft-day-choices'),status=node('p',undefined,'info');status.setAttribute('role','status');
+ const hint=node('small',T('Only this draft changes. Nothing is sent to the athlete.','يتغيّر هذا العنصر في المسودة فقط. لا يُرسل شيء إلى الرياضي.'),'muted');
+ const capacity=T('Maximum 35 workouts per week. You can still move this workout.','الحد الأقصى 35 حصة أسبوعياً. لا يزال بإمكانك نقل هذه الحصة.');
+ function apply(mode,day){
+  if(!valid()||busy||libraryBusy||key()!==context||d!==draft()||d.pending||!dates.includes(day))return;
+  const original=d.sessions.find(w=>w.id===id);
+  if(!original||original.date!==source.date)return;
+  const before=d.sessions;
+  if(mode==='move'&&day===original.date)return;
+  if(mode==='copy'&&before.length>=35){status.textContent=capacity;return;}
+  d.sessions=mode==='move'
+   ?before.map(w=>w.id===id?{...w,date:day}:w)
+   :[...before,{...structuredClone(original),id:crypto.randomUUID(),date:day}];
+  if(!write(sessionStorage,storageKey(),drafts)){
+   d.sessions=before;
+   status.textContent=T('Could not save this change. The draft is unchanged.','تعذّر حفظ التغيير. بقيت المسودة دون تغيير.');return;
+  }
+  dlg.close();render();
+  const label=fmt(day,{weekday:'long',day:'numeric',month:'short'});
+  notice((mode==='move'?T('Workout moved to ','نُقلت الحصة إلى '):T('Workout copied to ','نُسخت الحصة إلى '))+label+'.');
+ }
+ for(const date of dates){
+  const label=fmt(date,{weekday:'long',day:'numeric',month:'short'});
+  const row=node('div',undefined,'draft-day-choice'),name=node('div',undefined,'draft-day-label');row.dataset.targetDay=date;
+  name.append(node('strong',label));
+  if(date===source.date)name.append(node('small',T('Current day','اليوم الحالي'),'muted'));
+  const move=btn(T('Move','نقل'),()=>apply('move',date),'primary'),copy=btn(T('Copy','نسخ'),()=>apply('copy',date));
+  move.setAttribute('aria-label',T('Move to ','نقل إلى ')+label);
+  copy.setAttribute('aria-label',T('Copy to ','نسخ إلى ')+label);
+  move.disabled=date===source.date;copy.disabled=d.sessions.length>=35;
+  row.append(name,move,copy);rows.append(row);
+ }
+ if(d.sessions.length>=35)status.textContent=capacity;
+ dlg.append(node('p',source.title),hint,rows,status);
+ openDialog(dlg);
 }
 function appendAthleteWorkoutLink(dialog, id){
  if(!window.MZActiveAuth.isWorkoutId(id))return;

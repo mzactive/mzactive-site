@@ -30,7 +30,7 @@ function harness({lang='en',storageBlocked=false,athlete=false}={}){
   owner='coach-1';session='test-token';week='2026-12-07';const context=${athlete?"'link-1'":"''"};
   selected=context;connections=[{id:'link-1',athlete_user_id:'athlete-1'},{id:'link-2',athlete_user_id:'athlete-2'}];
   render=()=>{};
-  globalThis.testStudio={repeatDraftWeek,editWorkout,draft,drafts,week:()=>week,
+  globalThis.testStudio={repeatDraftWeek,editWorkout,openDraftDayAction,draft,drafts,week:()=>week,
    setSelected(id){selected=id},setPrograms(p){programs=p}};
  })();`,sandbox);
  const s=sandbox.testStudio;const entry={id:'source-1',date:'2026-12-09',title:'Tempo',sport:'run',km:10,minutes:42,notes:'Warm up first',exercises:[{id:'nested',reps:3}]};
@@ -80,4 +80,40 @@ test('moves an existing draft within its week without recreating it',async()=>{
  day.value='2026-12-12';await press(form);
  const stored=JSON.parse(h.saved.get('mza-studio-v2-draft:coach-1'));assert.equal(stored['|2026-12-07'].sessions.length,1);
  assert.equal(stored['|2026-12-07'].sessions[0].date,'2026-12-12');assert.equal(stored['|2026-12-07'].sessions[0].id,'source-1');
+});
+
+const quickRows=h=>{h.openDraftDayAction('source-1');return h.dialog.children[3].children};
+test('moves a draft to a named day in two actions without changing its ID or payload',()=>{
+ const h=harness({athlete:true}),rows=quickRows(h);
+ assert.equal(rows.length,7);
+ assert.equal(rows[2].children[1].disabled,true);
+ assert.equal(rows[4].dataset.targetDay,'2026-12-11');
+ rows[4].children[1].onclick();
+ assert.equal(h.dialog.open,false);
+ assert.deepEqual(JSON.parse(JSON.stringify(h.draft().sessions)),[{...h.sourceEntry,date:'2026-12-11'}]);
+ assert.equal(JSON.parse(h.saved.get('mza-studio-v2-draft:coach-1'))['link-1|2026-12-07'].sessions.length,1);
+});
+test('copies independently to the named day, keeping the original and showing Arabic actions',()=>{
+ const h=harness({lang:'ar'}),rows=quickRows(h);
+ assert.match(h.dialog.children[0].children[0].textContent,/نقل الحصة أو نسخها/);
+ assert.equal(rows[1].children[2].textContent,'نسخ');
+ rows[1].children[2].onclick();
+ const [original,copy]=h.draft().sessions;
+ assert.equal(original.date,'2026-12-09');assert.equal(original.id,'source-1');
+ assert.equal(copy.date,'2026-12-08');assert.equal(copy.id,'new-1');
+ copy.exercises[0].reps=99;assert.equal(original.exercises[0].reps,3);
+});
+test('does not alter wrong, pending, full, or blocked draft contexts',()=>{
+ const h=harness({athlete:true}),swap=quickRows(h);
+ h.setSelected('link-2');swap[4].children[1].onclick();assert.equal(h.saved.size,0);
+ h.setSelected('link-1');
+ const locked=quickRows(h);h.draft().pending='unpublished';locked[4].children[2].onclick();
+ assert.equal(h.saved.size,0);h.draft().pending='';
+ while(h.draft().sessions.length<35)h.draft().sessions.push({...h.sourceEntry,id:'fixture-'+h.draft().sessions.length});
+ const full=quickRows(h);assert.equal(full[3].children[2].disabled,true);
+ full[3].children[2].onclick();assert.equal(h.draft().sessions.length,35);
+ full[3].children[1].onclick();assert.equal(h.draft().sessions[0].date,'2026-12-10');
+ const blocked=harness({storageBlocked:true}),rows=quickRows(blocked);
+ rows[4].children[1].onclick();assert.equal(blocked.draft().sessions[0].date,'2026-12-09');
+ assert.match(blocked.dialog.children[4].textContent,/draft is unchanged/);
 });
