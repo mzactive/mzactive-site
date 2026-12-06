@@ -63,7 +63,10 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 .race-result th,.race-result td{border-bottom:1px solid #2b4658;padding:.36em .15em;text-align:start;overflow-wrap:anywhere}
 .race-result td{font-variant-numeric:tabular-nums;color:#f3deb5}
 .race-result thead th{color:var(--muted);font-size:.86em}
-.race-comparison th:first-child{width:25%}.race-comparison td,.race-comparison thead th:not(:first-child){font-size:.8em}
+.race-comparison th:first-child{width:25%}
+.race-comparison .selected-pace{background:#244b4b;color:#ffe6b6;font-weight:800}
+.race-result.comparison-open .race-main-table{display:none}
+@media(max-width:620px){.race-comparison td,.race-comparison thead th:not(:first-child){font-size:.8em}}
 .race-result small{display:block;color:var(--muted);margin:.4rem 0}
 .race-detail{margin-block-start:.7rem}.race-detail summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
 .race-detail h3{margin:.75rem 0 .2rem;font-size:.95em}
@@ -117,12 +120,14 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
   <p class="status quick-status" id="racePaceStatus" role="status"></p>
   <section id="racePaceResults" class="quick-result race-result" tabindex="-1" aria-labelledby="raceTimesTitle" hidden>
    <h2 id="raceTimesTitle">Finish times at this pace</h2><p><bdi id="racePaceSummary"></bdi></p>
-   <table aria-labelledby="raceTimesTitle"><thead><tr><th id="raceTimesDistance" scope="col">Distance</th><th id="raceTimesFinish" scope="col">Finish time</th></tr></thead><tbody id="raceFinishRows"></tbody></table>
+   <table class="race-main-table" aria-labelledby="raceTimesTitle"><thead><tr><th id="raceTimesDistance" scope="col">Distance</th><th id="raceTimesFinish" scope="col">Finish time</th></tr></thead><tbody id="raceFinishRows"></tbody></table>
    <small id="raceMathNote">Assumes a constant pace. Not a prediction of race performance.</small>
    <details class="race-detail" id="racePaceDetails">
-    <summary id="moreRaceDetails">Splits and nearby paces</summary>
-    <h3 id="paceCompareTitle">Compare nearby paces</h3>
-    <table class="race-comparison" aria-labelledby="paceCompareTitle"><thead><tr id="raceCompareHead"><th id="compareDistance" scope="col">Distance</th></tr></thead><tbody id="raceCompareRows"></tbody></table>
+    <summary id="moreRaceDetails">Compare nearby paces</summary>
+    <table class="race-comparison" aria-labelledby="moreRaceDetails"><thead><tr id="raceCompareHead"><th id="compareDistance" scope="col">Distance</th></tr></thead><tbody id="raceCompareRows"></tbody></table>
+   </details>
+   <details class="race-detail" id="raceSplitDetails">
+    <summary id="showSplits">Show split times</summary>
     <h3 id="splitsTitle">Split times</h3>
     <div class="field"><label id="splitDistanceLabel" for="splitDistance">Distance for splits</label><select id="splitDistance"><option value="5k">5 km</option><option value="10k" selected>10 km</option><option value="10mi">10 miles</option><option value="half">Half marathon</option><option value="marathon">Marathon</option><option value="50k">50 km</option></select></div>
     <table aria-labelledby="splitsTitle"><thead><tr><th id="splitMarker" scope="col">Point</th><th id="splitTime" scope="col">Elapsed time</th></tr></thead><tbody id="raceSplitRows"></tbody></table>

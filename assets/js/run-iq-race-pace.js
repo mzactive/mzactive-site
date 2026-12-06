@@ -42,8 +42,9 @@
     paceKm:['min/km','دقيقة / كم'],paceMi:['min/mi','دقيقة / ميل'],calculateRace:['Calculate finish times','احسب أزمنة الإنهاء'],
     raceTimesTitle:['Finish times at this pace','أزمنة الإنهاء بهذه الوتيرة'],raceTimesDistance:['Distance','المسافة'],raceTimesFinish:['Finish time','زمن الإنهاء'],
     raceMathNote:['Assumes a constant pace. Not a prediction of race performance.','الحساب يفترض وتيرة ثابتة، ولا يتنبأ بأدائك في السباق.'],
-    moreRaceDetails:['Splits and nearby paces','الأزمنة المرحلية والوتائر القريبة'],
-    paceCompareTitle:['Compare nearby paces','قارن الوتائر القريبة'],
+    moreRaceDetails:['Compare nearby paces','قارن الوتائر القريبة'],
+    showSplits:['Show split times','اعرض الأزمنة المرحلية'],
+    selected:['Selected pace','الوتيرة المختارة'],
     compareDistance:['Distance','المسافة'],
     splitsTitle:['Split times','الأزمنة المرحلية'],splitDistanceLabel:['Distance for splits','المسافة للأزمنة المرحلية'],
     splitMarker:['Point','النقطة'],splitTime:['Elapsed time','الزمن التراكمي'],
@@ -63,9 +64,10 @@
     $('runIqHero').setAttribute('aria-labelledby',race?'raceCalcTitle':'quickTitle');
     document.body.classList.toggle('run-iq-race-mode',race);
   }
-  function cell(tr,tag,content,scope){
+  function cell(tr,tag,content,scope,selected=false){
     const td=document.createElement(tag);
     if(scope)td.scope=scope;
+    if(selected){td.className='selected-pace';if(tag==='th')td.setAttribute('aria-label',content+' · '+txt('selected'));}
     if(tag==='td'){const bdi=document.createElement('bdi');bdi.dir='ltr';bdi.textContent=content;td.append(bdi);}
     else td.textContent=content;
     tr.append(td);
@@ -76,13 +78,13 @@
     if(nearby){
       const head=$('raceCompareHead');
       while(head.children.length>1)head.lastElementChild.remove();
-      for(const offset of OFFSETS)cell(head,'th',clock(pace+offset>0?pace+offset:null),'col');
+      for(const offset of OFFSETS)cell(head,'th',clock(pace+offset>0?pace+offset:null),'col',offset===0);
     }
     for(const race of RACES){
       const tr=document.createElement('tr');
       cell(tr,'th',raceName(race),'row');
       if(nearby){
-        for(const offset of OFFSETS)cell(tr,'td',clock(elapsed(pace+offset,race[1],unit)));
+        for(const offset of OFFSETS)cell(tr,'td',clock(elapsed(pace+offset,race[1],unit)),null,offset===0);
       }else cell(tr,'td',clock(elapsed(pace,race[1],unit)));
       body.append(tr);
     }
@@ -109,7 +111,8 @@
     if(result){
       $('racePaceSummary').textContent=clock(result.pace)+' '+txt(result.unit==='km'?'paceKm':'paceMi');
       durationRows('raceFinishRows');
-      if($('racePaceDetails').open){durationRows('raceCompareRows',true);splitRows();}
+      compareState();
+      if($('raceSplitDetails').open)splitRows();
     }
   }
   $('modeEasy').addEventListener('click',()=>switchMode('easy'));
@@ -122,9 +125,16 @@
     result=invalid?null:{pace,unit};render();
     if(result)$('racePaceResults').focus();else $('paceMinutes').focus();
   });
-  $('racePaceDetails').addEventListener('toggle',()=>{
-    if(result&&$('racePaceDetails').open){durationRows('raceCompareRows',true);splitRows();}
-  });
+  function compareState(){
+    const open=$('racePaceDetails').open;
+    $('racePaceResults').classList.toggle('comparison-open',open);
+    if(result&&open)durationRows('raceCompareRows',true);
+  }
+  const desktop=window.matchMedia('(min-width: 760px)');
+  $('racePaceDetails').open=desktop.matches;
+  desktop.addEventListener('change',event=>{$('racePaceDetails').open=event.matches;});
+  $('racePaceDetails').addEventListener('toggle',compareState);
+  $('raceSplitDetails').addEventListener('toggle',()=>{if($('raceSplitDetails').open)splitRows();});
   $('splitDistance').addEventListener('change',splitRows);
   document.addEventListener('mzactive:language-change',render);
   window.addEventListener('hashchange',()=>{if(location.hash==='#assessment')switchMode('easy');});

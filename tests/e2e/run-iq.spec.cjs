@@ -187,8 +187,10 @@ test('race finish calculator is local, preserves easy entry and offers optional 
   await expect(finish.getByRole('row',{name:'10 km 50:00'})).toBeVisible();
   await expect(finish.getByRole('row',{name:'Marathon 3:30:59',exact:true})).toBeVisible();
   await expect(page.locator('#racePaceDetails')).not.toHaveAttribute('open','');
-  await page.getByText('Splits and nearby paces',{exact:true}).click();
+  await page.getByText('Compare nearby paces',{exact:true}).click();
   await expect(page.locator('#raceCompareHead')).toHaveText('Distance4:004:305:005:306:00');
+  await expect(page.locator('#raceCompareHead .selected-pace')).toHaveText('5:00');
+  await page.getByText('Show split times',{exact:true}).click();
   await page.getByLabel('Distance for splits').selectOption('marathon');
   await expect(page.locator('#raceSplitRows tr')).toHaveCount(43);
   await expect(page.locator('#raceSplitRows tr').last()).toContainText('3:30:59');
@@ -196,7 +198,7 @@ test('race finish calculator is local, preserves easy entry and offers optional 
   await expect(page.locator('#racePaceResults')).toBeHidden();
   await page.getByLabel('Minutes',{exact:true}).fill('8');
   await page.getByRole('button',{name:'Calculate finish times'}).click();
-  await expect(finish.getByRole('row',{name:'10 miles 1:20:00'})).toBeVisible();
+  await expect(page.locator('#raceCompareRows').getByRole('row',{name:/10 miles/}).locator('.selected-pace')).toHaveText('1:20:00');
   await page.getByRole('button',{name:'Easy-run pace'}).click();
   await expect(page.getByLabel('Finish time')).toHaveValue('50:00');
   await expect(page.locator('#assessment')).toBeVisible();
@@ -217,5 +219,21 @@ test('race finish times support Arabic numerals and compact RTL',async({page})=>
   await expect(page.locator('#raceFinishRows').getByRole('row',{name:'ماراثون 4:55:22',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   expect(mock.calls.filter(c=>c.path==='/api/run-iq/preview')).toHaveLength(0);
+  assertOfflineSafe(mock);
+});
+
+test('race finish comparison is expanded on desktop with selected pace highlighted',async({page})=>{
+  const mock=await installApiMock(page);
+  await page.setViewportSize({width:1200,height:900});
+  await page.goto('/run-iq.html');
+  await page.getByRole('button',{name:'Race finish time'}).click();
+  await page.getByLabel('Minutes',{exact:true}).fill('7');
+  await page.getByRole('button',{name:'Calculate finish times'}).click();
+  await expect(page.locator('#racePaceDetails')).toHaveAttribute('open','');
+  await expect(page.locator('#raceSplitDetails')).not.toHaveAttribute('open','');
+  await expect(page.locator('#racePaceSummary')).toHaveText('7:00 min/km');
+  await expect(page.locator('#raceCompareHead .selected-pace')).toHaveText('7:00');
+  await expect(page.locator('#raceCompareRows').getByRole('row',{name:/Marathon/}).last().locator('.selected-pace')).toHaveText('4:55:22');
+  await expect(page.locator('#raceFinishRows')).toBeHidden();
   assertOfflineSafe(mock);
 });
