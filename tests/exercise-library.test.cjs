@@ -38,3 +38,11 @@ test('starter demonstrations are exact matches using canonical YouTube IDs',()=>
   }
   assert.equal(lib.catalog.find(x=>x.id==='mza-5')?.videoId,undefined);
 });
+
+test('starter technique cues are bilingual, plain single lines and use stable exercise IDs',()=>{
+ const ids=['mza-1','mza-2','mza-5','mza-8','mza-12','mza-13','mza-16','mza-22','mza-28','mza-36'];
+ for(const id of ids){const item=lib.catalog.find(x=>x.id===id);assert.ok(item);assert.match(lib.technique(item),/[a-z]/i);assert.match(lib.technique(item,true),/\p{Script=Arabic}/u);assert.doesNotMatch(lib.technique(item),/[\n\r]|https?:/);assert.doesNotMatch(lib.technique(item,true),/[\n\r]|https?:/);}
+ assert.equal(lib.technique({id:'custom-unlisted'}),'');
+ assert.equal(lib.technique({id:'constructor'}),'');
+ assert.equal(lib.technique(undefined),'');
+});
