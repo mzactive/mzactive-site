@@ -206,7 +206,7 @@ async function loadAccountDeadlines(){
   try{localStorage.setItem(deadlineAccountKey(),'1')}catch{}
  }catch(error){
   if(!valid())return;
-  deadlineMode=error.status===404&&deadlineMode==='local'&&read(localStorage,deadlineAccountKey(),0)!==1?'local':'unavailable';
+  deadlineMode=error.status===404&&['loading','local'].includes(deadlineMode)&&read(localStorage,deadlineAccountKey(),0)!==1?'local':'unavailable';
  }
 }
 function weekAssigned(c,trainingWeek){
@@ -236,11 +236,12 @@ function deadlineHelp(localOnly=false){
  if(deadlineMode==='account')return node('small',localOnly
   ?T('On this browser only. Edit and save to sync it to your account.','محفوظ في هذا المتصفح فقط. عدّل الموعد واحفظه لمزامنته مع حسابك.')
   :T('Private to your coach account. No reminders are sent.','المواعيد خاصة بحسابك التدريبي. لا تُرسل تذكيرات.'),'muted');
+ if(deadlineMode==='loading')return node('small',T('Checking account deadlines…','جارٍ التحقق من مواعيد الحساب…'),'muted');
  if(deadlineMode==='unavailable')return node('small',T('Account deadlines unavailable. Refresh to check and edit.','مواعيد الحساب غير متاحة. حدّث الصفحة للتحقق منها وتعديلها.'),'muted');
  return node('small',T('Private to this browser on this device. No reminders are sent.','المواعيد خاصة بهذا المتصفح على هذا الجهاز. لا تُرسل تذكيرات.'),'muted');
 }
 function editDeadline(c,trainingWeek){
- if(!valid()||busy||libraryBusy||deadlineBusy||deadlineMode==='unavailable'||!connections.some(x=>x.id===c.id))return;
+ if(!valid()||busy||libraryBusy||deadlineBusy||!['local','account'].includes(deadlineMode)||!connections.some(x=>x.id===c.id))return;
  const id=deadlineKey(c,trainingWeek),current=readDeadlines()[id],expected=serverDeadlines.get(id)?.revision||0;
  const d=titleDialog(T('Program deadline','موعد إرسال البرنامج')),form=node('form',undefined,'form-grid'),date=input('date',dueDateOK(current)?current:trainingWeek);
  date.required=true;
@@ -251,7 +252,7 @@ function editDeadline(c,trainingWeek){
   d.close();render();notice(value?(account?T('Deadline saved to your account.','تم حفظ الموعد في حسابك.'):T('Deadline saved in this browser.','تم حفظ الموعد في هذا المتصفح.')):T('Deadline removed.','تم حذف الموعد.'));
  }
  async function setDeadline(value){
-  if(!valid()||busy||libraryBusy||deadlineBusy||deadlineMode==='unavailable'||!connections.some(x=>x.id===c.id))return;
+  if(!valid()||busy||libraryBusy||deadlineBusy||!['local','account'].includes(deadlineMode)||!connections.some(x=>x.id===c.id))return;
   if(deadlineMode==='local'){
    const deadlines=readBrowserDeadlines();
    if(value)deadlines[id]=value;else delete deadlines[id];
@@ -292,7 +293,7 @@ function renderCalendarDeadline(c){
  else desc.append(node('p',T('No deadline set for this week.','لم يُحدد موعد لهذا الأسبوع.'),'muted'));
  desc.append(deadlineHelp(localDeadline(deadlineKey(c,week))));
  panel.append(desc);
- if(deadlineMode!=='unavailable'&&(!assigned||dueDateOK(date)))panel.append(btn(dueDateOK(date)?T('Edit deadline','تعديل الموعد'):T('Set deadline','تحديد الموعد'),()=>editDeadline(c,week)));
+ if(['local','account'].includes(deadlineMode)&&(!assigned||dueDateOK(date)))panel.append(btn(dueDateOK(date)?T('Edit deadline','تعديل الموعد'):T('Set deadline','تحديد الموعد'),()=>editDeadline(c,week)));
  return panel;
 }
 function renderDeadlineQueue(){
@@ -378,7 +379,7 @@ const exerciseList=node('div',undefined,'list');function renderRows(){updateExer
 const search=input('search');search.placeholder=T('Search exercise names, muscle or equipment','ابحث باسم التمرين أو العضلة أو المعدات');const results=node('div',undefined,'picker-results');function searchRows(){results.replaceChildren();for(const x of lib.search(search.value,'all',allExercises()).slice(0,20)){const b=btn(T(x.en,x.ar)+' · '+x.equipment,()=>{if(w.exercises.length>=20)return;w.exercises.push({id:x.id,category:x.category,en:x.en,ar:x.ar,videoId:x.videoId||''});if(sport.value==='other'&&lib.sport[x.category])sport.value=lib.sport[x.category];renderRows()});results.append(b)}}search.oninput=searchRows;exercisePanel.addEventListener('toggle',()=>{if(exercisePanel.open&&!results.childElementCount)searchRows()});if(exercisePanel.open)searchRows();exercisePanel.append(field(T('Add exercise','أضف تمريناً'),search),results);
 const actions=node('div',undefined,'form-actions'),status=node('p',undefined,'info');status.setAttribute('role','status');const save=node('button',T('Save workout','حفظ الحصة'),'primary');save.type='submit';actions.append(save);if(existing&&!libraryMode){actions.append(btn(T('Save to library','حفظ في المكتبة'),async()=>{if(!confirm(T('Save a reusable copy of the last saved workout? Remove private athlete information first.','حفظ نسخة من الحصة؟ احذف معلومات الرياضي الخاصة أولاً.')))return;if(await storeWorkout(existing,false)){d.close();notice(T('Workout saved to library.','تم حفظ الحصة في المكتبة.'));render()} }),btn(T('Copy','نسخ'),()=>{clipboard=structuredClone(existing);d.close();render()}),btn(T('Delete draft','حذف المسودة'),()=>{if(!confirm(T('Delete this draft workout?','حذف مسودة الحصة؟')))return;draft().sessions=draft().sessions.filter(s=>s.id!==existing.id);persist();d.close();render()},'danger'))}form.append(actions,status);form.onsubmit=async e=>{e.preventDefault();if(!valid()||libraryBusy||(!libraryMode&&(key()!==context||draft().pending)))return;const workoutVideoId=updateWorkoutVideo();if(!workoutVideo.reportValidity())return;const text=notes.value;if(!text.trim()&&!w.exercises.length&&!workoutVideoId){status.textContent=T('Write the workout or add a video or exercise.','اكتب الحصة أو أضف فيديو أو تمريناً.');notes.focus();return}const derive=value=>String(value||'').split(/\r?\n/).find(line=>line.trim())?.trim().slice(0,120)||'';const oldAuto=existing&&existing.title===derive(existing.notes);const explicit=name.value.trim();const title=(!explicit||(oldAuto&&explicit===existing.title))?(derive(text)||T('Workout','حصة')):explicit;if(workoutDay&&(!dateOK(workoutDay.value)||mon(workoutDay.value)!==week))return;if(workoutDay)w.date=workoutDay.value;Object.assign(w,{title,sport:sport.value,km:km.value,minutes:min.value,notes:text,videoId:workoutVideoId});if(serialize(w).length>1600){status.textContent=T('This workout is too long for the existing program API. Shorten it.','الحصة طويلة على النظام الحالي. اختصرها.');return}if(libraryMode){if(!await storeWorkout(w,!!existing)){status.textContent=T('Could not save workout.','تعذر حفظ الحصة.');return}d.close();notice(T('Workout saved to library.','تم حفظ الحصة في المكتبة.'));render();return}const list=draft().sessions,index=list.findIndex(s=>s.id===w.id);if(index<0){if(list.length>=35){status.textContent=T('Maximum 35 workouts per week.','الحد الأقصى 35 حصة أسبوعياً.');return}list.push(w)}else list[index]=w;persist();d.close();render()};d.append(form);openDialog(d)}
 function serialize(w){const desc=(w.exercises||[]).map(e=>(lib.format(e,e,document.documentElement.lang==='ar')+(video.valid(e.videoId)?'\n'+video.url(e.videoId):''))).join('\n');return w.title+'\n[MZ:'+JSON.stringify({km:Number(w.km||0),minutes:Number(w.minutes||0),...(video.valid(w.videoId)?{workoutVideoId:w.videoId}:{}),exerciseLength:desc.length})+']\n'+(desc?desc+'\n':'')+w.notes}
-async function refreshAthletes(){const data=await api('/api/connections');loadConnections(data)}
+async function refreshAthletes(){const data=await api('/api/connections');loadConnections(data);await loadAccountDeadlines()}
 async function decideRequest(c,status){
  if(busy||!valid())return;
  if(status==='declined'&&!confirm(T('Decline this coaching request?','رفض طلب التدريب؟')))return;
@@ -388,7 +389,7 @@ async function decideRequest(c,status){
  finally{busy=false;render()}
 }
 function renderAthletes(){
- const host=$('screen'),h=heading(T('Athletes & teams','الرياضيون والفرق'),T('Manage coaching relationships in this workspace.','أدر علاقات التدريب من مساحة العمل.'));h.append(btn(T('Refresh','تحديث'),async()=>{if(busy)return;busy=true;try{const [links,snapshot]=await Promise.all([api('/api/connections'),api('/api/dashboard')]);if(valid()){loadConnections(links);programs=snapshot.programs||[];notice()}}catch{notice(T('Could not refresh athletes and programs.','تعذر تحديث الرياضيين والبرامج.'),true)}finally{busy=false;render()}}));host.append(h,renderDeadlineQueue());
+ const host=$('screen'),h=heading(T('Athletes & teams','الرياضيون والفرق'),T('Manage coaching relationships in this workspace.','أدر علاقات التدريب من مساحة العمل.'));h.append(btn(T('Refresh','تحديث'),async()=>{if(busy)return;busy=true;try{const [links,snapshot]=await Promise.all([api('/api/connections'),api('/api/dashboard')]);if(valid()){loadConnections(links);programs=snapshot.programs||[];await loadAccountDeadlines();if(valid())notice()}}catch{notice(T('Could not refresh athletes and programs.','تعذر تحديث الرياضيين والبرامج.'),true)}finally{busy=false;render()}}));host.append(h,renderDeadlineQueue());
  const inbox=node('section',undefined,'panel');inbox.append(node('h2',T('Coaching requests','طلبات التدريب')+' ('+requests.length+')'));
  if(myProfile?.id){
   const guestInbox=node('a',T('Guest messages and requests','رسائل وطلبات الزوار'),'text-link');
@@ -498,7 +499,7 @@ $('lang').onclick=()=>{const lang=T('ar','en');try{localStorage.setItem('mzactiv
 $('logout').onclick=async()=>{if(busy||libraryBusy)return;try{await api('/api/auth/logout','POST',{})}catch{}localStorage.removeItem(window.MZActiveAuth.KEY);sessionStorage.removeItem(window.MZActiveAuth.KEY);location.assign('/dashboard.html#loginForm')};
 $('dialog').addEventListener('cancel',e=>{if(busy||libraryBusy)e.preventDefault()});
 window.addEventListener('storage',e=>{if(e.key===window.MZActiveAuth.KEY&&!valid())location.reload()});
-(async()=>{try{setLang(localStorage.getItem('mzactive-language-manual')==='ar'?'ar':'en');session=window.MZActiveAuth.token();if(!session){location.replace('/dashboard.html#loginForm');return;}const [access,profile,data,link]=await Promise.all([api('/api/me/access'),api('/api/me/profile'),api('/api/dashboard'),api('/api/connections')]);if(access.account_type!=='provider'||!access.user?.id||data.role!=='provider'||profile.profile?.status!=='approved'||!['coach','bodybuilding_coach'].includes(profile.profile.provider_type))throw Error('approved_coach_required');owner=access.user.id;myProfile=profile.profile;loadConnections(link);programs=data.programs||[];teams=(data.teams||[]).filter(t=>t.is_coach);drafts=read(sessionStorage,storageKey(),{});if(!drafts||typeof drafts!=='object'||Array.isArray(drafts))drafts={};templates=read(localStorage,templateKey(),[]);if(!Array.isArray(templates))templates=[];savedWorkouts=read(localStorage,workoutKey(),[]);if(!Array.isArray(savedWorkouts))savedWorkouts=[];customExercises=read(localStorage,customKey(),[]);if(!Array.isArray(customExercises))customExercises=[];await Promise.all([loadAccountLibrary(),loadAccountDeadlines()]);if(!valid())return;if(connections.length===1)selected=connections[0].id;const entry=new URLSearchParams(location.search).get('view');if(['profile','athletes'].includes(entry))screen=entry;$('gate').hidden=true;$('studio').hidden=false;$('logout').hidden=false;render()}catch(error){
+(async()=>{try{setLang(localStorage.getItem('mzactive-language-manual')==='ar'?'ar':'en');session=window.MZActiveAuth.token();if(!session){location.replace('/dashboard.html#loginForm');return;}const [access,profile,data,link]=await Promise.all([api('/api/me/access'),api('/api/me/profile'),api('/api/dashboard'),api('/api/connections')]);if(access.account_type!=='provider'||!access.user?.id||data.role!=='provider'||profile.profile?.status!=='approved'||!['coach','bodybuilding_coach'].includes(profile.profile.provider_type))throw Error('approved_coach_required');owner=access.user.id;myProfile=profile.profile;loadConnections(link);programs=data.programs||[];teams=(data.teams||[]).filter(t=>t.is_coach);drafts=read(sessionStorage,storageKey(),{});if(!drafts||typeof drafts!=='object'||Array.isArray(drafts))drafts={};templates=read(localStorage,templateKey(),[]);if(!Array.isArray(templates))templates=[];savedWorkouts=read(localStorage,workoutKey(),[]);if(!Array.isArray(savedWorkouts))savedWorkouts=[];customExercises=read(localStorage,customKey(),[]);if(!Array.isArray(customExercises))customExercises=[];await loadAccountLibrary();if(!valid())return;deadlineMode='loading';if(connections.length===1)selected=connections[0].id;const entry=new URLSearchParams(location.search).get('view');if(['profile','athletes'].includes(entry))screen=entry;$('gate').hidden=true;$('studio').hidden=false;$('logout').hidden=false;render();void loadAccountDeadlines().then(()=>{if(valid())render()})}catch(error){
  if(error.status===401&&session&&session===window.MZActiveAuth.token()){
   for(const storage of [sessionStorage,localStorage])if(storage.getItem(window.MZActiveAuth.KEY)===session)storage.removeItem(window.MZActiveAuth.KEY);
   location.replace('/dashboard.html#loginForm');return;
