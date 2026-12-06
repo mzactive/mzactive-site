@@ -11,9 +11,8 @@ const trackedAssets=new Set(
     .trim().split('\n')
 );
 
-test('homepage hero and sport card photos reference tracked, cache-busted assets',()=>{
+test('homepage sport card photos reference tracked, cache-busted assets',()=>{
   const assets=[
-    'assets/images/mzactive-runners.jpg',
     'assets/images/approved/women-fitness.jpg',
     'assets/images/sports/swimming.webp',
     'assets/images/sports/cycling.webp',
@@ -27,5 +26,16 @@ test('homepage hero and sport card photos reference tracked, cache-busted assets
     assert.ok(trackedAssets.has(asset),`${asset} must be tracked with exact case`);
     assert.ok(fs.statSync(path.join(root,asset)).size>0,`${asset} must not be empty`);
     assert.ok(homepage.includes(`src="${asset}?v=20261118"`),`${asset} must use a fresh cache key`);
+  }
+});
+
+test('homepage hero references tracked responsive artwork and a JPEG fallback', () => {
+  for (const asset of [
+    'assets/images/mzactive-hero-sled.jpg',
+    ...[640, 1024, 1254].map((width) => `assets/images/responsive/mzactive-hero-sled-${width}w.webp`),
+  ]) {
+    assert.ok(trackedAssets.has(asset), `${asset} must be tracked with exact case`);
+    assert.ok(fs.statSync(path.join(root, asset)).size > 0, `${asset} must not be empty`);
+    assert.ok(homepage.includes(asset), `${asset} must be referenced by the homepage`);
   }
 });
