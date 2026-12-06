@@ -1,0 +1,39 @@
+/* MZActive athlete weekly plan: on-screen preview and isolated A4 layout. */
+.mza-week-plan-dialog{
+ width:min(calc(100% - 1rem),49rem);max-width:none;max-height:min(90vh,65rem);
+ margin:auto;padding:0;border:1px solid #d9e4e4;border-radius:.8rem;background:#fff;color:#163638;overflow:auto;
+}
+.mza-week-plan-dialog::backdrop{background:#10272999}
+.mza-week-plan-controls{
+ display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;position:sticky;top:0;z-index:1;
+ padding:.75rem;background:#f0f6f5;border-bottom:1px solid #d9e4e4;
+}
+.mza-week-plan-controls small{color:#425f5f}
+.mza-week-plan{padding:clamp(.9rem,4vw,2rem);background:#f8f7f2;color:#122f2d;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.mza-week-plan__header{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.9rem;background:#122f2d;color:#fff;border-bottom:3px solid #aa8240;border-radius:.45rem;padding:.85rem;margin-block-end:.7rem}
+.mza-week-plan__brand{display:grid;place-items:center;min-width:8.75rem;padding:.25rem .5rem;background:#122f2d;border:1px solid #122f2d;border-radius:.45rem}
+.mza-week-plan__brand img{display:block;max-width:100%;object-fit:contain}
+.mza-week-plan h1,.mza-week-plan h2,.mza-week-plan h3,.mza-week-plan p{margin:0}
+.mza-week-plan h1{font-size:1.55rem;line-height:1.15}
+.mza-week-plan__athlete{font-weight:750;font-size:1.35rem;overflow-wrap:anywhere}
+.mza-week-plan__range{color:#efd39d;font-size:.88em}.mza-week-plan__empty,.mza-week-plan__meta{color:#385758;font-size:.88em}
+.mza-week-plan__day{margin-block:.55rem;border:1px solid #d9e4e4;border-radius:.4rem;background:#fff}
+.mza-week-plan__day h2{font-size:1em;background:#edf4f3;padding:.32rem .55rem}
+.mza-week-plan__day h3{font-size:1em;overflow-wrap:anywhere}
+.mza-week-plan__empty,.mza-week-plan__workout{padding:.3rem .55rem}.mza-week-plan__empty{background:#eff3ee}
+.mza-week-plan__workout + .mza-week-plan__workout{border-top:1px solid #e4ebeb}
+.mza-week-plan__instructions{margin-block-start:.22rem;font-size:.9em}
+.mza-week-plan__instructions .mza-athlete-exercise-list{margin-block:.2rem;padding-inline-start:1.1rem}
+.mza-week-plan .mza-video-link{display:inline;min-height:0;padding:0;background:none;color:#124e50;text-decoration:underline;overflow-wrap:anywhere}
+#mzaWeeklyPlanPrint{display:none}
+@page{size:A4;margin:13mm}
+@media print{
+ body.mza-week-plan-open > :not(#mzaWeeklyPlanPrint){display:none!important}
+ body.mza-week-plan-open{margin:0!important;padding:0!important;background:#fff!important;display:block!important}
+ body.mza-week-plan-open > #mzaWeeklyPlanPrint{display:block!important}
+ #mzaWeeklyPlanPrint .mza-week-plan{font-size:10pt;line-height:1.34;padding:4mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #mzaWeeklyPlanPrint .mza-week-plan__header,
+ #mzaWeeklyPlanPrint .mza-week-plan__workout{break-inside:avoid}
+ #mzaWeeklyPlanPrint .mza-week-plan__day h2{break-after:avoid}
+ #mzaWeeklyPlanPrint .mza-week-plan__day{margin-block:.3rem}
+}

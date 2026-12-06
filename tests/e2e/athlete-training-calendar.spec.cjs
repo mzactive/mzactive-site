@@ -44,3 +44,31 @@ test('assigned YouTube demonstration is a safe click-only link',async({page})=>{
  await page.locator('#mzaAthleteCalendar').getByRole('button',{name:'View workout'}).click();
  const d=page.locator('#mzaAthleteWorkout');const link=d.getByRole('link',{name:/Watch demonstration on YouTube/});await expect(link).toHaveCount(1);await expect(link).toHaveAttribute('href','https://www.youtube.com/watch?v=dQw4w9WgXcQ');await expect(link).toHaveAttribute('rel','noopener noreferrer');await expect(d.locator('iframe')).toHaveCount(0);assertOfflineSafe(mock)
 });
+
+test('structured videos stay with the correct exercise, prescription and notes',async({page})=>{
+ const videos=[];
+ page.on('request',request=>{if(/youtube\.com|youtu\.be/.test(new URL(request.url()).hostname))videos.push(request.url())});
+ const first='DemoLift001',second='DemoLift002',workout='DemoPlan001',note='DemoNote001';
+ const rows=['Goblet squat — sets: 3 · reps: 8','https://youtu.be/'+first,'Calf raise — sets: 2 · reps: 15','Dumbbell row — sets: 4 · reps: 10','https://www.youtube.com/shorts/'+second].join('\n');
+ const notes='Keep two reps in reserve.\nhttps://youtu.be/'+note+'\nNo rush.';
+ const mock=await open(page,'Strength circuit\n[MZ:'+JSON.stringify({exerciseLength:rows.length,workoutVideoId:workout})+']\n'+rows+'\n'+notes);
+ await page.locator('#mzaAthleteCalendar').getByRole('button',{name:'View workout'}).click();
+ const dialog=page.locator('#mzaAthleteWorkout');
+ const list=dialog.getByRole('list',{name:'Exercises'});
+ await expect(list.getByRole('listitem')).toHaveCount(3);
+ for(const [title,dose,id] of [['Goblet squat','sets: 3 · reps: 8',first],['Dumbbell row','sets: 4 · reps: 10',second]]){
+  const row=list.getByRole('listitem').filter({hasText:title});
+  await expect(row.getByText(dose,{exact:true})).toBeVisible();
+  const link=row.getByRole('link',{name:'Watch demonstration on YouTube: '+title});
+  await expect(link).toHaveAttribute('href','https://www.youtube.com/watch?v='+id);
+  await expect(link).toHaveAttribute('rel','noopener noreferrer');
+  await expect(link).toHaveAttribute('target','_blank');
+ }
+ await expect(list.getByRole('listitem').filter({hasText:'Calf raise'}).getByRole('link')).toHaveCount(0);
+ await expect(dialog.getByText('https://youtu.be/'+note,{exact:false})).toBeVisible();
+ await expect(dialog.getByRole('link')).toHaveCount(3);
+ await expect(dialog.getByRole('link',{name:/Watch workout video/})).toHaveAttribute('href','https://www.youtube.com/watch?v='+workout);
+ await expect(dialog.locator('iframe, video')).toHaveCount(0);
+ expect(videos).toEqual([]);
+ assertOfflineSafe(mock);
+});

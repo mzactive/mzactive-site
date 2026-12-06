@@ -1,4 +1,7 @@
-/* MZA original bilingual exercise-name index. No third-party media. */
+/* MZA original bilingual exercise-name index. Linked demonstrations only; no copied media.
+ * NASM Exercise Library (nasm.org/resource-center/exercise-library/):
+ * Goblet squat (goblet-squat), Bulgarian split squat (bulgarian-split-squat), and Push-up (push-up).
+ */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MZAExerciseLibrary=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const categories={strength:['Strength','القوة'],core:['Core','الجذع'],run:['Running','الجري'],mobility:['Mobility','المرونة'],bike:['Cycling','الدراجات'],swim:['Swimming','السباحة'],recovery:['Recovery','الاستشفاء']};
@@ -6,6 +9,7 @@ const sport={strength:'strength',core:'strength',run:'run',mobility:'recovery',b
 const catalog=[
  {
   "id": "mza-1",
+  "videoId": "nfX7IFK9UNI",
   "category": "strength",
   "en": "Goblet squat",
   "ar": "القرفصاء بالدمبل",
@@ -94,6 +98,7 @@ const catalog=[
  },
  {
   "id": "mza-12",
+  "videoId": "hbw7hdyOpq0",
   "category": "strength",
   "en": "Bulgarian split squat",
   "ar": "القرفصاء البلغارية",
@@ -174,6 +179,7 @@ const catalog=[
  },
  {
   "id": "mza-22",
+  "videoId": "WDIpL0pjun0",
   "category": "strength",
   "en": "Push-up",
   "ar": "تمرين الضغط",
@@ -669,8 +675,73 @@ const catalog=[
   "equipment": "None / بدون معدات"
  }
 ];
-const normalize=s=>String(s||'').normalize('NFKD').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').toLowerCase().trim();
-function search(query,category='all',items=catalog){const words=normalize(query).split(/\s+/).filter(Boolean);return items.filter(x=>(category==='all'||x.category===category)&&words.every(w=>normalize([x.en,x.ar,x.muscle,x.equipment,...(categories[x.category]||[])].join(' ')).includes(w)));}
+// Common coaching shorthand is an index, not a new exercise or a prescription.
+const aliases={
+  'mza-2':['air squat','body weight squat','سكوات وزن الجسم'],
+  'mza-3':['back squat','سكوات خلفي'],
+  'mza-4':['سكوات أمامي'],
+  'mza-5':['RDL','رفعة رومانية','ديدلفت روماني'],
+  'mza-6':['dead lift','ديدلفت تقليدي'],
+  'mza-7':['single leg RDL','SL RDL','رفعة رومانية بساق واحدة'],
+  'mza-8':['stepup','box step up'],
+  'mza-12':['BSS','rear foot elevated split squat','RFESS','سكوات بلغاري'],
+  'mza-13':['standing heel raise','رفع السمانة واقفاً'],
+  'mza-14':['seated heel raise','رفع السمانة جالساً'],
+  'mza-16':['hip bridge','جسر الحوض'],
+  'mza-20':['hamstring curl'],
+  'mza-22':['pushup','press-up','ضغط أرضي'],
+  'mza-26':['DB shoulder press','DB OHP','ضغط كتف بالدامبل'],
+  'mza-31':['pullup','عقلة'],
+  'mza-35':["farmer's walk",'حمل المزارع'],
+  'mza-36':['front plank','بلانك أمامي'],
+  'mza-37':['lateral plank','بلانك جانبي'],
+  'mza-44':['easy aerobic run','جري مريح','جري خفيف'],
+  'mza-45':['long distance run','الجري الطويل'],
+  'mza-46':['tempo','تمبو'],
+  'mza-47':['threshold reps','LT intervals','L.T. intervals','lactate threshold intervals','فترات عتبة اللاكتات'],
+  'mza-48':['track intervals','track reps','فترات المضمار'],
+  'mza-49':['hill reps','uphill repeats','تكرارات المرتفعات','تكرارات الصعود'],
+  'mza-50':['running strides','تسارعات قصيرة'],
+  'mza-51':['recovery jog','جري استشفائي'],
+  'mza-52':['speed play','فارتليك'],
+  'mza-54':['high knee drill','رفع الركبتين'],
+  'mza-55':['askip','a skip','تمرين التخطي'],
+  'mza-58':['posterior thigh stretch','إطالة خلف الفخذ'],
+  'mza-63':['dynamic leg swings','مرجحة الساقين'],
+  'mza-64':['T-spine rotation','دوران العمود الصدري'],
+  'mza-65':['cat-camel','تمرين القطة والبقرة'],
+  'mza-68':['calf foam rolling','أسطوانة السمانة'],
+  'mza-70':['bike intervals','فترات الدراجة'],
+  'mza-71':['long bike ride','ركوب طويل للدراجة'],
+  'mza-74':['front crawl','زحف أمامي'],
+  'mza-76':['kick board','لوح الركل'],
+  'mza-82':['rest','يوم راحة كامل']
+};
+const normalize=value=>String(value??'').normalize('NFKD')
+  .replace(/\p{M}/gu,'')
+  .replace(/[\u0640\u200c\u200d]/g,'')
+  .replace(/ى/g,'ي')
+  .replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)%16))
+  .toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function search(query,category='all',items=catalog){
+  const term=normalize(query);
+  const selected=items.filter(x=>category==='all'||x.category===category);
+  // Keep browse order for an empty query; punctuation alone should not return the catalog.
+  if(!term)return String(query??'').trim()?[]:selected;
+  const words=term.split(/\s+/);
+  const contains=(fields)=>words.every(word=>fields.some(field=>field.includes(word)));
+  return selected.map((item,index)=>{
+    const names=[item.en,item.ar].map(normalize);
+    const shorthand=(Object.hasOwn(aliases,item.id)?aliases[item.id]:[]).map(normalize);
+    if(names.includes(term))return {item,index,score:0};
+    if(shorthand.includes(term))return {item,index,score:1};
+    if(contains(names))return {item,index,score:2};
+    if(contains([...names,...shorthand]))return {item,index,score:3};
+    const metadata=[item.muscle,item.equipment,...(categories[item.category]||[])].map(normalize);
+    if(contains([...names,...shorthand,...metadata]))return {item,index,score:4};
+    return null;
+  }).filter(Boolean).sort((a,b)=>a.score-b.score||a.index-b.index).map(row=>row.item);
+}
 function format(item,values,arabic=false){const text=(en,ar)=>arabic?ar:en;const parts=[];for(const [key,en,ar,suffix] of [['sets','sets','مجموعات',''],['reps','reps','تكرارات',''],['weight','weight','الوزن',' kg'],['distance','distance','المسافة',' km'],['duration','duration','المدة',' min'],['pace','pace','الوتيرة',' /km'],['rest','rest','الراحة',' sec']]){const v=String(values[key]||'').trim();if(v)parts.push(text(en,ar)+': '+v+suffix);}return (arabic?item.ar:item.en)+(parts.length?' — '+parts.join(' · '):'')+(values.notes?.trim()?' — '+values.notes.trim():'');}
 return {catalog,categories,sport,search,format};
 });

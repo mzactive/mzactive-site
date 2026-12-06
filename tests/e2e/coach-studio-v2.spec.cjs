@@ -182,3 +182,70 @@ test('weekly summary separates private plans and actual athlete records',async({
  await page.locator('[data-screen=progress]').click();await expect(summary).toBeVisible();
  await page.locator('#lang').click();await expect(summary).toContainText('المسافة المسجلة');
 });
+
+test('a coach moves a draft on mobile and repeats the week without sending', async ({page}) => {
+ const mock=await open(page); await choose(page);
+ const grid=page.locator('#calendarGrid'), days=grid.locator('.day'), dlg=page.locator('#dialog');
+ const card=()=>grid.getByRole('button',{name:/Easy progression/});
+ await days.nth(0).getByRole('button',{name:'+ Workout',exact:true}).click();
+ await dlg.getByLabel('Coach instructions').fill('Easy progression');
+ await dlg.getByRole('button',{name:'Save workout',exact:true}).click();
+ await expect(days.nth(0).getByText('Easy progression')).toBeVisible();
+ await card().click();
+ await dlg.getByLabel('Workout day').selectOption({index:2});
+ await dlg.getByRole('button',{name:'Save workout',exact:true}).click();
+ await expect(days.nth(0).getByText('Easy progression')).toHaveCount(0);
+ await expect(days.nth(2).getByText('Easy progression')).toBeVisible();
+ await page.getByRole('button',{name:'Repeat draft week',exact:true}).click();
+ await dlg.getByRole('button',{name:'Create draft copy',exact:true}).click();
+ await expect(page.getByText('Week copied as a draft. Nothing was sent.')).toBeVisible();
+ await expect(days.nth(2).getByText('Easy progression')).toBeVisible();
+ await page.getByRole('button',{name:'Previous week'}).click();
+ await expect(days.nth(2).getByText('Easy progression')).toBeVisible();
+ expect(mock.calls.filter(c=>c.method==='POST'&&c.path.includes('/api/dashboard/programs'))).toHaveLength(0);
+ await page.locator('#lang').click();
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ await expect(page.getByRole('button',{name:'تكرار مسودة الأسبوع',exact:true})).toBeVisible();
+ assertOfflineSafe(mock);
+});
+
+test('mobile coach sets a program deadline and returns to its athlete week', async ({page}) => {
+ const mock=await open(page); await choose(page);
+ await page.getByRole('button',{name:'Next week'}).click();
+ await page.getByRole('button',{name:'Set deadline',exact:true}).click();
+ const dlg=page.locator('#dialog');
+ await dlg.getByLabel('Send by',{exact:true}).fill(localDate());
+ await dlg.getByRole('button',{name:'Save deadline',exact:true}).click();
+ await expect(dlg).toBeHidden();
+ await page.reload(); await choose(page);
+ await page.locator('[data-screen=athletes]').click();
+ const queue=page.locator('#programDeadlines');
+ await expect(queue.getByRole('heading',{name:'Programs to send (1)'})).toBeVisible();
+ await expect(queue.getByText('Alex Runner',{exact:true})).toBeVisible();
+ await expect(queue.getByText('Sam Athlete',{exact:true})).toHaveCount(0);
+ await queue.getByRole('button',{name:'Open calendar',exact:true}).click();
+ await expect(page.locator('#athleteSelect')).toHaveValue('conn-a');
+ await expect(page.getByRole('button',{name:'Edit deadline',exact:true})).toBeVisible();
+ await page.locator('#lang').click();
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ await expect(page.getByRole('button',{name:'تعديل الموعد',exact:true})).toBeVisible();
+ expect(mock.calls.filter(c=>c.method==='POST'&&c.path.includes('/api/dashboard/programs'))).toHaveLength(0);
+ assertOfflineSafe(mock);
+});
+
+test('official library exercise carries its demonstration into the assigned workout',async({page})=>{
+ const mock=await open(page,{overrides:{'POST /api/dashboard/programs':json({id:program},201),['POST /api/dashboard/programs/'+program+'/send']:json({sent:true,program_id:program})}});
+ await choose(page); await create(page); await page.locator('#calendarGrid').getByText('Strength A').click();
+ const d=page.locator('#dialog'); await d.locator('details').filter({hasText:'Exercise library'}).evaluate(x=>x.open=true);
+ const link='https://www.youtube.com/watch?v=nfX7IFK9UNI';
+ await expect(d.getByRole('link',{name:/Preview video/})).toHaveAttribute('href',link);
+ await d.getByRole('button',{name:'Close',exact:true}).click();
+ await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();
+ await d.getByLabel('Athlete phone (required by current program API)').fill('+97455555555');
+ await d.getByRole('button',{name:'Publish to athlete'}).click();
+ await expect(d).toBeHidden();
+ const data=mock.calls.find(c=>c.method==='POST'&&c.path==='/api/dashboard/programs');
+ const details=data.body.weeks[0].sessions[0].details;
+ expect(details).toContain('Goblet squat'); expect(details).toContain('sets: 3'); expect(details).toContain(link);
+ assertOfflineSafe(mock);
+});
