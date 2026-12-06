@@ -27,7 +27,7 @@ for (const lang of ['en', 'ar']) {
     const card = page.locator('#coach-' + id);
     const label = coach.city + ', ' + coach.country;
     await expect(card.getByText(label, { exact: true })).toBeVisible();
-    await page.locator('#editSearch').click();
+    await page.locator('#advancedFilters summary').click();
     await page.locator('#locationSearch').fill(label);
     await page.locator('#searchForm button[type="submit"]').click();
     await expect(page).toHaveURL(/coaches\.html\?/);
