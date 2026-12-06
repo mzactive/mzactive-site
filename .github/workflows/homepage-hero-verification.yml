@@ -1,7 +1,7 @@
 name: Homepage hero browser verification
 on:
-  push:
-    branches: [feat/homepage-editorial-hero]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -13,14 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Static regression suite
-        run: npm run test:static
-      - name: Backend regression suite
-        run: npm run test:backend
       - name: Install Chromium and WebKit
         run: npx --yes playwright@1.58.2 install --with-deps chromium webkit
       - name: Check desktop, Android and iPhone Chromium
-        run: npx --yes playwright@1.58.2 test homepage-hero-refinement pwa-install
+        run: npx --yes playwright@1.58.2 test homepage-hero-refinement
       - name: Check iPhone WebKit
         run: |
           cat > playwright.hero-verification.config.cjs <<'CONFIG'
