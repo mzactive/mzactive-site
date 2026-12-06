@@ -28,6 +28,15 @@ test('hero renders the two-part headline and responsive artwork without overflow
   await expect.poll(() => image.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   await expect.poll(() => image.evaluate((img) => img.currentSrc)).toMatch(/mzactive-hero-sled-\d+w\.webp$/);
 
+  const downloads = await page.evaluate(() =>
+    performance.getEntriesByType('resource')
+      .filter((entry) => entry.name.includes('/mzactive-hero-sled-'))
+      .map((entry) => entry.decodedBodySize)
+  );
+  expect(downloads).toHaveLength(1);
+  expect(downloads[0]).toBeGreaterThan(0);
+  expect(downloads[0]).toBeLessThanOrEqual(120 * 1024);
+
   const layout = await page.locator('.hero').evaluate((hero) => {
     const art = hero.querySelector('.hero-image').getBoundingClientRect();
     const title = hero.querySelector('h1').getBoundingClientRect();
@@ -59,7 +68,7 @@ test('Arabic uses localized content, RTL button order and an English toggle', as
   const positions = await links.evaluateAll((items) => items.map((link) => link.getBoundingClientRect().left));
   expect(positions[0]).toBeGreaterThan(positions[1]);
   expect(positions[2]).toBeGreaterThan(positions[3]);
-  await page.locator('.lang-toggle').click();
+  await page.getByRole('banner').getByRole('button', { name: /English/ }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.locator('.hero h1')).toHaveText('Find Your Coach. Elevate Your Performance.');
 });
