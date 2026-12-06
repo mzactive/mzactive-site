@@ -53,13 +53,42 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
  .quick-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
  .quick-form .btn{grid-column:1/-1;width:100%}
 }
+
+.run-iq-modes{display:flex;gap:.4rem;flex-wrap:wrap;margin:6px 0 10px}
+.run-iq-modes button{appearance:none;min-height:40px;padding:.4rem .7rem;background:#07151f;color:var(--text);border:1px solid #658181;border-radius:6px;font-weight:700;cursor:pointer}
+.run-iq-modes button[aria-pressed=true]{background:#f3deb5;color:#122f31;border-color:#f3deb5}
+.run-iq-modes button:focus-visible,.race-detail summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(0,1.2fr) auto}
+.race-result table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.95em}
+.race-result th,.race-result td{border-bottom:1px solid #2b4658;padding:.36em .15em;text-align:start;overflow-wrap:anywhere}
+.race-result td{font-variant-numeric:tabular-nums;color:#f3deb5}
+.race-result thead th{color:var(--muted);font-size:.86em}
+.race-comparison th:first-child{width:25%}.race-comparison td,.race-comparison thead th:not(:first-child){font-size:.8em}
+.race-result small{display:block;color:var(--muted);margin:.4rem 0}
+.race-detail{margin-block-start:.7rem}.race-detail summary{cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.race-detail h3{margin:.75rem 0 .2rem;font-size:.95em}
+.race-detail .field{max-width:15rem;margin:.35rem 0}
+.run-iq-race-mode #assessment,.run-iq-race-mode #resultsSection,.run-iq-race-mode #signupSection,.run-iq-race-mode #coachSection,.run-iq-race-mode #planSection{display:none}
+@media(max-width:620px){
+ header .nav{min-height:62px;gap:.55rem;padding:.3rem 0}
+ header .brand{flex:none}header .brand img{width:108px}
+ header .main-nav{min-width:0;flex:1;flex-wrap:wrap;gap:0 .65rem;justify-content:flex-end;overflow:visible}
+ header .main-nav a{padding:.2rem 0;font-size:11px}
+ .race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(0,1.2fr)}
+ .race-form .btn{white-space:normal}
+}
 </style>
 </head>
 <body data-language-skip>
 <header><div class="wrap nav"><a class="brand" href="index.html"><img src="assets/brand/mzactive-logo.webp" alt="MZ Active"></a><nav class="main-nav" aria-label="Primary navigation"><a href="index.html" data-en="Home" data-ar="الرئيسية">Home</a><a href="coaches.html" data-en="Find a Coach" data-ar="ابحث عن مدرب">Find a Coach</a><a href="pacer.html" data-en="Pacers" data-ar="المرافقون">Pacers</a><a href="run-iq.html" aria-current="page" data-en="MZA Run IQ" data-ar="MZA Run IQ">MZA Run IQ</a></nav></div></header>
 <main>
-<section class="hero quick-start" aria-labelledby="quickTitle"><div class="wrap hero-inner">
+<section class="hero quick-start" id="runIqHero" aria-labelledby="quickTitle"><div class="wrap hero-inner">
  <div class="eyebrow">MZA RUN IQ</div>
+ <nav class="run-iq-modes" id="runIqModes" aria-label="Run IQ calculators">
+  <button type="button" id="modeEasy" aria-pressed="true" aria-controls="easyPaceMode">Easy-run pace</button>
+  <button type="button" id="modeRace" aria-pressed="false" aria-controls="racePaceMode">Race finish time</button>
+ </nav>
+ <div id="easyPaceMode">
  <h1 id="quickTitle">Find your easy-run pace</h1>
  <p class="hero-copy" id="quickLead">Enter a recent race result to get an easy-run pace range. No account needed.</p>
  <form class="quick-form" id="quickPaceForm">
@@ -74,6 +103,32 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
   <h2 id="quickResultTitle">Suggested easy-run pace</h2><div class="quick-numbers"><strong><bdi id="quickEasyRange"></bdi></strong></div>
   <p id="quickNote"></p>
  </section>
+
+ </div>
+ <div id="racePaceMode" hidden>
+  <h1 id="raceCalcTitle">Calculate your finish time</h1>
+  <p class="hero-copy" id="raceCalcLead">Enter a pace to see finish times for six race distances.</p>
+  <form class="quick-form race-form" id="racePaceForm" aria-describedby="racePaceStatus" novalidate>
+   <div class="field"><label id="paceMinutesLabel" for="paceMinutes">Minutes</label><input id="paceMinutes" inputmode="numeric" maxlength="2" dir="ltr" placeholder="5" required></div>
+   <div class="field"><label id="paceSecondsLabel" for="paceSeconds">Seconds</label><input id="paceSeconds" inputmode="numeric" maxlength="2" dir="ltr" value="00" required></div>
+   <div class="field"><label id="paceUnitsLabel" for="paceUnit">Pace unit</label><select id="paceUnit"><option id="paceKm" value="km">min/km</option><option id="paceMi" value="mi">min/mi</option></select></div>
+   <button type="submit" class="btn" id="calculateRace">Calculate finish times</button>
+  </form>
+  <p class="status quick-status" id="racePaceStatus" role="status"></p>
+  <section id="racePaceResults" class="quick-result race-result" tabindex="-1" aria-labelledby="raceTimesTitle" hidden>
+   <h2 id="raceTimesTitle">Finish times at this pace</h2><p><bdi id="racePaceSummary"></bdi></p>
+   <table aria-labelledby="raceTimesTitle"><thead><tr><th id="raceTimesDistance" scope="col">Distance</th><th id="raceTimesFinish" scope="col">Finish time</th></tr></thead><tbody id="raceFinishRows"></tbody></table>
+   <small id="raceMathNote">Assumes a constant pace. Not a prediction of race performance.</small>
+   <details class="race-detail" id="racePaceDetails">
+    <summary id="moreRaceDetails">Splits and nearby paces</summary>
+    <h3 id="paceCompareTitle">Compare nearby paces</h3>
+    <table class="race-comparison" aria-labelledby="paceCompareTitle"><thead><tr id="raceCompareHead"><th id="compareDistance" scope="col">Distance</th></tr></thead><tbody id="raceCompareRows"></tbody></table>
+    <h3 id="splitsTitle">Split times</h3>
+    <div class="field"><label id="splitDistanceLabel" for="splitDistance">Distance for splits</label><select id="splitDistance"><option value="5k">5 km</option><option value="10k" selected>10 km</option><option value="10mi">10 miles</option><option value="half">Half marathon</option><option value="marathon">Marathon</option><option value="50k">50 km</option></select></div>
+    <table aria-labelledby="splitsTitle"><thead><tr><th id="splitMarker" scope="col">Point</th><th id="splitTime" scope="col">Elapsed time</th></tr></thead><tbody id="raceSplitRows"></tbody></table>
+   </details>
+  </section>
+ </div>
 </div></section>
 
 <section class="section" id="assessment"><div class="wrap"><details class="full-assessment" id="fullAssessment">
@@ -108,6 +163,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 <section class="section"><div class="wrap card"><h2 id="privacyTitle"></h2><p class="lead" id="privacyCopy"></p><div id="shareList"></div></div></section>
 </main>
 <script src="assets/js/site-language.js?v=20261128a" defer></script>
+<script src="assets/js/run-iq-race-pace.js?v=20261206" defer></script>
 <script>
 (() => {
   'use strict';
