@@ -1,0 +1,24 @@
+.community-page .qrc {max-width:1080px;margin:28px auto 44px;scroll-margin-block-start:18px;color:#173731}
+.community-page .qrc-quick {max-width:1080px;margin:0 auto 14px}
+.community-page .qrc-quick a {display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #bdad81;border-radius:8px;color:#18413e;background:#faf7ee;font-weight:700}
+.community-page .qrc-intro {padding:clamp(20px,4vw,42px);background:#092e35;color:#fff;border-radius:16px 16px 0 0}
+.community-page .qrc-kicker {font-size:.78rem;letter-spacing:.09em;font-weight:700;color:#e9d7a8;margin:0 0 6px}
+.community-page .qrc h2 {font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0;color:#fff}
+.community-page .qrc-intro p:not(.qrc-kicker) {max-width:65ch;color:#edf2ed}
+.community-page .qrc-intro #qrc-share-status:empty,.community-page .qrc-public #qrc-status:empty {display:none}
+.community-page .qrc-actions {display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.community-page .qrc button {min-height:44px;padding:8px 14px;border:1px solid #265550;border-radius:8px;background:#fff;color:#17433c;font:inherit;font-weight:700;cursor:pointer}
+.community-page .qrc #qrc-organizer {background:#e9d7a8;color:#092e35;border-color:#e9d7a8}
+.community-page .qrc button:disabled {opacity:.65;cursor:wait}
+.community-page .qrc :focus-visible,.community-page .qrc-quick a:focus-visible {outline:3px solid #9c6818;outline-offset:3px}
+.community-page .qrc-public {padding:clamp(14px,3vw,28px);border:1px solid #ccd9d1;border-top:0;border-radius:0 0 16px 16px;background:#f4f8f4}
+.community-page .qrc-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;margin-block:10px}
+.community-page .qrc-grid article {display:grid;gap:4px;align-content:start;min-width:0;padding:14px;background:#fff;border:1px solid #ccd9d1;border-radius:10px;overflow-wrap:anywhere}
+.community-page .qrc-grid article :is(h4,p) {margin:0}
+.community-page .qrc-grid article small {color:#4b675e}
+.community-page .qrc-grid article a {display:inline-flex;align-items:center;min-height:40px;color:#184a42;font-weight:700;justify-self:start}
+.community-page .qrc-directory {margin-top:20px}
+.community-page .qrc-directory label {flex:0 1 320px}
+.community-page .qrc input {min-height:44px;background:#fff;color:#173731;border:1px solid #52756a;border-radius:8px}
+.community-page .qrc #qrc-share-link {margin-top:8px}
+.community-page .qrc #qrc-updates-section {margin:20px 0 0}

@@ -376,6 +376,9 @@ function defaultApiHandler(ctx, state) {
     return json({ updated: true });
   }
 
+  if (urlPath === '/api/community/qatar-running' && method === 'GET') {
+    return json({ clubs: [], events: [], updates: [], next_offset: null });
+  }
   if (urlPath === '/api/communities' && method === 'GET') {
     let list = state.communities;
     const q = (ctx.query.q || '').toLowerCase();

@@ -228,8 +228,51 @@ async function communityDetail(env, api, request, community, user) {
   });
 }
 
+// The first version uses public, self-listed clubs. Do not infer affiliation
+// from a club name, or expose private clubs, user identifiers or online links.
+const QATAR_LOCATIONS = ["qatar", "قطر", "doha", "الدوحة", "دوحة", "lusail", "لوسيل",
+  "al rayyan", "الريان", "al wakrah", "الوكرة", "al khor", "الخور", "al daayen", "الظعاين",
+  "al shamal", "الشمال", "umm salal", "أم صلال", "al sheehaniya", "الشحانية",
+  "education city", "المدينة التعليمية", "the pearl", "اللؤلؤة", "aspire", "أسباير"];
+
+async function qatarRunningHub(request, env, url, api) {
+  const locationKey = "lower(trim(replace(c.location,'،',',')))";
+  const where = `c.status='active' AND c.visibility='public' AND c.sport='running' AND
+    (exists (SELECT 1 FROM json_each(?) l WHERE l.value=${locationKey}) OR
+     instr(','||replace(${locationKey},', ', ',')||',',',qatar,')>0 OR
+     instr(','||replace(${locationKey},', ', ',')||',',',قطر,')>0)`;
+  const locations = JSON.stringify(QATAR_LOCATIONS);
+  const page = Math.max(0, Math.min(1000, Number.parseInt(url.searchParams.get("offset"), 10) || 0));
+  const q = api.text(url.searchParams.get("q"), 80);
+  const size = 18;
+  const clubRows = await env.DB.prepare(`SELECT c.id,c.name,c.location,substr(c.description,1,180) AS description
+    FROM communities c WHERE ${where}
+    AND (?='' OR instr(lower(c.name),lower(?))>0 OR instr(lower(c.location),lower(?))>0)
+    ORDER BY c.name COLLATE NOCASE,c.id LIMIT ? OFFSET ?`)
+    .bind(locations, q, q, q, size + 1, page).all();
+  const items = clubRows.results || [];
+  const result = { clubs: items.slice(0, size), next_offset: items.length > size ? page + size : null };
+  if (q || page) return api.reply(request, env, result);
+  const now = api.now();
+  const until = new Date(Date.parse(now) + 30 * 86400000).toISOString();
+  const activePosts = `FROM community_posts p JOIN communities c ON c.id=p.community_id
+    WHERE ${where} AND p.status='published' AND p.visibility='public' AND p.cancelled_at IS NULL AND p.sport='running'`;
+  const [events, updates] = await Promise.all([
+    env.DB.prepare(`SELECT c.id AS club_id,c.name AS club_name,p.title,p.starts_at,p.location
+      ${activePosts} AND p.kind IN ('event','group_session') AND p.starts_at>=? AND p.starts_at<?
+      AND length(trim(p.location))>0 AND instr(p.location,'://')=0
+      ORDER BY p.starts_at,p.id LIMIT 20`).bind(locations, now, until).all(),
+    env.DB.prepare(`SELECT c.id AS club_id,c.name AS club_name,p.title,substr(p.body,1,220) AS summary
+      ${activePosts} AND p.kind='post' AND EXISTS (SELECT 1 FROM community_group_members m
+        WHERE m.community_id=c.id AND m.user_id=p.author_user_id AND m.status='active' AND m.role IN ('owner','moderator'))
+      ORDER BY coalesce(p.published_at,p.created_at) DESC,p.id LIMIT 8`).bind(locations).all(),
+  ]);
+  return api.reply(request, env, { ...result, events: events.results || [], updates: updates.results || [] });
+}
+
 export async function handleCommunityGroupsApi(request, env, url, api) {
   const path = url.pathname, method = request.method;
+  if (path === "/api/community/qatar-running" && method === "GET") return qatarRunningHub(request, env, url, api);
   const user = await api.currentUser(request, env);
 
   // These routes are intercepted before the legacy admin dispatcher, so apply
