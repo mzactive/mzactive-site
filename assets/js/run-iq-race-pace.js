@@ -110,7 +110,7 @@
       for(const offset of OFFSETS)cell(head,'th',clock(pace+offset>0?pace+offset:null),'col',offset===0);
     }
     for(const [i,race] of RACES.entries()){
-      const tr=addPart(body,'tr',undefined,'race-race-entry'+(i%2?' race-striped':''));
+      const tr=addPart(body,'tr',undefined,'race-race-entry'+(i%2?' race-alt-row':''));
       const entry=addPart(tr,nearby?'th':'td',undefined,'race-entry-cell');
       if(nearby)entry.scope='row';else entry.colSpan=2;
       const name=raceName(race),time=clock(elapsed(pace,race[1],unit)),detailId=id+'-'+race[0]+'-splits';
