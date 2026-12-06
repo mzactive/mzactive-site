@@ -6,7 +6,7 @@ const path=require('node:path');
 const source=require('node:fs').readFileSync(path.join(__dirname,'../assets/js/coach-studio-v2.js'),'utf8');
 const start=source.indexOf("$('classic').onclick");
 assert(start>0,'expected Coach Studio boot handler');
-function harness({lang='en',writeBlocked=false}={}){
+function harness({lang='en',writeBlocked=false,fetch}={}){
  const records=new Map(),storage=new Map();
  class Element{
   constructor(tag='div'){this.tag=tag;this.children=[];this.classList={add(){},remove(){},toggle(){}};this.open=false;}
@@ -18,12 +18,12 @@ function harness({lang='en',writeBlocked=false}={}){
  }
  const document={documentElement:{lang},createElement:tag=>new Element(tag),getElementById(id){if(!records.has(id))records.set(id,new Element());return records.get(id)}};
  const localStorage={getItem:k=>storage.get(k),setItem(k,v){if(writeBlocked)throw Error('quota');storage.set(k,v)}};
- const sandbox={document,localStorage,window:{MZActiveAuth:{token:()=> 'test-token'}}};
+ const sandbox={document,localStorage,fetch,window:{MZActiveAuth:{token:()=> 'test-token'}}};
  vm.runInNewContext(source.slice(0,start)+`
   owner='coach-1';session='test-token';week='2026-12-07';selected='link-1';
   const active=[{id:'link-1',athlete_user_id:'athlete-1',athlete_name:'Runner 1'},{id:'link-2',athlete_user_id:'athlete-2',athlete_name:'Runner 2'}];connections=active;
   render=()=>{};
-  globalThis.testStudio={pendingDeadlines,deadlineState,editDeadline,renderDeadlineQueue,renderCalendarDeadline,dueDateOK,
+  globalThis.testStudio={loadAccountDeadlines,pendingDeadlines,deadlineState,editDeadline,renderDeadlineQueue,renderCalendarDeadline,dueDateOK,
    current:()=>({week,selected}),athletes:active,drafts,adjustAthletes(value){connections=value},
    setPrograms(value){programs=value},setOwner(value){owner=value},expire(){session='expired'}};
  })();`,sandbox);
@@ -76,4 +76,36 @@ test('expired session and blocked browser storage do not store a deadline',()=>{
   const form=h.dialog.children.at(-1);submit(form);assert.equal(h.storage.size,0);assert.equal(h.dialog.open,true);
   if(storageBlocked)assert.match(form.children.at(-1).textContent,/could not save your deadline/);
  }
+});
+
+test('a saved deadline follows the coach across devices and stale browser dates never overwrite it',async()=>{
+ let row=null;const calls=[];
+ const network=async(path,init)=>{
+  calls.push(init.method);
+  if(init.method==='GET')return {ok:true,json:async()=>({deadlines_version:1,deadlines:row?[row]:[]})};
+  const b=JSON.parse(init.body);
+  if((row?.revision||0)!==b.expected_revision)return {ok:false,status:409,json:async()=>({error:'deadline_conflict'})};
+  row={connection_id:'link-1',week_start:week,due_date:b.due_date,revision:(row?.revision||0)+1};
+  return {ok:true,json:async()=>row};
+ };
+ const a=harness({fetch:network}),b=harness({fetch:network,lang:'ar'});
+ a.storage.set(id,JSON.stringify({'link-1|2026-12-07':'2026-12-04'}));
+ await a.loadAccountDeadlines();
+ assert.deepEqual(calls,['GET']); // Never upload old browser data without a save.
+ assert.equal(a.pendingDeadlines()[0].date,'2026-12-04');
+ a.editDeadline(a.athletes[0],week);
+ let f=a.dialog.children.at(-1);
+ assert.match(f.children[2].textContent,/On this browser only/);
+ await submit(f);
+ assert.equal(row.revision,1);
+ await b.loadAccountDeadlines();
+ assert.equal(b.pendingDeadlines()[0].date,'2026-12-04');
+ b.editDeadline(b.athletes[0],week);f=b.dialog.children.at(-1);
+ assert.match(f.children[2].textContent,/خاصة بحسابك/);
+ f.children[1].children[1].value='2026-12-05';await submit(f);
+ a.editDeadline(a.athletes[0],week);f=a.dialog.children.at(-1);
+ f.children[1].children[1].value='2026-12-03';await submit(f);
+ assert.match(f.children[4].textContent,/changed elsewhere/);
+ assert.equal(a.pendingDeadlines()[0].date,'2026-12-05');
+ assert.equal(row.due_date,'2026-12-05');
 });
