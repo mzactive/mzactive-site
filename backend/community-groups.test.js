@@ -408,5 +408,24 @@ test('Qatar running hub aggregates public club meetings and organizer updates on
   const noMatch = await call('community/qatar-running?q=%25');
   assert.deepEqual(noMatch.clubs, []);
   assert.equal((await call('community/qatar-running', 'GET', undefined, owner.token)).clubs.length, 2);
+  const firstQatarDay = new Date(Date.parse(starts_at) + 3 * 3600000).toISOString().slice(0,10);
+  const filtered = await call('community/qatar-running?view=runs&day=' + firstQatarDay + '&place=Public+park');
+  assert.deepEqual(filtered.events.map(row => row.id), [published.id]);
+  const wrongPlace = await call('community/qatar-running?view=runs&place=nowhere');
+  assert.deepEqual(wrongPlace.events, []);
+  assert.equal((await call('community/qatar-running?view=runs&day=2026-02-30', 'GET', undefined, undefined, 400)).error, 'invalid_day');
+  const detail = await call('community/qatar-running/clubs/' + one.id);
+  assert.equal(detail.club.name, one.name);
+  assert.equal(detail.club.rules, 'Be kind and respect the group.');
+  assert.deepEqual(detail.events.map(row => row.id), [published.id]);
+  assert.deepEqual(detail.posts.map(row => row.title), ['Fixture organizer bulletin']);
+  for (const key of ['author_user_id', 'owner_user_id', 'members', 'email', 'online_details']) {
+    assert.ok(!JSON.stringify(detail).includes(key));
+  }
+  assert.equal((await call('community/qatar-running/clubs/' + privateClub.id, 'GET', undefined, owner.token, 404)).error, 'club_not_found');
+  await call('community/qatar-running/clubs/' + overseas.id, 'GET', undefined, undefined, 404);
+  await call('community/qatar-running/clubs/' + differentSport.id, 'GET', undefined, undefined, 404);
+  db.prepare("UPDATE communities SET visibility='private' WHERE id=?").run(one.id);
+  await call('community/qatar-running/clubs/' + one.id, 'GET', undefined, undefined, 404);
   assert.ok(published.id);
 });

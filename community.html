@@ -103,7 +103,7 @@
   <meta name="apple-mobile-web-app-title" content="MZA">
   <script src="/assets/js/pwa-register.js?v=20261128a" defer></script>
   <link rel="stylesheet" href="assets/css/community-signup.css?v=20261125-simple">
-  <link rel="stylesheet" href="assets/css/qatar-running-clubs.css?v=1">
+  <link rel="stylesheet" href="assets/css/qatar-running-clubs.css?v=2">
 <style>#privateSportsEditor>summary{cursor:pointer;font-weight:700;padding:12px 0;color:#17342e}#privateSportsEditor .sports-form{max-width:680px;margin:10px auto}#privateSportsEditor .sports-extra{border:1px solid #dce4df;border-radius:10px;padding:12px;margin:12px 0}#privateSportsEditor .sports-extra summary{cursor:pointer;font-weight:600}#privateSportsEditor .member-photo-row{flex-wrap:wrap}</style></head>
 <body class="community-page">
 <script src="assets/js/language-preference.js?v=20261120c"></script>
@@ -214,7 +214,7 @@
     <div class="qrc-intro">
       <p class="qrc-kicker" data-en="MZACTIVE · QATAR" data-ar="إم زد أكتيف · قطر">MZACTIVE · QATAR</p>
       <h2 id="qrc-title" data-en="Qatar Running Clubs" data-ar="نوادي الجري في قطر">Qatar Running Clubs</h2>
-      <p data-en="One place for local club runs, meetups and updates. Each club keeps its own name." data-ar="مكان واحد لخرجات الجري واللقاءات وأخبار الأندية. ويحتفظ كل نادٍ باسمه.">One place for local club runs, meetups and updates. Each club keeps its own name.</p>
+      <p data-en="Discover Qatar’s running communities. Every club has its own page, people and runs." data-ar="اكتشف مجتمعات الجري في قطر. لكل نادٍ صفحته وأعضاؤه ولقاءاته.">Discover Qatar’s running communities. Every club has its own page, people and runs.</p>
       <div class="qrc-actions">
         <button type="button" id="qrc-organizer" data-en="Add your running club" data-ar="أضف نادي الجري الخاص بك">Add your running club</button>
         <button type="button" id="qrc-share" data-en="Copy invitation link" data-ar="انسخ رابط الدعوة">Copy invitation link</button>
@@ -228,9 +228,6 @@
     <div class="qrc-public">
       <p id="qrc-status" role="status" aria-live="polite"></p>
       <button type="button" id="qrc-retry" hidden data-en="Try again" data-ar="حاول مجددًا">Try again</button>
-      <h3 data-en="Upcoming club runs" data-ar="خرجات الأندية القادمة">Upcoming club runs</h3>
-      <div id="qrc-events" class="qrc-grid" data-user-content></div>
-      <p id="qrc-no-events" hidden data-en="No public club runs are scheduled in the next 30 days." data-ar="لا توجد خرجات عامة للأندية خلال الثلاثين يومًا القادمة.">No public club runs are scheduled in the next 30 days.</p>
       <div class="qrc-directory">
         <h3 data-en="Find a club" data-ar="اعثر على نادٍ">Find a club</h3>
         <form id="qrc-search" class="qrc-actions" role="search">
@@ -242,6 +239,18 @@
       <div id="qrc-clubs" class="qrc-grid" data-user-content></div>
       <p id="qrc-no-clubs" hidden data-en="No public clubs match yet." data-ar="لا توجد أندية عامة مطابقة بعد.">No public clubs match yet.</p>
       <button type="button" id="qrc-more" hidden data-en="Show more clubs" data-ar="اعرض أندية أخرى">Show more clubs</button>
+      <section class="qrc-calendar" aria-labelledby="qrc-calendar-title">
+      <h3 id="qrc-calendar-title" data-en="Upcoming club runs" data-ar="خرجات الأندية القادمة">Upcoming club runs</h3>
+      <form id="qrc-run-search" class="qrc-actions qrc-run-filters" role="search" aria-labelledby="qrc-calendar-title">
+        <label><span data-en="Day (Doha time)" data-ar="اليوم (بتوقيت الدوحة)">Day (Doha time)</span><input id="qrc-run-day" type="date"></label>
+        <label><span data-en="Meeting area" data-ar="منطقة اللقاء">Meeting area</span><input id="qrc-run-place" type="search" maxlength="80"></label>
+        <button type="submit" data-en="Find runs" data-ar="ابحث عن خرجات">Find runs</button>
+        <button type="reset" data-en="Clear" data-ar="امسح">Clear</button>
+      </form>
+      <p id="qrc-run-status" role="status" aria-live="polite"></p>
+      <div id="qrc-events" class="qrc-grid" data-user-content></div>
+      <p id="qrc-no-events" hidden data-en="No public club runs are scheduled in the next 30 days." data-ar="لا توجد خرجات عامة للأندية خلال الثلاثين يومًا القادمة.">No public club runs are scheduled in the next 30 days.</p>
+      </section>
       <section id="qrc-updates-section" hidden>
         <h3 data-en="Latest club announcements" data-ar="آخر إعلانات الأندية">Latest club announcements</h3>
         <div id="qrc-updates" class="qrc-grid" data-user-content></div>
@@ -294,6 +303,7 @@
       <div class="card">
         <p id="communityNotice" class="note" role="status" aria-live="polite"></p>
         <div class="inline-actions">
+          <a id="qrc-public-page" class="button small alt" hidden data-en="Public club page" data-ar="الصفحة العامة للنادي">Public club page</a>
           <button id="joinButton" class="button small" type="button" data-en="Join community" data-ar="انضم للمجتمع">Join community</button>
           <button id="reportCommunityButton" class="button small alt" type="button" data-en="Report community" data-ar="ابلغ عن المجتمع">Report community</button>
           <button id="shareCommunityButton" class="button small alt" type="button" data-en="Copy link" data-ar="انسخ الرابط">Copy link</button>
@@ -455,8 +465,8 @@
 })();
 </script>
 <script src="assets/js/community-feed.js?v=20261125-public" defer></script>
-<script src="assets/js/community-groups.js?v=20261206-qatar-clubs" defer></script>
-<script src="assets/js/qatar-running-clubs.js?v=1" defer></script>
+<script src="assets/js/community-groups.js?v=20261206-qatar-club-pages" defer></script>
+<script src="assets/js/qatar-running-clubs.js?v=2" defer></script>
 <script src="assets/js/community-social.js?v=20261125-public" defer></script>
 <script src="assets/js/community-activity-log.js?v=20261125c" defer></script>
 <script src="assets/js/site-language.js?v=20261128a"></script>

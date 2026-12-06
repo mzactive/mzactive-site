@@ -10,13 +10,15 @@
   const status = $('qrc-status');
   const more = $('qrc-more');
   let query = '', nextOffset = null, state, requestNumber = 0, started = false, failed = false;
+  let runResults = null, runRequest = 0, runStatus = '';
 
-  function clubLink(id, view, label) {
-    if (!/^[a-z0-9-]{36}$/i.test(id || '')) return null;
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  function clubLink(id, view, entity, label) {
+    if (!uuid.test(id || '')) return null;
     const link = text('a', label);
-    const params = new URLSearchParams({ community: id });
-    if (view === 'events') params.set('club-view', view);
-    link.href = 'community.html?' + params + '#communityDetail';
+    const params = new URLSearchParams({ id });
+    const fragment = uuid.test(entity || '') ? view + '-' + entity : view;
+    link.href = 'running-club.html?' + params + (view ? '#' + fragment : '');
     return link;
   }
 
@@ -42,8 +44,8 @@
       } else {
         card.append(text('p', item.summary));
       }
-      const link = clubLink(item.club_id || item.id, type === 'update' ? 'feed' : 'events',
-        type === 'event' ? t('View club events', 'اعرض فعاليات النادي') : t('Open club', 'افتح صفحة النادي'));
+      const link = clubLink(item.club_id || item.id, type === 'event' ? 'runs' : type === 'update' ? 'updates' : '', item.id,
+        type === 'event' ? t('View run on club page', 'اعرض الخرجة على صفحة النادي') : t('Open club page', 'افتح صفحة النادي'));
       if (link) card.append(link);
       return card;
     }));
@@ -51,10 +53,15 @@
 
   function render() {
     if (!state) return;
-    cards('qrc-events', state.events || [], 'event');
+    const events = runResults || state.events;
+    cards('qrc-events', events || [], 'event');
     cards('qrc-clubs', state.clubs || [], 'club');
     cards('qrc-updates', state.updates || [], 'update');
-    $('qrc-no-events').hidden = !Array.isArray(state.events) || state.events.length > 0;
+    const emptyEvents = $('qrc-no-events');
+    emptyEvents.hidden = !Array.isArray(events) || events.length > 0;
+    emptyEvents.dataset.en = runResults ? 'No public runs match these filters.' : 'No public club runs are scheduled in the next 30 days.';
+    emptyEvents.dataset.ar = runResults ? 'لا توجد خرجات عامة تطابق هذه المرشحات.' : 'لا توجد خرجات عامة للأندية خلال الثلاثين يومًا القادمة.';
+    emptyEvents.textContent = t(emptyEvents.dataset.en, emptyEvents.dataset.ar);
     $('qrc-no-clubs').hidden = (state.clubs || []).length > 0;
     $('qrc-updates-section').hidden = !(state.updates || []).length;
     more.hidden = nextOffset === null;
@@ -93,6 +100,46 @@
     }
   }
 
+  function renderRunStatus() {
+    $('qrc-run-status').textContent = runStatus === 'loading'
+      ? t('Searching for runs…', 'جارٍ البحث عن خرجات…')
+      : runStatus === 'error' ? t('Couldn’t search runs. Please try again.', 'تعذّر البحث عن خرجات. يرجى المحاولة مجددًا.') : '';
+  }
+
+  $('qrc-run-search').addEventListener('submit', async event => {
+    event.preventDefault();
+    const request = ++runRequest;
+    const params = new URLSearchParams({ view: 'runs' });
+    const day = $('qrc-run-day').value;
+    const place = $('qrc-run-place').value.trim();
+    if (day) params.set('day', day);
+    if (place) params.set('place', place);
+    runStatus = 'loading';
+    renderRunStatus();
+    try {
+      const response = await fetch(window.MZACTIVE_API_BASE + '/api/community/qatar-running?' + params,
+        { credentials: 'omit', cache: 'no-store' });
+      if (!response.ok) throw new Error('run_search_unavailable');
+      const result = await response.json();
+      if (!Array.isArray(result.events)) throw new Error('invalid_runs');
+      if (request !== runRequest) return;
+      runResults = result.events;
+      runStatus = '';
+      render();
+    } catch {
+      if (request !== runRequest) return;
+      runStatus = 'error';
+    }
+    renderRunStatus();
+  });
+  $('qrc-run-search').addEventListener('reset', () => {
+    runRequest++;
+    runResults = null;
+    runStatus = '';
+    renderRunStatus();
+    render();
+  });
+
   $('qrc-search').addEventListener('submit', event => {
     event.preventDefault();
     query = q.value.trim();
@@ -116,6 +163,7 @@
     }
   });
   document.addEventListener('mzactive:language-change', () => {
+    renderRunStatus();
     if (failed) status.textContent = t('Couldn’t load the club information. Please try again.', 'تعذّر تحميل معلومات الأندية. يرجى المحاولة مجددًا.');
     render();
   });

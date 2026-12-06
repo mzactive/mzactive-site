@@ -212,8 +212,14 @@
     $('qrc-add-meetup').textContent = t('Post a club meetup', 'انشر لقاءً للنادي');
     $('qrc-event-timezone').hidden = !canPostMeetup;
     $('qrc-event-timezone').textContent = t('Doha time', 'بتوقيت الدوحة');
+    const publicPage = $('qrc-public-page');
+    publicPage.hidden = !(qatarEventFlow && community.visibility === 'public' && community.sport === 'running');
+    if (!publicPage.hidden) {
+      publicPage.href = 'running-club.html?id=' + encodeURIComponent(community.id);
+      publicPage.textContent = t('Public club page', 'الصفحة العامة للنادي');
+    }
     const join = $('joinButton');
-    join.textContent = viewer.member ? t('Leave community', 'اترك المجتمع')
+    join.textContent = !token && qatarEventFlow ? t('Sign in to join', 'سجّل الدخول للانضمام') : viewer.member ? t('Leave community', 'اترك المجتمع')
       : viewer.membership_status === 'pending' ? t('Request pending', 'الطلب قيد المراجعة')
         : t('Join community', 'انضم للمجتمع');
     join.disabled = viewer.membership_status === 'pending' || viewer.owner;
@@ -306,6 +312,10 @@
 
   async function toggleJoin() {
     if (!community) return;
+    if (!token && qatarEventFlow) {
+      window.location.assign('dashboard.html?next=%2Fcommunity.html&join-club=' + encodeURIComponent(community.id) + '#loginForm');
+      return;
+    }
     try {
       await api(`/communities/${community.id}/join`, {
         method: community.viewer?.member ? 'DELETE' : 'POST',

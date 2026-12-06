@@ -450,6 +450,8 @@
         if(params.get('next')==='/coach-profile-builder.html'&&access.account_type==='provider'){location.replace('/coach-profile-builder.html');return}
         if(params.get('next')==='/providers.html'&&access.account_type==='provider'){location.replace(params.get('momo')==='onboarding'?'/providers.html?edit=1&momo=onboarding#provider-portal':'/providers.html?edit=1#provider-portal');return}
         if(params.get('next')==='/community.html?club=add#qatar-running-clubs'&&['member','provider','pacer','admin'].includes(access.account_type)){location.replace('/community.html?club=add#qatar-running-clubs');return}
+        const joinClub=params.get('join-club');
+        if(params.get('next')==='/community.html'&&window.MZActiveAuth.isWorkoutId(joinClub)&&['member','provider','pacer','admin'].includes(access.account_type)){location.replace('/community.html?community='+encodeURIComponent(joinClub)+'&club-view=events#communityDetail');return}
         if(destination!=='/dashboard.html'){location.replace(destination);return}
         if(access.account_type==='member'&&window.MZActiveAuth.isWorkoutId(workout)){location.replace('/athlete-studio.html?workout='+encodeURIComponent(workout));return}
         const next=params.get('next');
