@@ -52,11 +52,13 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   await editor.getByRole('button', { name: t('Save workout', 'حفظ الحصة') }).click();
   expect(coachMock.calls.filter(x => x.method === 'POST' && x.path.includes('/api/dashboard/programs'))).toHaveLength(0);
   await page.getByRole('button', { name: t('Send to my athlete', 'إرسال إلى رياضيّي'), exact: true }).click();
-  await editor.getByLabel(t('Athlete phone (required by current program API)', 'هاتف الرياضي (مطلوب في النظام الحالي)')).fill('+97455555555');
+  await expect(editor.locator('input[type="tel"]')).toHaveCount(0);
   await editor.getByRole('button', { name: t('Publish to athlete', 'نشر للرياضي') }).click();
   await expect(editor).toBeHidden();
   const calls = coachMock.calls.filter(x => x.method === 'POST' && x.path.includes('/api/dashboard/programs'));
   expect(calls).toHaveLength(2);
+  expect(calls[0].body.connected_athlete_connection_id).toBeTruthy();
+  expect(calls[0].body.athlete_phone).toBeUndefined();
   expect(calls[1].body.athlete_user_id).toBe(athlete);
   const payload = calls[0].body.weeks[0].sessions[0];
   expect(payload.sport_type).toBe('strength');
