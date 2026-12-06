@@ -115,6 +115,13 @@
   #mz-assistant #mz-assistant-form{background:#fff;border-top:1px solid #edf0ed}
   #mz-assistant #mz-assistant-input{background:#f7f9f7;color:#183c39;border:1px solid #d8e2dc}
   @media(max-width:480px){#mz-assistant #mz-assistant-panel{height:min(465px,calc(100dvh - 40px))!important;width:min(340px,calc(100vw - 24px))!important}}
+  /* Animate the original Isak artwork, without replacing its face, kit or proportions. */
+  @media(prefers-reduced-motion:no-preference){
+    #mz-assistant[data-momo-mode=workout].isak-original-motion:not(.momo-paused)[data-pose^=side-stretch] #mz-assistant-toggle .momo-sprite{
+      background-image:url('/assets/brand/isak-original-stretch.webp');
+      background-size:contain;background-position:center;background-repeat:no-repeat
+    }
+  }
   @media(prefers-reduced-motion:reduce){#mz-assistant .momo-chat-portrait{animation:none!important}}
 `;
   document.head.append(style);
@@ -290,6 +297,14 @@
   const isLanding=path==='/'||path==='/index.html';
   const activePoses=isLanding?HOME_WORKOUT:INVITATION;
   root.dataset.momoMode=isLanding?'workout':'invitation';
+  let originalStretch;
+  function loadOriginalStretch(){
+    if(!isLanding || motion.matches || originalStretch || document.hidden)return;
+    originalStretch=new Image();
+    originalStretch.onload=()=>root.classList.add('isak-original-motion');
+    originalStretch.src='/assets/brand/isak-original-stretch.webp';
+  }
+  loadOriginalStretch();
   function showFrame(name,frame){
     root.dataset.pose=name;
     root.dataset.momoFrame=String(frame);
@@ -336,8 +351,8 @@
   let layoutQueued=false;
   function queueCompact(){if(layoutQueued)return;layoutQueued=true;requestAnimationFrame(()=>{layoutQueued=false;compactIfNeeded()})}
   window.addEventListener('resize',queueCompact,{passive:true});window.addEventListener('scroll',queueCompact,{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){root.classList.add('momo-paused');stopGesture();stopGreeting()}else{root.classList.remove('momo-paused');scheduleGesture();scheduleGreeting()}});
-  motion.addEventListener?.('change',()=>{stopGesture();scheduleGesture()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){root.classList.add('momo-paused');stopGesture();stopGreeting()}else{root.classList.remove('momo-paused');loadOriginalStretch();scheduleGesture();scheduleGreeting()}});
+  motion.addEventListener?.('change',()=>{stopGesture();loadOriginalStretch();scheduleGesture()});
 
   const close = root.querySelector('#mz-assistant-close');
   const note = root.querySelector('#mz-assistant-note');
