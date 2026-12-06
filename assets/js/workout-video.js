@@ -37,6 +37,38 @@
   root.style.whiteSpace='pre-wrap';
   root.style.overflowWrap='anywhere';
  }
+ // Current and saved Coach Studio prescriptions use locale-specific keys but
+ // keep values and units verbatim. Only group recognized strength prescriptions.
+ const DOSE_FIELDS=[
+  ['sets','sets','مجموعات','Sets','المجموعات'],
+  ['reps','reps','تكرارات','Reps','التكرارات'],
+  ['load','weight','الوزن','Load','الوزن',' kg',' كغ'],
+  ['distance','distance','المسافة','Distance','المسافة',' km',' كم'],
+  ['duration','duration','المدة','Duration','المدة',' min',' د'],
+  ['pace','pace','الوتيرة','Pace','الوتيرة',' /km',' /كم'],
+  ['rest','rest','الراحة','Rest','الراحة',' sec',' ث'],
+ ];
+ const DOSE_KEYS=new Map(DOSE_FIELDS.flatMap(row=>[[row[1],row],[row[2],row]]));
+ function appendDose(item,text){
+  const [prescription,...notes]=text.split(' — '),parsed=[],seen=new Set();
+  for(const chunk of prescription.split(' · ')){
+   const colon=chunk.indexOf(': '),label=chunk.slice(0,colon),value=chunk.slice(colon+2).trim(),row=DOSE_KEYS.get(label);
+   if(colon<1||!row||!value||seen.has(row[0])){item.append(doseText(text));return;}
+   seen.add(row[0]);parsed.push([row,value]);
+  }
+  if(!['sets','reps','load'].some(key=>seen.has(key))){item.append(doseText(text));return;}
+  const ar=document.documentElement.lang==='ar',list=document.createElement('dl');
+  list.className='mza-strength-doses';
+  for(const [[key,,,en,arabic,unit,translatedUnit],value] of parsed){
+   const group=document.createElement('div'),term=document.createElement('dt'),detail=document.createElement('dd'),typed=document.createElement('bdi');
+   group.setAttribute('data-dose-field',key);term.textContent=ar?arabic:en;
+   typed.textContent=ar&&unit&&value.endsWith(unit)?value.slice(0,-unit.length)+translatedUnit:value;
+   detail.append(typed);group.append(term,detail);list.append(group);
+  }
+  item.append(list);
+  if(notes.length)item.append(doseText(notes.join(' — ')));
+ }
+ function doseText(text){const p=document.createElement('p');p.textContent=text;return p;}
  // Coach Studio stores one prescription line per exercise, optionally followed
  // by its canonical YouTube URL. The stored boundary keeps later notes separate.
  function appendAthleteWorkout(root,text,exerciseLength,labels){
@@ -57,11 +89,7 @@
     const cut=line.indexOf(' — ');
     name.textContent=cut<0?line:line.slice(0,cut);
     item.append(name);
-    if(cut>=0){
-     const dose=document.createElement('p');
-     dose.textContent=line.slice(cut+3);
-     item.append(dose);
-    }
+    if(cut>=0)appendDose(item,line.slice(cut+3));
     // Only consume a validated URL placed directly after a prescription, never
     // attach an orphan URL to another video or a link in free-form notes.
     const id=!idFromUrl(line)&&idFromUrl(lines[i+1]);
