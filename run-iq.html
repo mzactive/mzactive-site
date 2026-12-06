@@ -58,10 +58,29 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 .run-iq-modes button{appearance:none;min-height:40px;padding:.4rem .7rem;background:#07151f;color:var(--text);border:1px solid #658181;border-radius:6px;font-weight:700;cursor:pointer}
 .run-iq-modes button[aria-pressed=true]{background:#f3deb5;color:#122f31;border-color:#f3deb5}
 .run-iq-modes button:focus-visible,.race-detail summary:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
-.race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(0,1.2fr) auto}
+.run-iq-race-mode .quick-start .hero-inner{width:min(920px,92%)}
+.race-form,.race-result{max-width:none}
+.race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(11.5rem,1.4fr) auto}
+.pace-unit-field{min-inline-size:0;padding:0;margin:0;border:0}
+.pace-unit-field legend{padding:0 0 6px;color:#e3ebf0;font-size:14px;font-weight:800}
+.pace-unit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;color:var(--text)}
+.pace-unit-option{min-block-size:46px;display:flex;align-items:center;justify-content:center;gap:.32em;padding:.25rem .18rem;text-align:center;background:#07151f;border:1px solid #3d5b65;border-radius:6px;cursor:pointer;font-size:.83rem;font-weight:650;line-height:1.2}
+.pace-unit-option input{flex:none;inline-size:1rem;block-size:1rem;margin:0;accent-color:var(--gold)}
+.pace-unit-option:has(input:checked){background:#243d3e;border-color:#e5ad4d;color:#ffdfaa}
+.pace-unit-option:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+@media(forced-colors:active){
+ .pace-unit-option:has(input:checked){outline:2px solid Highlight;outline-offset:-2px}
+ .pace-unit-option:has(input:focus-visible){outline-color:Highlight;outline-offset:2px}
+}
 .race-result table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.95em}
 .race-result th,.race-result td{border-bottom:1px solid #2b4658;padding:.36em .15em;text-align:start;overflow-wrap:anywhere}
 .race-result td{font-variant-numeric:tabular-nums;color:#f3deb5}
+.race-result tbody tr:nth-child(even){background:#0e202a}
+@media(min-width:760px){
+ .race-result{padding:20px 24px}
+ .race-result th,.race-result td{padding:.57em .56em}
+ .race-comparison th:not(:first-child),.race-comparison td{text-align:center}
+}
 .race-result thead th{color:var(--muted);font-size:.86em}
 .race-comparison th:first-child{width:25%}
 .race-comparison .selected-pace{background:#244b4b;color:#ffe6b6;font-weight:800}
@@ -77,7 +96,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
  header .brand{flex:none}header .brand img{width:108px}
  header .main-nav{min-width:0;flex:1;flex-wrap:wrap;gap:0 .65rem;justify-content:flex-end;overflow:visible}
  header .main-nav a{padding:.2rem 0;font-size:11px}
- .race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(0,1.2fr)}
+ .race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(0,1.7fr)}
  .race-form .btn{white-space:normal}
 }
 </style>
@@ -114,7 +133,13 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
   <form class="quick-form race-form" id="racePaceForm" aria-describedby="racePaceStatus" novalidate>
    <div class="field"><label id="paceMinutesLabel" for="paceMinutes">Minutes</label><input id="paceMinutes" inputmode="numeric" maxlength="2" dir="ltr" placeholder="5" required></div>
    <div class="field"><label id="paceSecondsLabel" for="paceSeconds">Seconds</label><input id="paceSeconds" inputmode="numeric" maxlength="2" dir="ltr" value="00" required></div>
-   <div class="field"><label id="paceUnitsLabel" for="paceUnit">Pace unit</label><select id="paceUnit"><option id="paceKm" value="km">min/km</option><option id="paceMi" value="mi">min/mi</option></select></div>
+   <fieldset class="pace-unit-field">
+    <legend id="paceUnitsLabel">Pace unit</legend>
+    <div class="pace-unit-options">
+     <label class="pace-unit-option"><input id="paceUnitKm" type="radio" name="paceUnit" value="km" checked><span id="paceKm">min/km</span></label>
+     <label class="pace-unit-option"><input id="paceUnitMi" type="radio" name="paceUnit" value="mi"><span id="paceMi">min/mi</span></label>
+    </div>
+   </fieldset>
    <button type="submit" class="btn" id="calculateRace">Calculate finish times</button>
   </form>
   <p class="status quick-status" id="racePaceStatus" role="status"></p>
@@ -168,7 +193,7 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 <section class="section"><div class="wrap card"><h2 id="privacyTitle"></h2><p class="lead" id="privacyCopy"></p><div id="shareList"></div></div></section>
 </main>
 <script src="assets/js/site-language.js?v=20261128a" defer></script>
-<script src="assets/js/run-iq-race-pace.js?v=20261206" defer></script>
+<script src="assets/js/run-iq-race-pace.js?v=20261206-units" defer></script>
 <script>
 (() => {
   'use strict';

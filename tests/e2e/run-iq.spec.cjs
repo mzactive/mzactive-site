@@ -194,7 +194,11 @@ test('race finish calculator is local, preserves easy entry and offers optional 
   await page.getByLabel('Distance for splits').selectOption('marathon');
   await expect(page.locator('#raceSplitRows tr')).toHaveCount(43);
   await expect(page.locator('#raceSplitRows tr').last()).toContainText('3:30:59');
-  await page.getByLabel('Pace unit').selectOption('mi');
+  const km=page.getByRole('radio',{name:'min/km'}),mi=page.getByRole('radio',{name:'min/mi'});
+  await expect(page.getByRole('group',{name:'Pace unit'})).toBeVisible();
+  await expect(km).toBeVisible();await expect(mi).toBeVisible();await expect(km).toBeChecked();
+  await km.focus();await km.press('ArrowRight');
+  await expect(mi).toBeChecked();
   await expect(page.locator('#racePaceResults')).toBeHidden();
   await page.getByLabel('Minutes',{exact:true}).fill('8');
   await page.getByRole('button',{name:'Calculate finish times'}).click();
@@ -213,6 +217,9 @@ test('race finish times support Arabic numerals and compact RTL',async({page})=>
   await page.goto('/run-iq.html');
   await expect(page.locator('html')).toHaveAttribute('dir','rtl');
   await page.getByRole('button',{name:'زمن إنهاء السباق'}).click();
+  await expect(page.getByRole('radio',{name:'دقيقة / كم'})).toBeVisible();
+  await expect(page.getByRole('radio',{name:'دقيقة / ميل'})).toBeVisible();
+  await expect(page.getByRole('radio',{name:'دقيقة / كم'})).toBeChecked();
   await page.getByLabel('دقائق',{exact:true}).fill('٧');
   await page.getByLabel('ثوانٍ',{exact:true}).fill('٠٠');
   await page.getByRole('button',{name:'احسب أزمنة الإنهاء'}).click();
@@ -235,5 +242,8 @@ test('race finish comparison is expanded on desktop with selected pace highlight
   await expect(page.locator('#raceCompareHead .selected-pace')).toHaveText('7:00');
   await expect(page.locator('#raceCompareRows').getByRole('row',{name:/Marathon/}).last().locator('.selected-pace')).toHaveText('4:55:22');
   await expect(page.locator('#raceFinishRows')).toBeHidden();
+  const race=await page.locator('#racePaceResults').boundingBox();
+  expect(race.width).toBeGreaterThan(800);
+  expect(Math.abs(race.x+race.width/2-600)).toBeLessThan(15);
   assertOfflineSafe(mock);
 });

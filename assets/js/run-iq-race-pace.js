@@ -120,7 +120,7 @@
   $('racePaceForm').addEventListener('input',()=>{result=null;invalid=false;render();});
   $('racePaceForm').addEventListener('submit',event=>{
     event.preventDefault();
-    const pace=parsePace($('paceMinutes').value,$('paceSeconds').value),unit=$('paceUnit').value;
+    const pace=parsePace($('paceMinutes').value,$('paceSeconds').value),unit=$('racePaceForm').querySelector('input[name="paceUnit"]:checked')?.value;
     invalid=!pace||!unitSize(unit);
     result=invalid?null:{pace,unit};render();
     if(result)$('racePaceResults').focus();else $('paceMinutes').focus();
