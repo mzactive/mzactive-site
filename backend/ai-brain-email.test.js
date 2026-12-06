@@ -405,6 +405,10 @@ test('unfinished coaches, Pacers and community members are reminded every 48 hou
     assert.equal(reminders().length, 3);
     assert.ok(reminders().some(({ body }) => body.to[0] === 'athlete-cycle@example.test' && body.text.includes('momo=onboarding')));
     assert.ok(reminders().some(({ body }) => body.to[0] === 'pacer-cycle@example.test' && body.text.includes('pacer-dashboard.html') && body.text.includes('profile photo')));
+    const pacerReminder = reminders().find(({ body }) => body.to[0] === 'pacer-cycle@example.test').body;
+    assert.match(pacerReminder.text, /Welcome to the MZActive family, Synthetic!/);
+    assert.match(pacerReminder.text, /Once your profile is complete and live, share your profile link/);
+    assert.match(pacerReminder.text, /Isak · MZActive/);
     t.mock.timers.tick(47 * 3600000);
     await tick();
     assert.equal(reminders().length, 3);
@@ -414,6 +418,7 @@ test('unfinished coaches, Pacers and community members are reminded every 48 hou
     await tick();
     assert.equal(reminders().length, 4);
     assert.equal(reminders().at(-1).body.to[0], 'athlete-cycle@example.test');
+    assert.doesNotMatch(reminders().at(-1).body.text, /Welcome to the MZActive family/);
     const login = await call(env, 'auth/login', 'POST', { email: 'athlete-cycle@example.test', password: PASSWORD });
     assert.equal(login.user.id, athlete.user.id);
     await call(env, 'me/sports-profile', 'PUT', {

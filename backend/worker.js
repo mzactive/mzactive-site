@@ -2200,7 +2200,7 @@ async function sendMomoProfileReminders(env, scheduledTime) {
   ), eligible AS (
     SELECT i.*,MAX(i.created_at,COALESCE(i.last_contacted_at,i.created_at),
       COALESCE((SELECT MAX(o.created_at) FROM coach_notification_outbox o WHERE o.recipient=i.email
-        AND o.event_key LIKE 'momo-profile:'||i.kind||':'||i.id||':%'),i.created_at)) AS last_touch
+        AND instr(o.event_key,'momo-profile:'||i.kind||':'||i.id||':')=1),i.created_at)) AS last_touch
     FROM incomplete i JOIN users u ON u.id=i.id
     WHERE u.role='provider' AND COALESCE(u.account_status,'active')='active'
       AND NOT EXISTS (SELECT 1 FROM user_notification_preferences prefs WHERE prefs.user_id=u.id
@@ -2213,15 +2213,24 @@ async function sendMomoProfileReminders(env, scheduledTime) {
     const url = "https://mzactive.com" + (coach ? MOMO_ONBOARDING_URL : pacer ? "/pacer-dashboard.html" : "/dashboard.html?momo=onboarding#athleteProfilePanel");
     const subject = coach ? "MZActive | Complete your coach profile · أكمل ملفك التدريبي"
       : pacer ? "MZActive | Complete your Pacer profile · أكمل ملف مرافق الجري" : "MZActive | Complete your athlete profile · أكمل ملفك الرياضي";
+    const firstName = text(row.display_name, 80).trim().split(/\s+/)[0] || "";
+    const welcome = row.last_touch === row.created_at;
+    const greeting = firstName && !["coach", "pacer", "athlete"].includes(firstName.toLowerCase()) ? `, ${firstName}` : "";
     const body = [
+      ...(welcome ? [`Welcome to the MZActive family${greeting}!`, "أهلاً بك في عائلة MZActive!"] : []),
       ...(row.draft_ready ? ["ISAK prepared a biography for your review.", "أعدّ ISAK مسودة نبذة يمكنك مراجعتها."] : []),
       coach ? "ISAK can help you fill in the missing details in your coach profile and write a biography from your information."
         : pacer ? "ISAK reminds you to complete any missing Pacer details: profile photo, biography, location and pacing distances." : "Complete any missing community profile details: name, sports, training goals and a profile photo if you wish.",
       coach ? "يساعدك ISAK في استكمال البيانات الناقصة في ملف المدرب وصياغة نبذة من معلوماتك."
         : pacer ? "يذكّرك ISAK باستكمال البيانات الناقصة في ملف مرافق الجري: الصورة الشخصية والنبذة والموقع ومسافات المرافقة." : "أكمل بيانات ملفك الناقصة في المجتمع: الاسم والرياضات والأهداف التدريبية والصورة الشخصية إن رغبت.",
+      ...(coach || pacer ? [
+        "Once your profile is complete and live, share your profile link so people can get to know you and request a session.",
+        "عندما يكتمل ملفك ويصبح منشوراً، شارك رابطه حتى يتعرّف الناس عليك ويتمكنوا من طلب حجز جلسة معك.",
+      ] : []),
       "Open your profile or turn off reminders · افتح ملفك أو أوقف التذكيرات",
       url,
       ...(pacer ? ["Reminder preferences · تفضيلات التذكير: https://mzactive.com/dashboard.html?momo=onboarding"] : []),
+      "Isak · MZActive",
     ].join("\n\n");
     await queueCoachEmail(env, {
       eventKey: `momo-profile:${row.kind}:${row.id}:${row.last_touch}`,
