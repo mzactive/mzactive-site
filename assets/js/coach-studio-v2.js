@@ -174,9 +174,40 @@ function dueDateOK(value){
 }
 const deadlineStoreKey=()=>owner?'mza-studio-v2-deadlines:'+owner:'';
 const deadlineKey=(c,trainingWeek)=>c.id+'|'+trainingWeek;
-function readDeadlines(){
+const deadlineApi='/api/dashboard/coach-deadlines';
+let deadlineMode='local',serverDeadlines=new Map(),deadlineBusy=false;
+const deadlineAccountKey=()=>owner?'mza-studio-account-deadlines:'+owner:'';
+function readBrowserDeadlines(){
  const deadlines=valid()?read(localStorage,deadlineStoreKey(),{}):{};
  return deadlines&&typeof deadlines==='object'&&!Array.isArray(deadlines)?deadlines:{};
+}
+function readDeadlines(){
+ const deadlines=readBrowserDeadlines();
+ if(valid()&&deadlineMode!=='local')for(const [key,record] of serverDeadlines) {
+  if(record.due_date)deadlines[key]=record.due_date;else delete deadlines[key];
+ }
+ return deadlines;
+}
+function localDeadline(key){
+ return deadlineMode==='account'&&!serverDeadlines.has(key)&&dueDateOK(readBrowserDeadlines()[key]);
+}
+async function loadAccountDeadlines(){
+ try{
+  const data=await api(deadlineApi);
+  if(!valid())return;
+  if(data.deadlines_version!==1||!Array.isArray(data.deadlines))throw Error('deadlines_unavailable');
+  const rows=new Map();
+  for(const row of data.deadlines){
+   if(connections.some(c=>c.id===row.connection_id)&&dueDateOK(row.week_start)&&mon(row.week_start)===row.week_start&&
+      (row.due_date===null||dueDateOK(row.due_date))&&Number.isSafeInteger(row.revision)&&row.revision>0)
+    rows.set(row.connection_id+'|'+row.week_start,row);
+  }
+  serverDeadlines=rows;deadlineMode='account';
+  try{localStorage.setItem(deadlineAccountKey(),'1')}catch{}
+ }catch(error){
+  if(!valid())return;
+  deadlineMode=error.status===404&&deadlineMode==='local'&&read(localStorage,deadlineAccountKey(),0)!==1?'local':'unavailable';
+ }
 }
 function weekAssigned(c,trainingWeek){
  const localDraft=drafts[deadlineKey(c,trainingWeek)];
@@ -201,28 +232,56 @@ function pendingDeadlines(deadlines=readDeadlines()){
  }
  return rows.sort((a,b)=>a.date.localeCompare(b.date)||a.trainingWeek.localeCompare(b.trainingWeek));
 }
-function deadlineHelp(){
+function deadlineHelp(localOnly=false){
+ if(deadlineMode==='account')return node('small',localOnly
+  ?T('On this browser only. Edit and save to sync it to your account.','محفوظ في هذا المتصفح فقط. عدّل الموعد واحفظه لمزامنته مع حسابك.')
+  :T('Private to your coach account. No reminders are sent.','المواعيد خاصة بحسابك التدريبي. لا تُرسل تذكيرات.'),'muted');
+ if(deadlineMode==='unavailable')return node('small',T('Account deadlines unavailable. Refresh to check and edit.','مواعيد الحساب غير متاحة. حدّث الصفحة للتحقق منها وتعديلها.'),'muted');
  return node('small',T('Private to this browser on this device. No reminders are sent.','المواعيد خاصة بهذا المتصفح على هذا الجهاز. لا تُرسل تذكيرات.'),'muted');
 }
 function editDeadline(c,trainingWeek){
- if(!valid()||busy||libraryBusy||!connections.some(x=>x.id===c.id))return;
- const id=deadlineKey(c,trainingWeek),current=readDeadlines()[id];
+ if(!valid()||busy||libraryBusy||deadlineBusy||deadlineMode==='unavailable'||!connections.some(x=>x.id===c.id))return;
+ const id=deadlineKey(c,trainingWeek),current=readDeadlines()[id],expected=serverDeadlines.get(id)?.revision||0;
  const d=titleDialog(T('Program deadline','موعد إرسال البرنامج')),form=node('form',undefined,'form-grid'),date=input('date',dueDateOK(current)?current:trainingWeek);
  date.required=true;
  const status=node('p',undefined,'info');status.setAttribute('role','status');
  const actions=node('div',undefined,'controls'),save=node('button',T('Save deadline','حفظ الموعد'),'primary');save.type='submit';actions.append(save);
- function setDeadline(value){
-  if(!valid()||busy||libraryBusy||!connections.some(x=>x.id===c.id))return;
-  const deadlines=readDeadlines();
-  if(value)deadlines[id]=value;else delete deadlines[id];
-  if(!write(localStorage,deadlineStoreKey(),deadlines)){
-   status.textContent=T('This browser could not save your deadline.','تعذّر حفظ الموعد في هذا المتصفح.');return;
-  }
-  d.close();render();notice(value?T('Deadline saved in this browser.','تم حفظ الموعد في هذا المتصفح.'):T('Deadline removed.','تم حذف الموعد.'));
+ let remove;
+ function finish(value,account){
+  d.close();render();notice(value?(account?T('Deadline saved to your account.','تم حفظ الموعد في حسابك.'):T('Deadline saved in this browser.','تم حفظ الموعد في هذا المتصفح.')):T('Deadline removed.','تم حذف الموعد.'));
  }
- form.onsubmit=e=>{e.preventDefault();if(dueDateOK(date.value))setDeadline(date.value)};
- if(dueDateOK(current))actions.append(btn(T('Remove deadline','حذف الموعد'),()=>setDeadline('')));
- form.append(node('p',(c.athlete_name||T('Athlete','رياضي'))+' · '+T('Week of ','أسبوع ')+fmt(trainingWeek,{day:'numeric',month:'short',year:'numeric'})),field(T('Send by','الإرسال قبل أو في تاريخ'),date),deadlineHelp(),actions,status);
+ async function setDeadline(value){
+  if(!valid()||busy||libraryBusy||deadlineBusy||deadlineMode==='unavailable'||!connections.some(x=>x.id===c.id))return;
+  if(deadlineMode==='local'){
+   const deadlines=readBrowserDeadlines();
+   if(value)deadlines[id]=value;else delete deadlines[id];
+   if(!write(localStorage,deadlineStoreKey(),deadlines)){
+    status.textContent=T('This browser could not save your deadline.','تعذّر حفظ الموعد في هذا المتصفح.');return;
+   }
+   finish(value,false);return;
+  }
+  deadlineBusy=true;save.disabled=true;if(remove)remove.disabled=true;
+  try{
+   const record=await api(deadlineApi+'/'+encodeURIComponent(c.id)+'/'+trainingWeek,'PUT',{due_date:value||null,expected_revision:expected});
+   if(!valid())return;
+   if(record.connection_id!==c.id||record.week_start!==trainingWeek||record.due_date!==(value||null)||record.revision!==expected+1)
+    throw Error('deadline_not_confirmed');
+   serverDeadlines.set(id,record);
+   const legacy=readBrowserDeadlines();
+   if(Object.hasOwn(legacy,id)){delete legacy[id];try{localStorage.setItem(deadlineStoreKey(),JSON.stringify(legacy))}catch{}}
+   finish(value,true);
+  }catch(error){
+   if(!valid())return;
+   await loadAccountDeadlines();
+   if(!valid())return;
+   status.textContent=error.status===409
+    ?T('This deadline changed elsewhere. Close and reopen it to review the latest date.','تغيّر الموعد على جهاز آخر. أغلق النافذة وأعد فتحها لمراجعة أحدث تاريخ.')
+    :T('Save not confirmed. Close and reopen the deadline before trying again.','لم يُؤكّد الحفظ. أغلق الموعد وأعد فتحه قبل المحاولة.');
+  }finally{deadlineBusy=false;}
+ }
+ form.onsubmit=e=>{e.preventDefault();if(!save.disabled&&dueDateOK(date.value))return setDeadline(date.value)};
+ if(dueDateOK(current)){remove=btn(T('Remove deadline','حذف الموعد'),()=>setDeadline(''));actions.append(remove);}
+ form.append(node('p',(c.athlete_name||T('Athlete','رياضي'))+' · '+T('Week of ','أسبوع ')+fmt(trainingWeek,{day:'numeric',month:'short',year:'numeric'})),field(T('Send by','الإرسال قبل أو في تاريخ'),date),deadlineHelp(localDeadline(id)),actions,status);
  d.append(form);openDialog(d);
 }
 function renderCalendarDeadline(c){
@@ -231,9 +290,9 @@ function renderCalendarDeadline(c){
  if(assigned)desc.append(node('p',T('Full-week program assigned in MZActive.','البرنامج الأسبوعي معيّن في MZActive.'),'muted'));
  else if(dueDateOK(date))desc.append(node('p',deadlineState(date)+' · '+fmt(date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),'muted'));
  else desc.append(node('p',T('No deadline set for this week.','لم يُحدد موعد لهذا الأسبوع.'),'muted'));
- desc.append(deadlineHelp());
+ desc.append(deadlineHelp(localDeadline(deadlineKey(c,week))));
  panel.append(desc);
- if(!assigned||dueDateOK(date))panel.append(btn(dueDateOK(date)?T('Edit deadline','تعديل الموعد'):T('Set deadline','تحديد الموعد'),()=>editDeadline(c,week)));
+ if(deadlineMode!=='unavailable'&&(!assigned||dueDateOK(date)))panel.append(btn(dueDateOK(date)?T('Edit deadline','تعديل الموعد'):T('Set deadline','تحديد الموعد'),()=>editDeadline(c,week)));
  return panel;
 }
 function renderDeadlineQueue(){
@@ -246,6 +305,7 @@ function renderDeadlineQueue(){
   desc.append(node('strong',c.athlete_name||T('Athlete','رياضي')),
    node('small',deadlineState(date)+' · '+fmt(date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}),'muted'),
    node('small',T('Training week of ','أسبوع التدريب ابتداءً من ')+fmt(trainingWeek,{day:'numeric',month:'short',year:'numeric'}),'muted'));
+  if(localDeadline(deadlineKey(c,trainingWeek)))desc.append(deadlineHelp(true));
   row.append(desc,btn(T('Open calendar','فتح التقويم'),()=>{
    if(!valid()||busy||libraryBusy||!connections.some(x=>x.id===c.id))return;
    week=trainingWeek;selectAthlete(c.id);
@@ -438,7 +498,7 @@ $('lang').onclick=()=>{const lang=T('ar','en');try{localStorage.setItem('mzactiv
 $('logout').onclick=async()=>{if(busy||libraryBusy)return;try{await api('/api/auth/logout','POST',{})}catch{}localStorage.removeItem(window.MZActiveAuth.KEY);sessionStorage.removeItem(window.MZActiveAuth.KEY);location.assign('/dashboard.html#loginForm')};
 $('dialog').addEventListener('cancel',e=>{if(busy||libraryBusy)e.preventDefault()});
 window.addEventListener('storage',e=>{if(e.key===window.MZActiveAuth.KEY&&!valid())location.reload()});
-(async()=>{try{setLang(localStorage.getItem('mzactive-language-manual')==='ar'?'ar':'en');session=window.MZActiveAuth.token();if(!session){location.replace('/dashboard.html#loginForm');return;}const [access,profile,data,link]=await Promise.all([api('/api/me/access'),api('/api/me/profile'),api('/api/dashboard'),api('/api/connections')]);if(access.account_type!=='provider'||!access.user?.id||data.role!=='provider'||profile.profile?.status!=='approved'||!['coach','bodybuilding_coach'].includes(profile.profile.provider_type))throw Error('approved_coach_required');owner=access.user.id;myProfile=profile.profile;loadConnections(link);programs=data.programs||[];teams=(data.teams||[]).filter(t=>t.is_coach);drafts=read(sessionStorage,storageKey(),{});if(!drafts||typeof drafts!=='object'||Array.isArray(drafts))drafts={};templates=read(localStorage,templateKey(),[]);if(!Array.isArray(templates))templates=[];savedWorkouts=read(localStorage,workoutKey(),[]);if(!Array.isArray(savedWorkouts))savedWorkouts=[];customExercises=read(localStorage,customKey(),[]);if(!Array.isArray(customExercises))customExercises=[];await loadAccountLibrary();if(!valid())return;if(connections.length===1)selected=connections[0].id;const entry=new URLSearchParams(location.search).get('view');if(['profile','athletes'].includes(entry))screen=entry;$('gate').hidden=true;$('studio').hidden=false;$('logout').hidden=false;render()}catch(error){
+(async()=>{try{setLang(localStorage.getItem('mzactive-language-manual')==='ar'?'ar':'en');session=window.MZActiveAuth.token();if(!session){location.replace('/dashboard.html#loginForm');return;}const [access,profile,data,link]=await Promise.all([api('/api/me/access'),api('/api/me/profile'),api('/api/dashboard'),api('/api/connections')]);if(access.account_type!=='provider'||!access.user?.id||data.role!=='provider'||profile.profile?.status!=='approved'||!['coach','bodybuilding_coach'].includes(profile.profile.provider_type))throw Error('approved_coach_required');owner=access.user.id;myProfile=profile.profile;loadConnections(link);programs=data.programs||[];teams=(data.teams||[]).filter(t=>t.is_coach);drafts=read(sessionStorage,storageKey(),{});if(!drafts||typeof drafts!=='object'||Array.isArray(drafts))drafts={};templates=read(localStorage,templateKey(),[]);if(!Array.isArray(templates))templates=[];savedWorkouts=read(localStorage,workoutKey(),[]);if(!Array.isArray(savedWorkouts))savedWorkouts=[];customExercises=read(localStorage,customKey(),[]);if(!Array.isArray(customExercises))customExercises=[];await Promise.all([loadAccountLibrary(),loadAccountDeadlines()]);if(!valid())return;if(connections.length===1)selected=connections[0].id;const entry=new URLSearchParams(location.search).get('view');if(['profile','athletes'].includes(entry))screen=entry;$('gate').hidden=true;$('studio').hidden=false;$('logout').hidden=false;render()}catch(error){
  if(error.status===401&&session&&session===window.MZActiveAuth.token()){
   for(const storage of [sessionStorage,localStorage])if(storage.getItem(window.MZActiveAuth.KEY)===session)storage.removeItem(window.MZActiveAuth.KEY);
   location.replace('/dashboard.html#loginForm');return;
