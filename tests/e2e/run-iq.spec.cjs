@@ -197,6 +197,20 @@ test('race finish calculator is local, preserves easy entry and offers optional 
   const km=page.getByRole('radio',{name:'min/km'}),mi=page.getByRole('radio',{name:'min/mi'});
   await expect(page.getByRole('group',{name:'Pace unit'})).toBeVisible();
   await expect(km).toBeVisible();await expect(mi).toBeVisible();await expect(km).toBeChecked();
+  for(const width of [320,390,430]){
+    await page.setViewportSize({width,height:844});
+    const rail=await page.locator('.pace-unit-options').boundingBox();
+    const kmTarget=await km.boundingBox(),miTarget=await mi.boundingBox(),cta=await page.locator('#calculateRace').boundingBox();
+    expect(kmTarget.height).toBeGreaterThanOrEqual(44);expect(miTarget.height).toBeGreaterThanOrEqual(44);
+    expect(kmTarget.y).toBe(miTarget.y);
+    expect(Math.abs(cta.width-rail.width)).toBeLessThan(2);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce',forcedColors:'active'});
+  expect(await page.locator('#calculateRace').evaluate(b=>getComputedStyle(b).transitionDuration)).toBe('0s');
+  expect(await page.locator('#paceKm').evaluate(x=>getComputedStyle(x).backgroundColor)).not.toBe(await page.locator('#paceMi').evaluate(x=>getComputedStyle(x).backgroundColor));
+  await page.emulateMedia({reducedMotion:'no-preference',forcedColors:'none'});
   await km.focus();await km.press('ArrowRight');
   await expect(mi).toBeChecked();
   await expect(page.locator('#racePaceResults')).toBeHidden();

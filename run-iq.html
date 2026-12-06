@@ -63,14 +63,25 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
 .race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(11.5rem,1.4fr) auto}
 .pace-unit-field{min-inline-size:0;padding:0;margin:0;border:0}
 .pace-unit-field legend{padding:0 0 6px;color:#e3ebf0;font-size:14px;font-weight:800}
-.pace-unit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;color:var(--text)}
-.pace-unit-option{min-block-size:46px;display:flex;align-items:center;justify-content:center;gap:.32em;padding:.25rem .18rem;text-align:center;background:#07151f;border:1px solid #3d5b65;border-radius:6px;cursor:pointer;font-size:.83rem;font-weight:650;line-height:1.2}
-.pace-unit-option input{flex:none;inline-size:1rem;block-size:1rem;margin:0;accent-color:var(--gold)}
-.pace-unit-option:has(input:checked){background:#243d3e;border-color:#e5ad4d;color:#ffdfaa}
-.pace-unit-option:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.pace-unit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.18rem;padding:.2rem;background:#07151f;border:1px solid #486467;border-radius:12px;color:var(--text)}
+.pace-unit-option{position:relative;display:block;min-inline-size:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pace-unit-option input{position:absolute;opacity:0;inset:0;inline-size:100%;block-size:100%;margin:0;cursor:pointer}
+.pace-unit-option span{min-block-size:44px;display:flex;align-items:center;justify-content:center;padding:.24rem .3rem;text-align:center;border:1px solid transparent;border-radius:9px;font-size:.88rem;font-weight:760;line-height:1.15;overflow-wrap:anywhere;transition:background-color .15s,color .15s,transform .12s}
+.pace-unit-option input:checked + span{background:#f3deb5;border-color:#f3deb5;color:#122f31}
+.pace-unit-option input:focus-visible + span{outline:2px solid var(--gold);outline-offset:2px}
+.pace-unit-option input:active + span{transform:scale(.96)}
+.race-form .field input{min-block-size:52px;text-align:center;font-size:1.125rem;font-weight:700;font-variant-numeric:tabular-nums;border-radius:10px}
+.race-form .btn{min-block-size:52px;border-radius:10px;border:1px solid #e5ad4d;background:#e5ad4d;box-shadow:0 2px 0 #8f6430;color:#122f31;letter-spacing:normal;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s,background-color .15s,box-shadow .15s}
+.race-form .btn:active{transform:translateY(1px);background:#f3deb5;box-shadow:none}
 @media(forced-colors:active){
- .pace-unit-option:has(input:checked){outline:2px solid Highlight;outline-offset:-2px}
- .pace-unit-option:has(input:focus-visible){outline-color:Highlight;outline-offset:2px}
+ .pace-unit-options{border-color:ButtonText}
+ .pace-unit-option input:checked + span{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+ .pace-unit-option input:focus-visible + span{outline-color:Highlight}
+ .race-form .btn{border-color:ButtonText}
+}
+@media(prefers-reduced-motion:reduce){
+ .pace-unit-option span,.race-form .btn{transition:none}
+ .pace-unit-option input:active + span,.race-form .btn:active{transform:none}
 }
 .race-result table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.95em}
 .race-result th,.race-result td{border-bottom:1px solid #2b4658;padding:.36em .15em;text-align:start;overflow-wrap:anywhere}
@@ -96,8 +107,12 @@ body.rtl{direction:rtl;text-align:right}body.rtl .main-nav{justify-content:flex-
  header .brand{flex:none}header .brand img{width:108px}
  header .main-nav{min-width:0;flex:1;flex-wrap:wrap;gap:0 .65rem;justify-content:flex-end;overflow:visible}
  header .main-nav a{padding:.2rem 0;font-size:11px}
- .race-form{grid-template-columns:minmax(0,.7fr) minmax(0,.7fr) minmax(0,1.7fr)}
- .race-form .btn{white-space:normal}
+ .race-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+ .race-form .pace-unit-field,.race-form .btn{grid-column:1/-1}
+ .race-form .btn{width:100%;white-space:normal}
+ .race-result th,.race-result td{padding-block:.55em}
+ .race-main-table td{font-weight:780}
+ .race-detail summary{padding-block:.4rem}
 }
 </style>
 </head>
