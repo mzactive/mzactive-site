@@ -5,7 +5,7 @@ const { test, expect } = require('./pw.cjs');
 const heroLinks = [
   ['Find a Coach', 'coaches.html'],
   ['Find a Pacer', 'pacer.html#champions'],
-  ['Become a Coach', 'providers.html'],
+  ['Become a Coach', 'providers.html#provider-portal'],
   ['Join the Community', 'community.html'],
 ];
 
@@ -77,6 +77,13 @@ test('all four hero links keep their destinations and keyboard access', async ({
   await openHomepage(page);
   const links = page.locator('.hero-actions a');
   await expect(links).toHaveCount(heroLinks.length);
+  const secondary = page.locator('.hero-actions .hero-secondary');
+  await expect(secondary).toHaveCount(2);
+  for (const action of await secondary.all()) {
+    await expect(action).toHaveCSS('background-color', 'rgb(18, 53, 59)');
+    await expect(action).toHaveCSS('text-decoration-line', 'none');
+    expect((await action.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
 
   for (const [name, href] of heroLinks) {
     const link = page.locator('.hero-actions').getByRole('link', { name, exact: true });

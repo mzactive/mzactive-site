@@ -17,7 +17,7 @@ test('hero keeps branding, photography and the four calls to action in order', (
   assert.match(html, /assets\/images\/mzactive-hero-sled\.jpg/);
   const actions = html.match(/<div class="hero-actions">([\s\S]*?)<\/div>/)?.[1] ?? '';
   const hrefs = [...actions.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(hrefs, ['coaches.html', 'pacer.html#champions', 'providers.html', 'community.html']);
+  assert.deepEqual(hrefs, ['coaches.html', 'pacer.html#champions', 'providers.html#provider-portal', 'community.html']);
   assert.match(actions, /data-en="Find a Coach"/);
   assert.match(actions, /data-en="Find a Pacer"/);
   assert.match(actions, /data-en="Become a Coach"/);
