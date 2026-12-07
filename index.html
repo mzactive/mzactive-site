@@ -1737,6 +1737,14 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
 @media(max-width:340px) {.home-page #featuredCoachGrid,body:not(.home-page) main.section .grid {grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce) {.home-page #featuredCoachGrid > .coach-card,body:not(.home-page) main.section .grid > .card {transition:none}}
 </style>
+<style>
+@media (max-width:700px) {
+  body[data-isak-action-clearance] #mz-assistant #mz-assistant-launcher,
+  body[data-isak-action-clearance] #mz-assistant #mz-assistant-invite,
+  body[data-isak-action-clearance] #mz-assistant-restore { visibility:hidden; }
+}
+</style>
+<script src="assets/js/isak-action-clearance.js?v=20261207" defer></script>
 </head>
 <body class="home-page">
   <a class="skip-link" href="#main-content" data-en="Skip to main content" data-ar="انتقل إلى المحتوى الرئيسي">Skip to main content</a>
@@ -1815,7 +1823,7 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
               <span data-en="Community" data-ar="المجتمع">Community</span>
             </li>
           </ul>
-          <div class="hero-actions">
+          <div class="hero-actions" data-isak-clear>
             <a class="button button-primary" href="coaches.html" data-en="Find a Coach" data-ar="ابحث عن مدرب">Find a Coach</a>
             <a class="button button-outline" href="pacer.html#champions" data-en="Find a Pacer" data-ar="ابحث عن مرافق">Find a Pacer</a>
             <a class="button hero-secondary" href="providers.html#provider-portal" data-en="Become a Coach" data-ar="انضم كمدرب">Become a Coach</a>

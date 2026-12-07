@@ -57,6 +57,14 @@ header .main-nav a:hover,header .main-nav a:focus{color:#f2b718;text-decoration:
 #providerRegister label input:not([type=checkbox]),#providerRegister select{width:100%;min-height:44px;font-size:16px}
 #providerRegister button[type=submit]{width:100%;min-height:44px}
 </style>
+<style>
+@media (max-width:700px) {
+  body[data-isak-action-clearance] #mz-assistant #mz-assistant-launcher,
+  body[data-isak-action-clearance] #mz-assistant #mz-assistant-invite,
+  body[data-isak-action-clearance] #mz-assistant-restore { visibility:hidden; }
+}
+</style>
+<script src="assets/js/isak-action-clearance.js?v=20261207" defer></script>
 </head>
 <body><script src="assets/js/profile-photo-upload.js?v=1"></script><script src="assets/js/language-preference.js?v=20261120c"></script>
 <header><div class="wrap nav"><a class="brand" href="index.html"><img src="assets/brand/mzactive-logo.webp" alt="MZ Active"></a><nav class="main-nav"><a href="index.html">Home</a><a href="coaches.html">Find Your Coach</a><a href="pacer.html" data-en="Pacers" data-ar="المرافقون">Pacers</a><a href="providers.html">Join as a Coach</a><details class="nav-more"><summary>Explore</summary><div><a href="blog.html">Blog</a><a href="providers.html#provider-portal">My Profile</a></div></details><div class="nav-auth"><a class="auth-login" href="dashboard.html?next=%2Fproviders.html#loginForm" data-en="Log In" data-ar="تسجيل الدخول">Log In</a><a class="auth-signup" href="#provider-portal" data-en="Sign Up" data-ar="إنشاء حساب">Sign Up</a></div></nav></div></header>
@@ -66,7 +74,7 @@ header .main-nav a:hover,header .main-nav a:focus{color:#f2b718;text-decoration:
 <p class="portal-status" id="portalStatus" role="status">Checking registration availability… · جارٍ التحقق من توفر التسجيل…</p>
 <div class="portal-paused" id="portalPaused" hidden><h3>Applications are temporarily paused · التسجيل متوقف مؤقتاً</h3><p>No application or booking details are being accepted by the new marketplace API while the privacy notice and data-retention policy are prepared. · لا نستقبل طلبات عبر المنصة الجديدة حتى تجهيز إشعار الخصوصية وسياسة الاحتفاظ بالبيانات.</p></div>
 <div class="portal-grid" id="portalGrid" hidden>
-<form class="portal-panel" id="providerRegister" aria-labelledby="providerAccountTitle">
+<form class="portal-panel" id="providerRegister" data-isak-clear aria-labelledby="providerAccountTitle">
   <h3 id="providerAccountTitle" data-en="Create your account" data-ar="أنشئ حسابك">Create your account</h3>
   <p class="fine" data-en="Add your photo and coaching details after sign-up. Publish your coach profile without waiting for approval." data-ar="أضف صورتك وتفاصيل التدريب بعد التسجيل. انشر ملفك التدريبي دون انتظار الموافقة.">Add your photo and coaching details after sign-up. Publish your coach profile without waiting for approval.</p>
   <fieldset id="registrationFields">

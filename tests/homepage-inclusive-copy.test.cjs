@@ -15,7 +15,7 @@ test('homepage hero presents the approved headline and localized content', () =>
 test('hero keeps branding, photography and the four calls to action in order', () => {
   assert.match(html, /class="hero"/);
   assert.match(html, /assets\/images\/mzactive-hero-sled\.jpg/);
-  const actions = html.match(/<div class="hero-actions">([\s\S]*?)<\/div>/)?.[1] ?? '';
+  const actions = html.match(/<div class="hero-actions" data-isak-clear>([\s\S]*?)<\/div>/)?.[1] ?? '';
   const hrefs = [...actions.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(hrefs, ['coaches.html', 'pacer.html#champions', 'providers.html#provider-portal', 'community.html']);
   assert.match(actions, /data-en="Find a Coach"/);
