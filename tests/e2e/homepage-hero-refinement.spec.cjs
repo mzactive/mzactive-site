@@ -80,7 +80,7 @@ test('all four hero links keep their destinations and keyboard access', async ({
   const secondary = page.locator('.hero-actions .hero-secondary');
   await expect(secondary).toHaveCount(2);
   for (const action of await secondary.all()) {
-    await expect(action).toHaveCSS('background-color', 'rgb(18, 53, 59)');
+    await expect(action).toHaveCSS('background-color', 'rgb(16, 47, 53)');
     await expect(action).toHaveCSS('text-decoration-line', 'none');
     expect((await action.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
