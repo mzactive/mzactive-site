@@ -231,6 +231,7 @@ test("provider photo upload is visible to Admin while remaining private before a
     async first() {
       if (sql.includes("SELECT u.id")) return sessions.get(params[0]) || null;
       if (sql.includes("status='approved'")) return null;
+      if (sql.includes("SELECT status,review_note,provider_type,updated_at")) return { status: "pending", provider_type: "coach" };
       if (sql.includes("profile_photo_bytes")) return storedPhoto;
       return null;
     },

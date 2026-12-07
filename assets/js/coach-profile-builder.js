@@ -39,7 +39,8 @@
     photoReady: ['Photo ready. Save to upload it.', 'الصورة جاهزة. احفظ الملف لرفعها.'],
     badPhoto: ['Could not open that image. Try a JPG or PNG copy of the photo.', 'تعذر فتح الصورة. جرّب نسخة من الصورة بصيغة JPG أو PNG.'],
     photoTooLarge: ['Choose a photo up to 20 MB.', 'اختر صورة بحجم لا يتجاوز ٢٠ ميغابايت.'],
-    photoOnlySaved: ['Photo saved. Check your publishing status from your account.', 'تم حفظ الصورة. تحقق من حالة النشر من حسابك.'],
+    photoOnlySaved: ['Profile photo updated.', 'تم تحديث صورة الملف.'],
+    privatePhotoSaved: ['Photo saved. Your profile is not public yet.', 'تم حفظ الصورة. ملفك غير منشور بعد.'],
     photoOnlyFailed: ['Could not save the photo. You can try again.', 'تعذر حفظ الصورة. يمكنك المحاولة مرة أخرى.'],
     durations: ['Choose at least one program length.', 'اختر مدة واحدة على الأقل للبرامج.'],
     name: ['Enter your name.', 'أدخل اسمك.'],
@@ -465,7 +466,7 @@
       })).json();
       if (!result.photo_uploaded) throw error('photo_upload_failed');
       profile = { ...profile, updated_at: result.updated_at, has_profile_photo: true,
-        status: result.status === 'pending_review' ? 'pending' : profile.status };
+        status: result.status === 'pending_review' ? 'pending' : result.status || profile.status };
     }
     photoFile = null;
   }
@@ -477,7 +478,7 @@
     say('saveStatus', 'save');
     try {
       await saveSelectedPhoto();
-      say('saveStatus', 'photoOnlySaved');
+      say('saveStatus', demo || profile.status === 'approved' ? 'photoOnlySaved' : 'privatePhotoSaved');
       void availability(profile);
     } catch (failure) {
       say('saveStatus', failure.status === 409 || failure.status === 401 ? 'stale' : 'photoOnlyFailed');

@@ -186,7 +186,7 @@ test('weekly summary separates private plans and actual athlete records',async({
 test('a coach moves a draft on mobile and repeats the week without sending', async ({page}) => {
  const mock=await open(page); await choose(page);
  const grid=page.locator('#calendarGrid'), days=grid.locator('.day'), dlg=page.locator('#dialog');
- const card=()=>grid.getByRole('button',{name:/Easy progression/});
+ const card=()=>grid.locator('button.workout').filter({hasText:'Easy progression'});
  await days.nth(0).getByRole('button',{name:'+ Workout',exact:true}).click();
  await dlg.getByLabel('Coach instructions').fill('Easy progression');
  await dlg.getByRole('button',{name:'Save workout',exact:true}).click();
