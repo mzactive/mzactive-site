@@ -186,7 +186,7 @@ test('weekly summary separates private plans and actual athlete records',async({
 test('a coach moves a draft on mobile and repeats the week without sending', async ({page}) => {
  const mock=await open(page); await choose(page);
  const grid=page.locator('#calendarGrid'), days=grid.locator('.day'), dlg=page.locator('#dialog');
- const card=()=>grid.getByRole('button',{name:/Easy progression/});
+ const card=()=>grid.locator('button.workout').filter({hasText:'Easy progression'});
  await days.nth(0).getByRole('button',{name:'+ Workout',exact:true}).click();
  await dlg.getByLabel('Coach instructions').fill('Easy progression');
  await dlg.getByRole('button',{name:'Save workout',exact:true}).click();
@@ -241,11 +241,59 @@ test('official library exercise carries its demonstration into the assigned work
  await expect(d.getByRole('link',{name:/Preview video/})).toHaveAttribute('href',link);
  await d.getByRole('button',{name:'Close',exact:true}).click();
  await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();
- 
+
  await d.getByRole('button',{name:'Publish to athlete'}).click();
  await expect(d).toBeHidden();
  const data=mock.calls.find(c=>c.method==='POST'&&c.path==='/api/dashboard/programs');
  const details=data.body.weeks[0].sessions[0].details;
  expect(details).toContain('Goblet squat'); expect(details).toContain('sets: 3'); expect(details).toContain(link);
+ assertOfflineSafe(mock);
+});
+
+test('Isak starts a sport-specific editable draft without overwriting notes or sending', async ({page})=>{
+ const mock=await open(page);await choose(page);
+ await page.getByRole('button',{name:'Build with Isak'}).click();
+ const d=page.locator('#dialog');
+ await d.getByRole('button',{name:'Open workout builder'}).click();
+ const notes=d.getByLabel('Coach instructions');
+ await notes.fill('My own instructions');
+ await d.getByLabel('Starter sport').selectOption('swim');
+ await d.getByRole('button',{name:'Add editable outline'}).click();
+ await expect(notes).toHaveValue('My own instructions');
+ await notes.clear();
+ await d.getByRole('button',{name:'Add editable outline'}).click();
+ await expect(notes).toHaveValue(/Main set: meters, effort and rest/);
+ await d.getByRole('button',{name:'Save workout'}).click();
+ await expect(d.getByText('Fill in the workout outline before saving.')).toBeVisible();
+ await notes.fill('Pool technique\nMain set: 6 × 50 m relaxed; 30 s rest');
+ await d.getByRole('button',{name:'Save workout'}).click();
+ await expect(page.locator('#calendarGrid').getByText('Pool technique',{exact:true})).toBeVisible();
+ expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);
+ await page.reload();await choose(page);
+ await expect(page.locator('#calendarGrid').getByText('Pool technique',{exact:true})).toBeVisible();
+ await page.locator('#classic').click();
+ await expect(page.getByRole('link',{name:'Change profile photo'})).toHaveAttribute('href','/coach-profile-builder.html#photoFile');
+ assertOfflineSafe(mock);
+});
+
+test('Arabic Isak starter is editable and a storage failure keeps the editor open',async({page})=>{
+ const mock=await open(page);await choose(page);
+ await page.locator('#lang').click();
+ await page.getByRole('button',{name:'ابنِ حصة مع Isak'}).click();
+ const d=page.locator('#dialog');
+ await d.getByRole('button',{name:'افتح محرر الحصة'}).click();
+ await d.getByLabel('رياضة الحصة').selectOption('run');
+ await d.getByRole('button',{name:'أضف هيكلاً قابلاً للتعديل'}).click();
+ const notes=d.getByLabel('تعليمات المدرب');
+ await expect(notes).toHaveValue(/المسافة أو الوقت/);
+ await notes.fill('جري سهل مع تعليمات المدرب');
+ await page.evaluate(()=>{
+  const save=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(key,value){if(key.startsWith('mza-studio-v2-draft:'))throw Error('storage_full');return save.call(this,key,value)};
+ });
+ await d.getByRole('button',{name:'حفظ الحصة'}).click();
+ await expect(d.getByText('تعذّر على المتصفح حفظ الحصة. تعديلاتك ما زالت هنا.')).toBeVisible();
+ await expect(notes).toHaveValue('جري سهل مع تعليمات المدرب');
+ expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);
  assertOfflineSafe(mock);
 });

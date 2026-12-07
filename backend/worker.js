@@ -2963,6 +2963,10 @@ function binaryReply(request, env, bytes, contentType, cacheControl, disposition
   return new Response(body, { headers });
 }
 
+function usesCoachSelfService(profile) {
+  return ["coach", "bodybuilding_coach"].includes(profile?.provider_type);
+}
+
 async function uploadProfilePhoto(request, env, user) {
   if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
   const profile = await env.DB.prepare("SELECT status,review_note,provider_type,updated_at FROM provider_profiles WHERE user_id=?").bind(user.id).first();
@@ -2978,12 +2982,17 @@ async function uploadProfilePhoto(request, env, user) {
   const contentType = profilePhotoType(bytes);
   if (!contentType) return reply(request, env, { error: "invalid_photo" }, 400);
   const now = new Date().toISOString();
+  if (!profile) return reply(request, env, { error: "profile_not_found" }, 404);
+  const selfService = usesCoachSelfService(profile);
   const photoVersion = expected === null ? [] : [expected];
-  const result = await env.DB.prepare("UPDATE provider_profiles SET profile_photo_bytes=?,profile_photo_content_type=?,profile_photo_updated_at=?,status='pending',review_note=NULL,updated_at=? WHERE user_id=?" +
-    (expected === null ? "" : " AND updated_at=? AND COALESCE(review_note,'')!='Removed by owner'"))
-    .bind(bytes, contentType, now, now, user.id, ...photoVersion).run();
-  if (expected !== null && !result.meta?.changes) return reply(request, env, { error: "profile_changed" }, 409);
-  return reply(request, env, { status: "pending_review", photo_uploaded: true, updated_at: now });
+  // Media edits must not change the coach's publication, verification or review state.
+  const result = await env.DB.prepare("UPDATE provider_profiles SET profile_photo_bytes=?,profile_photo_content_type=?,profile_photo_updated_at=?,updated_at=?" +
+    (selfService ? "" : ",status='pending',review_note=NULL") +
+    " WHERE user_id=? AND provider_type=? AND status=? AND COALESCE(review_note,'')!='Removed by owner'" +
+    (expected === null ? "" : " AND updated_at=?"))
+    .bind(bytes, contentType, now, now, user.id, profile.provider_type, profile.status, ...photoVersion).run();
+  if (!result.meta?.changes) return reply(request, env, { error: "profile_changed" }, 409);
+  return reply(request, env, { status: selfService ? profile.status : "pending_review", photo_uploaded: true, updated_at: now });
 }
 
 async function ownerCv(request, env, user, method) {
@@ -3050,7 +3059,7 @@ async function galleryImage(id, slot, request, env, approvedOnly) {
 async function manageGallery(slot, request, env) {
   const user = await currentUser(request, env);
   if (user?.role !== "provider") return reply(request, env, { error: "unauthorized" }, 401);
-  const p = await env.DB.prepare("SELECT id FROM provider_profiles WHERE user_id=? AND COALESCE(review_note,'')!='Removed by owner'").bind(user.id).first();
+  const p = await env.DB.prepare("SELECT id,provider_type,status FROM provider_profiles WHERE user_id=? AND COALESCE(review_note,'')!='Removed by owner'").bind(user.id).first();
   if (!p) return reply(request, env, { error: "provider_unavailable" }, 404);
   if (request.method === "GET") return galleryImage(p.id, slot, request, env, false);
   if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
@@ -3059,11 +3068,17 @@ async function manageGallery(slot, request, env) {
   if (bytes.byteLength > MAX_PROFILE_PHOTO_BYTES) return reply(request, env, { error: "photo_too_large" }, 413);
   const mime = profilePhotoType(bytes);
   if (bytes.byteLength && !mime) return reply(request, env, { error: "invalid_photo" }, 400);
+  const eligible = "id=? AND provider_type=? AND status=? AND COALESCE(review_note,'')!='Removed by owner'";
+  const guard = [p.id, p.provider_type, p.status];
   const edit = bytes.byteLength
-    ? env.DB.prepare("INSERT OR REPLACE INTO provider_gallery(provider_id,slot,bytes,content_type) VALUES(?,?,?,?)").bind(p.id,slot,bytes,mime)
-    : env.DB.prepare("DELETE FROM provider_gallery WHERE provider_id=? AND slot=?").bind(p.id,slot);
-  await env.DB.batch([edit, env.DB.prepare("UPDATE provider_profiles SET status='pending',review_note=NULL,updated_at=? WHERE id=? AND COALESCE(review_note,'')!='Removed by owner'").bind(new Date().toISOString(),p.id)]);
-  return reply(request, env, { status: "pending_review" });
+    ? env.DB.prepare(`INSERT OR REPLACE INTO provider_gallery(provider_id,slot,bytes,content_type)
+        SELECT id,?,?,? FROM provider_profiles WHERE ${eligible}`).bind(slot,bytes,mime,...guard)
+    : env.DB.prepare(`DELETE FROM provider_gallery WHERE slot=? AND provider_id IN (SELECT id FROM provider_profiles WHERE ${eligible})`).bind(slot,...guard);
+  const selfService = usesCoachSelfService(p);
+  const now = new Date().toISOString();
+  const [, updated] = await env.DB.batch([edit, env.DB.prepare(`UPDATE provider_profiles SET updated_at=?${selfService ? "" : ",status='pending',review_note=NULL"} WHERE ${eligible}`).bind(now,...guard)]);
+  if (!updated.meta?.changes) return reply(request, env, { error: "profile_changed" }, 409);
+  return reply(request, env, { status: selfService ? p.status : "pending_review", updated_at: now });
 }
 
 async function saveProfile(request, env, user) {

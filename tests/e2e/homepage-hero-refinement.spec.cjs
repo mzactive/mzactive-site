@@ -2,121 +2,90 @@
 
 const { test, expect } = require('./pw.cjs');
 
+const heroLinks = [
+  ['Find a Coach', 'coaches.html'],
+  ['Find a Pacer', 'pacer.html#champions'],
+  ['Become a Coach', 'providers.html'],
+  ['Join the Community', 'community.html'],
+];
+
 async function openHomepage(page, lang = 'en') {
   await page.addInitScript((language) => {
-    try {
-      localStorage.setItem('mzactive-language-manual', language);
-      localStorage.setItem('mzactive-join-dialog-seen', '1');
-      localStorage.setItem('mza-install-promo-dismissed', '1');
-      sessionStorage.setItem('mza-install-promo-dismissed', '1');
-    } catch {
-      // Storage is optional for these layout assertions.
-    }
+    localStorage.setItem('mzactive-language-manual', language);
+    localStorage.setItem('mzactive-join-dialog-seen', '1');
+    localStorage.setItem('mza-install-promo-dismissed', '1');
+    sessionStorage.setItem('mza-install-promo-dismissed', '1');
   }, lang);
   await page.goto('/index.html?hero-verify=1');
   await expect(page.locator('.hero h1')).toBeVisible();
 }
 
-test('desktop hero keeps its height, two-line headline, readable copy and three large actions', async ({ page }) => {
-  test.skip(test.info().project.name !== 'desktop', 'desktop-only geometry assertions');
+test('hero renders the two-part headline and responsive artwork without overflow', async ({ page }) => {
   await openHomepage(page);
+  await expect(page.locator('.hero h1')).toHaveText('Find Your Coach. Elevate Your Performance.');
+  await expect(page.locator('.hero-features li')).toHaveCount(4);
+  const image = page.locator('.hero-image img');
+  await expect.poll(() => image.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => image.evaluate((img) => img.currentSrc)).toMatch(/mzactive-hero-sled-\d+w\.webp$/);
 
-  const layout = await page.evaluate(() => {
-    const rect = (element) => {
-      const box = element.getBoundingClientRect();
-      return { left: box.left, right: box.right, top: box.top, height: box.height };
-    };
-    const hero = document.querySelector('.hero');
-    const image = document.querySelector('.hero-image');
-    const heading = document.querySelector('.hero h1');
-    const description = document.querySelector('.hero-description');
-    const actions = [...document.querySelectorAll('.hero-actions .button')];
+  const downloads = await page.evaluate(() =>
+    performance.getEntriesByType('resource')
+      .filter((entry) => entry.name.includes('/mzactive-hero-sled-'))
+      .map((entry) => entry.decodedBodySize)
+  );
+  expect(downloads).toHaveLength(1);
+  expect(downloads[0]).toBeGreaterThan(0);
+  expect(downloads[0]).toBeLessThanOrEqual(120 * 1024);
+
+  const layout = await page.locator('.hero').evaluate((hero) => {
+    const art = hero.querySelector('.hero-image').getBoundingClientRect();
+    const title = hero.querySelector('h1').getBoundingClientRect();
     return {
-      heroHeight: Math.round(hero.getBoundingClientRect().height),
-      image: rect(image),
-      heading: rect(heading),
-      headingLines: [...heading.querySelectorAll('span')].map(rect),
-      descriptionFontSize: parseFloat(getComputedStyle(description).fontSize),
-      buttons: actions.map((link) => ({
-        text: link.textContent.trim(),
-        href: link.getAttribute('href'),
-        height: Math.round(link.getBoundingClientRect().height),
-      })),
+      heroWidth: hero.clientWidth,
+      contentWidth: hero.scrollWidth,
+      titleLeft: title.left,
+      artLeft: art.left,
+      artTop: art.top,
+      titleTop: title.top,
+      mobile: matchMedia('(max-width: 875px)').matches,
+      actionHeights: [...hero.querySelectorAll('.hero-actions a')].map((link) => link.offsetHeight),
     };
   });
-
-  expect(layout.heroHeight).toBeGreaterThanOrEqual(300);
-  expect(layout.heroHeight).toBeLessThanOrEqual(330);
-  expect(layout.headingLines).toHaveLength(2);
-  expect(layout.headingLines[1].top - layout.headingLines[0].top).toBeCloseTo(layout.headingLines[0].height, 0);
-  expect(layout.heading.left).toBeLessThan(layout.image.right);
-  expect(layout.heading.left).toBeGreaterThan(layout.image.left);
-  expect(layout.descriptionFontSize).toBeGreaterThanOrEqual(14);
-
-  expect(layout.buttons.map((button) => button.text)).toEqual([
-    'Find a Coach',
-    'Become a Coach',
-    'Join the Community',
-  ]);
-  expect(layout.buttons.map((button) => button.href)).toEqual([
-    '#coach-search',
-    'providers.html',
-    'community.html',
-  ]);
-  for (const button of layout.buttons) expect(button.height).toBeGreaterThanOrEqual(44);
+  expect(layout.contentWidth).toBeLessThanOrEqual(layout.heroWidth);
+  if (layout.mobile) expect(layout.artTop).toBeLessThan(layout.titleTop);
+  else expect(layout.artLeft).toBeLessThan(layout.titleLeft);
+  for (const height of layout.actionHeights) expect(height).toBeGreaterThanOrEqual(44);
 });
 
-test('Arabic hero uses RTL text and mirrored visual button order', async ({ page }) => {
+test('Arabic uses localized content, RTL button order and an English toggle', async ({ page }) => {
   await openHomepage(page, 'ar');
-
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.locator('body')).toHaveClass(/rtl/);
-  await expect(page.locator('.hero h1')).toContainText('مجتمعك لحياة');
-  await expect(page.locator('.hero h1')).toContainText('أكثر صحة ونشاطاً');
-  await expect(page.locator('.hero-description')).toContainText('منصة تجمع الجميع');
-
-  const buttons = await page.locator('.hero-actions .button').evaluateAll((links) => links.map((link) => ({
-    text: link.textContent.trim(),
-    left: Math.round(link.getBoundingClientRect().left),
-  })));
-  expect(buttons.map((button) => button.text)).toEqual(['ابحث عن مدرب', 'انضم كمدرب', 'انضم إلى المجتمع']);
-  expect(buttons[0].left).toBeGreaterThan(buttons[1].left);
-  expect(buttons[1].left).toBeGreaterThan(buttons[2].left);
+  await expect(page.locator('.hero h1')).toHaveText('اعثر على مدربك. ارتقِ بأدائك.');
+  await expect(page.locator('.hero-description')).toContainText('تواصل مع مدربين معتمدين');
+  await expect(page.locator('.hero-image img')).toHaveAttribute('alt', 'رياضية تدفع زلاجة أوزان تحت قوس ذهبي');
+  const links = page.locator('.hero-actions a');
+  await expect(links).toHaveText(['ابحث عن مدرب', 'ابحث عن مرافق', 'انضم كمدرب', 'انضم إلى المجتمع']);
+  const positions = await links.evaluateAll((items) => items.map((link) => link.getBoundingClientRect().left));
+  expect(positions[0]).toBeGreaterThan(positions[1]);
+  expect(positions[2]).toBeGreaterThan(positions[3]);
+  await page.getByRole('banner').getByRole('button', { name: /English/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(page.locator('.hero h1')).toHaveText('Find Your Coach. Elevate Your Performance.');
 });
 
-test('all three hero buttons keep their existing destinations', async ({ page }) => {
+test('all four hero links keep their destinations and keyboard access', async ({ page }) => {
   await openHomepage(page);
+  const links = page.locator('.hero-actions a');
+  await expect(links).toHaveCount(heroLinks.length);
 
-  await page.locator('.hero-actions a[href="#coach-search"]').click();
-  await expect(page).toHaveURL(/#coach-search$/);
-
-  await page.goto('/index.html?hero-verify=buttons-2');
-  await page.locator('.hero-actions a[href="providers.html"]').click();
-  await expect(page).toHaveURL(/providers\.html$/);
-
-  await page.goto('/index.html?hero-verify=buttons-3');
-  await page.locator('.hero-actions a[href="community.html"]').click();
-  await expect(page).toHaveURL(/community\.html$/);
-});
-
-test('mobile hero keeps readable typography, all three actions and no horizontal overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openHomepage(page);
-
-  const mobile = await page.evaluate(() => {
-    const buttons = [...document.querySelectorAll('.hero-actions .button')];
-    return {
-      descriptionFontSize: parseFloat(getComputedStyle(document.querySelector('.hero-description')).fontSize),
-      buttonHeights: buttons.map((button) => Math.round(button.getBoundingClientRect().height)),
-      buttonRights: buttons.map((button) => Math.round(button.getBoundingClientRect().right)),
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    };
-  });
-
-  expect(mobile.descriptionFontSize).toBeGreaterThanOrEqual(12);
-  expect(mobile.buttonHeights).toHaveLength(3);
-  for (const height of mobile.buttonHeights) expect(height).toBeGreaterThanOrEqual(44);
-  for (const right of mobile.buttonRights) expect(right).toBeLessThanOrEqual(mobile.innerWidth);
-  expect(mobile.scrollWidth).toBeLessThanOrEqual(mobile.innerWidth);
+  for (const [name, href] of heroLinks) {
+    const link = page.locator('.hero-actions').getByRole('link', { name, exact: true });
+    await expect(link).toHaveAttribute('href', href);
+    await link.focus();
+    await expect(link).toBeFocused();
+    expect(await link.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new URL(href, page.url()).href);
+    await page.goto('/index.html?hero-verify=1');
+  }
 });

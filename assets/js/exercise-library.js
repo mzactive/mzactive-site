@@ -675,6 +675,50 @@ const catalog=[
   "equipment": "None / بدون معدات"
  }
 ];
+// Original movement cues (technique only, no suggested dose or load).
+const techniqueCues={
+  "mza-1": [
+    "Hold the dumbbell close to your chest. Lower between your hips and stand with your whole foot on the floor.",
+    "أمسك الدمبل قريباً من صدرك. اخفض الوركين ثم قف مع إبقاء كامل القدم على الأرض."
+  ],
+  "mza-2": [
+    "Sit down and back under control. Keep your knees in line with your toes as you stand.",
+    "انزل بتحكّم إلى الأسفل والخلف. حافظ على اتجاه الركبتين مع أصابع القدمين عند الوقوف."
+  ],
+  "mza-5": [
+    "Keep a soft bend in your knees. Push your hips back and keep the weight close as you lower it.",
+    "اثنِ الركبتين قليلاً. ادفع الوركين إلى الخلف وأبقِ الوزن قريباً من جسمك عند خفضه."
+  ],
+  "mza-8": [
+    "Place your whole lead foot on the step. Drive through it to stand, then lower with control.",
+    "ضع كامل القدم الأمامية على الدرجة. ادفع بها للصعود ثم انزل بتحكّم."
+  ],
+  "mza-12": [
+    "Rest your back foot on a stable bench. Lower under control and rise by pressing through your front foot.",
+    "أرح القدم الخلفية على مقعد ثابت. انزل بتحكّم ثم اصعد بالضغط بالقدم الأمامية."
+  ],
+  "mza-13": [
+    "Rise onto the balls of both feet. Pause briefly, then lower your heels under control.",
+    "ارتفع على مقدّمة القدمين. اثبت لحظة ثم اخفض الكعبين بتحكّم."
+  ],
+  "mza-16": [
+    "With feet flat and knees bent, lift your hips without arching your lower back. Lower slowly.",
+    "مع تثبيت القدمين وثني الركبتين، ارفع الوركين دون تقويس أسفل الظهر. انزل ببطء."
+  ],
+  "mza-22": [
+    "Keep your body in a straight line. Lower your chest between your hands, then press back up.",
+    "حافظ على جسمك في خط مستقيم. اخفض صدرك بين يديك ثم ادفع للأعلى."
+  ],
+  "mza-28": [
+    "Support your free hand on a stable bench. Pull your elbow back without turning your torso.",
+    "اسند اليد الحرة على مقعد ثابت. اسحب المرفق إلى الخلف دون تدوير الجذع."
+  ],
+  "mza-36": [
+    "Set your elbows under your shoulders. Keep your hips level and breathe normally throughout the hold.",
+    "ضع المرفقين أسفل الكتفين. حافظ على استواء الوركين وتنفس بشكل طبيعي أثناء الثبات."
+  ]
+};
+function technique(item,arabic=false){return Object.hasOwn(techniqueCues,item?.id)?techniqueCues[item.id][arabic?1:0]:'';}
 // Common coaching shorthand is an index, not a new exercise or a prescription.
 const aliases={
   'mza-2':['air squat','body weight squat','سكوات وزن الجسم'],
@@ -743,5 +787,5 @@ function search(query,category='all',items=catalog){
   }).filter(Boolean).sort((a,b)=>a.score-b.score||a.index-b.index).map(row=>row.item);
 }
 function format(item,values,arabic=false){const text=(en,ar)=>arabic?ar:en;const parts=[];for(const [key,en,ar,suffix] of [['sets','sets','مجموعات',''],['reps','reps','تكرارات',''],['weight','weight','الوزن',' kg'],['distance','distance','المسافة',' km'],['duration','duration','المدة',' min'],['pace','pace','الوتيرة',' /km'],['rest','rest','الراحة',' sec']]){const v=String(values[key]||'').trim();if(v)parts.push(text(en,ar)+': '+v+suffix);}return (arabic?item.ar:item.en)+(parts.length?' — '+parts.join(' · '):'')+(values.notes?.trim()?' — '+values.notes.trim():'');}
-return {catalog,categories,sport,search,format};
+return {catalog,categories,sport,search,format,technique};
 });

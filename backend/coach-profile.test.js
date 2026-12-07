@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
 import worker from './worker.js';
 
-test('registered coach can publish, book, edit and re-submit a moderated profile with private images',async () => {
+test('coach can book and self-edit an approved profile without losing publication or verification',async () => {
   const db = new DatabaseSync(':memory:');
   const migrations = new URL('./migrations/',import.meta.url);
   const files = readdirSync(migrations).filter(f=>f.endsWith('.sql')).sort((a,b)=>parseInt(a)-parseInt(b));
@@ -55,7 +55,7 @@ test('registered coach can publish, book, edit and re-submit a moderated profile
   assert.equal((await call('me/profile','GET',undefined,coach)).profile.updated_at,profileSave.updated_at);
   const image = new Uint8Array(readFileSync(new URL('../assets/brand/mzactive-logo.webp',import.meta.url)));
   await call('me/profile/photo?expected_updated_at=stale','PUT',image,coach,409);
-  await call('me/profile/photo?expected_updated_at='+encodeURIComponent(profileSave.updated_at),'PUT',image,coach);
+  assert.equal((await call('me/profile/photo?expected_updated_at='+encodeURIComponent(profileSave.updated_at),'PUT',image,coach)).status,'pending');
   assert.deepEqual(await call('me/profile/photo','GET',undefined,coach),image);
   await call('me/profile/photo','GET',undefined,null,401);
   await call('me/profile/photo','GET',undefined,admin,401);
@@ -100,12 +100,23 @@ test('registered coach can publish, book, edit and re-submit a moderated profile
   assert.equal(row.provider_id,id); assert.equal(row.status,'received');
   await call('admin/bookings/'+saved.request_id,'PATCH',{status:'accepted'},admin);
   assert.equal(db.prepare('SELECT status FROM booking_requests WHERE id=?').get(saved.request_id).status,'accepted');
-  await call('me/profile/gallery/1','PUT',new Uint8Array(),coach);
-  await call(path,'GET',undefined,null,404);
-  await call('me/profile','PUT',{...edit,public_fields:['bio']},coach);
-  await call('admin/'+path,'PATCH',{status:'approved'},admin);
+  const replacement = Uint8Array.from([0xff, 0xd8, 0xff, 0x00]);
+  const beforeMedia = (await call('me/profile','GET',undefined,coach)).profile;
+  const portrait = await call('me/profile/photo','PUT',replacement,coach);
+  assert.equal(portrait.status,'approved');
+  assert.deepEqual(await call(path+'/photo'),replacement);
+  assert.equal((await call('me/profile','GET',undefined,coach)).profile.submission_state,beforeMedia.submission_state);
+  assert.equal((await call('me/profile/cover','PUT',image,coach)).status,'approved');
+  assert.deepEqual(await call(path+'/cover'),image);
+  assert.equal((await call('me/profile/gallery/1','PUT',new Uint8Array(),coach)).status,'approved');
+  await call(path+'/gallery/1','GET',undefined,null,404);
+  assert.equal((await call('admin/applications','GET',undefined,admin)).providers.length,0);
+  const recent = (await call('me/profile','GET',undefined,coach)).profile;
+  assert.equal((await call('me/profile','PUT',{...edit,bio:'Updated from Studio',expected_updated_at:recent.updated_at,public_fields:['bio']},coach)).status,'approved');
+  assert.equal((await call(path)).provider.bio,'Updated from Studio');
+  await call(path+'/photo','GET',undefined,null,404);
   const {provider:updated} = await call(path);
-  assert.equal(updated.verified,false); assert.equal(updated.whatsapp_number,null);
+  assert.equal(updated.verified,true); assert.equal(updated.whatsapp_number,null);
   assert.deepEqual(updated.gallery_slots,[]); assert.equal(updated.has_profile_photo,0);
   const privateBooking = await call('bookings','POST',{...booking,program_duration_months:null},null,201);
   assert.equal(privateBooking.provider_whatsapp,null);
@@ -138,10 +149,12 @@ test('registered coach can publish, book, edit and re-submit a moderated profile
   assert.ok(history.events.some(e=>e.entity_type==='booking_request'&&e.to_status==='received'));
   await call('admin/'+path,'PATCH',{status:'suspended'},admin);
   await call('me/profile','GET',undefined,coach,401);
+  await call('me/profile/photo','PUT',image,coach,401);
+  await call('me/profile/gallery/1','PUT',image,coach,401);
   await call('auth/login','POST',{email:'coach@example.test',password:signup.password},null,403);
   await call('admin/'+path,'PATCH',{status:'approved'},admin);
   await call('auth/login','POST',{email:'coach@example.test',password:signup.password});
-  for (const type of ['coach', 'physiotherapist', 'sports_massage_therapist']) {
+  for (const type of ['coach', 'bodybuilding_coach', 'physiotherapist', 'sports_massage_therapist']) {
     const owner = (await call('auth/register','POST',{...signup,provider_type:type,email:`${type}-publish@example.test`},null,201)).token;
     const profile = (await call('me/profile','GET',undefined,owner)).profile;
     const publish = {...edit,provider_type:type,action:'publish'};
@@ -156,6 +169,10 @@ test('registered coach can publish, book, edit and re-submit a moderated profile
     assert.equal(provider.verified,false);
     assert.equal(provider.license_verified,false);
     assert.deepEqual(await call('providers/'+profile.id+'/photo'),image);
+    if (type === 'bodybuilding_coach') {
+      assert.equal((await call('me/profile/photo','PUT',replacement,owner)).status,'approved');
+      assert.deepEqual(await call('providers/'+profile.id+'/photo'),replacement);
+    }
   }
   db.close();
 });

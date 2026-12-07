@@ -117,12 +117,12 @@
       const preview = URL.createObjectURL(file);
       if (path.includes('/cover')) {
         $('ownCover').hidden = false; $('ownCover').src = preview;
-        if (result.status && result.status !== 'approved') status.textContent = t('Cover saved for review.', 'تم حفظ الغلاف للمراجعة.');
+        if (result.status && result.status !== 'approved') status.textContent = t('Cover saved. Your profile is not public yet.', 'تم حفظ الغلاف. ملفك غير منشور بعد.');
       } else {
         $('ownPortrait').src = preview;
         $('ownPortrait').hidden = false;
         $('ownAvatar').hidden = true;
-        if (result.status && result.status !== 'approved') status.textContent = t('Photo saved for review.', 'تم حفظ الصورة للمراجعة.');
+        if (result.status && result.status !== 'approved') status.textContent = t('Photo saved. Your profile is not public yet.', 'تم حفظ الصورة. ملفك غير منشور بعد.');
       }
       if (!result.status || result.status === 'approved') status.textContent = t('Saved.', 'تم الحفظ.');
     }).catch(error => { status.textContent = error.message || t('Could not save the image.', 'تعذر حفظ الصورة.'); });

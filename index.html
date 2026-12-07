@@ -11,7 +11,7 @@
   <meta property="og:title" content="Find Your Coach | MZ Active">
   <meta property="og:description" content="Your community for a healthier, more active life. Explore fitness, sports and wellness with coaches and experts.">
   <meta property="og:url" content="https://mzactive.com/">
-  <meta property="og:image" content="https://mzactive.com/assets/images/mzactive-runners.jpg">
+  <meta property="og:image" content="https://mzactive.com/assets/images/mzactive-hero-sled.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <style id="homepage-inline-styles">
 :root {
@@ -1162,8 +1162,7 @@ html[dir="rtl"] .footer-install { text-align: right; }
 }
   </style>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"MZ Active","url":"https://mzactive.com/","logo":"https://mzactive.com/assets/brand/mzactive-logo.webp"}</script>
-<link rel="preload" as="image" href="assets/images/responsive/mzactive-runners-640w.webp" type="image/webp" fetchpriority="high" media="(max-width: 520px)">
-  <link rel="preload" as="image" href="assets/images/responsive/mzactive-runners-960w.webp" type="image/webp" fetchpriority="high" media="(min-width: 521px)">
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="assets/images/responsive/mzactive-hero-sled-640w.webp 640w, assets/images/responsive/mzactive-hero-sled-1024w.webp 1024w, assets/images/responsive/mzactive-hero-sled-1254w.webp 1254w" imagesizes="(max-width: 875px) 100vw, 54vw">
 <script src="assets/js/api-base.js" defer></script>
   <script src="assets/js/language-preference.js?v=20261120c" defer></script>
 <link rel="manifest" href="/manifest.json"><link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png?v=20261120c"><link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png?v=20261120c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MZA"><meta name="theme-color" content="#091D21"><script src="/assets/js/pwa-register.js?v=20261128a" defer></script><style>
@@ -1358,24 +1357,223 @@ html[dir="rtl"] .footer-install { text-align: right; }
 .home-page .home-pacer-line:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(max-width:520px){.home-page .home-pacer-line{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 9px}.home-pacer-line .pacer-banner-photo{width:76px;height:100%;max-width:none;grid-column:1;grid-row:1/3}.home-pacer-line .pacer-banner-copy{grid-column:2;grid-row:1;padding:8px 8px 3px 0}.home-page .home-pacer-line .pacer-banner-cta{grid-column:2;grid-row:2;justify-self:start;max-width:100%;box-sizing:border-box;min-height:44px;white-space:nowrap;flex-shrink:0;margin:3px 8px 8px 0;padding:6px 12px;font-size:.875rem}.home-pacer-line p{font-size:.875rem}}
 
-/* Full-bleed homepage hero: original photo, responsive crop and readable copy. */
-.home-page .hero-inner{position:static;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
-.home-page .hero-image{inset:0;width:100%;height:100%;max-width:none}
-.home-page .hero-image img{object-fit:cover;object-position:center 43%}
-.home-page .hero-image::after{background:linear-gradient(90deg,transparent 8%,rgba(9,29,33,.12) 30%,rgba(9,29,33,.88) 48%,#103538 100%)}
-.home-page .hero::after{z-index:0}
-.home-page .hero-copy{margin:0;padding:18px 0 18px 12px;max-width:none;min-width:0}
-.home-page .hero h1 span{white-space:normal}
-.home-page .hero-actions{gap:7px}
-.home-page .hero-actions .button{padding-inline:12px;white-space:normal}
-@media(min-width:1200px){.home-page .hero-actions{flex-wrap:nowrap}.home-page .hero-actions .button{flex:0 1 auto}}
-@media(max-width:720px){
-.home-page .hero-inner{grid-template-columns:1fr}
-.home-page .hero-copy{grid-column:1;padding:90px 5px 14px;margin:0}
-.home-page .hero-image img{object-position:48% 40%}
-.home-page .hero-image::after,[dir="rtl"] .home-page .hero-image::after{background:linear-gradient(0deg,#091d21f5 0%,#091d21db 42%,#091d2160 78%,transparent 100%)}
+.home-page .hero {
+  --hero-petrol: #092e35;
+  --hero-gold: #c9a66b;
+  --hero-ivory: #f7f4ed;
+  --hero-dark: #051f24;
+  min-height: 0;
+  background: radial-gradient(ellipse at 67% 15%, var(--hero-petrol), var(--hero-dark) 78%);
+  border-bottom: 1px solid #c9a66b50;
 }
+.home-page .hero::after { content: none; }
+.home-page .hero-inner {
+  width: min(100%, 1920px);
+  min-height: clamp(500px, 45.25vw, 870px);
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  padding: 0;
+  direction: inherit;
+}
+.home-page .hero-image {
+  inset-block: 0;
+  inset-inline: 0 auto;
+  width: 54%;
+}
+.home-page .hero-image img { object-position: center; }
+.home-page .hero-image::after {
+  background: linear-gradient(90deg, transparent 74%, var(--hero-dark));
+}
+[dir="rtl"] .home-page .hero-image img { transform: scaleX(-1); }
+[dir="rtl"] .home-page .hero-image::after {
+  background: linear-gradient(270deg, transparent 74%, var(--hero-dark));
+}
+.home-page .hero .hero-copy {
+  display: grid;
+  justify-items: center;
+  align-self: center;
+  grid-column: 2;
+  margin: 0;
+  min-width: 0;
+  max-width: none;
+  padding: clamp(24px, 4vw, 76px) clamp(16px, 2.5vw, 48px);
+  text-align: center;
+  color: var(--hero-ivory);
+}
+.home-page .hero-copy .eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.7vw, 32px);
+  margin: 0 0 clamp(16px, 1.45vw, 28px);
+  color: #edd2a0;
+  font-size: clamp(.75rem, 1.2vw, 1.4rem);
+  font-weight: 600;
+  letter-spacing: .27em;
+  line-height: 1.35;
+}
+.home-page .hero-copy .eyebrow::before,
+.home-page .hero-copy .eyebrow::after {
+  content: "";
+  inline-size: clamp(18px, 5.7vw, 100px);
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, #edd2a0, transparent);
+}
+.home-page .hero h1 {
+  color: var(--hero-ivory);
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: clamp(2.65rem, 7.3vw, 8.8rem);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -.054em;
+  line-height: .94;
+}
+.home-page .hero h1 .highlight {
+  margin-block-start: .06em;
+  color: #edcb8e;
+  font-size: .6em;
+  letter-spacing: -.025em;
+  line-height: 1.12;
+}
+.home-page .hero-divider {
+  width: min(56%, 440px);
+  height: 3px;
+  margin-block: clamp(12px, 1.1vw, 22px) clamp(12px, 1vw, 20px);
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, var(--hero-gold), #fae6bc, var(--hero-gold), transparent);
+  box-shadow: 0 2px 10px #c9a66b55;
+}
+.home-page .hero-description {
+  max-width: 43ch;
+  margin: 0;
+  color: var(--hero-ivory);
+  font-size: clamp(1rem, 1.35vw, 1.55rem);
+  line-height: 1.42;
+}
+.home-page .hero-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(100%, 47rem);
+  margin: clamp(20px, 1.65vw, 34px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-page .hero-features li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: clamp(.8rem, 1.15vw, 1.32rem);
+  line-height: 1.2;
+}
+.home-page .hero-features li + li::before {
+  content: "";
+  position: absolute;
+  inset-block: 12%;
+  inset-inline-start: 0;
+  border-inline-start: 1px solid var(--hero-gold);
+}
+.home-page .hero-features svg {
+  width: clamp(28px, 3vw, 55px);
+  height: clamp(28px, 3vw, 55px);
+  color: #edcb8e;
+}
+.home-page .hero .hero-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 48rem);
+  gap: 2px clamp(8px, 1.8vw, 32px);
+  margin-top: clamp(22px, 2.4vw, 44px);
+}
+.home-page .hero .hero-actions .button {
+  min-height: clamp(46px, 4.2vw, 76px);
+  padding: 8px 10px;
+  font-size: clamp(.92rem, 1.65vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.2;
+  transition: none;
+}
+.home-page .hero .hero-actions .button:hover { transform: none; }
+.home-page .hero .button-primary {
+  color: #13100b;
+  border-color: #efd3a0;
+  background: linear-gradient(180deg, #f1d7a7, #d9ae67 56%, #bc8f49);
+  box-shadow: 0 8px 24px #0004, inset 0 1px #ffedc7;
+}
+.home-page .hero .button-primary::after {
+  content: "";
+  width: .72em;
+  height: .72em;
+  margin-inline-start: .32em;
+  background: currentColor;
+  clip-path: polygon(0 44%, 75% 44%, 49% 15%, 58% 5%, 100% 50%, 58% 95%, 49% 85%, 75% 56%, 0 56%);
+}
+[dir="rtl"] .home-page .hero .button-primary::after { transform: scaleX(-1); }
+.home-page .hero .button-outline {
+  color: var(--hero-ivory);
+  border: 1px solid #edcb8e;
+  background: var(--hero-dark);
+}
+.home-page .hero .hero-secondary {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 3px 7px;
+  color: #edd2a0;
+  font-size: clamp(.85rem, 1vw, 1rem);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.home-page .hero .hero-actions a:focus-visible {
+  outline: 2px solid var(--hero-ivory);
+  outline-offset: 3px;
+}
+[lang="ar"] .home-page .hero h1 {
+  font-family: Geeza Pro, "Noto Naskh Arabic", Tahoma, serif;
+  font-size: clamp(2.6rem, 5.7vw, 6rem);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.22;
+}
+[lang="ar"] .home-page .hero h1 .highlight { font-style: normal; letter-spacing: normal; }
+[lang="ar"] .home-page .hero-copy .eyebrow { letter-spacing: normal; }
 
+@media (max-width: 875px) {
+  .home-page .hero-inner { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .home-page .hero-image {
+    position: relative;
+    grid-area: 1 / 1;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.18;
+    max-height: 470px;
+  }
+  .home-page .hero-image img { object-position: center 48%; }
+  .home-page .hero-image::after,
+  [dir="rtl"] .home-page .hero-image::after {
+    background: linear-gradient(0deg, var(--hero-dark), transparent 24%);
+  }
+  .home-page .hero .hero-copy {
+    grid-area: 2 / 1;
+    align-self: center;
+    justify-self: center;
+    width: min(100%, 640px);
+    margin-top: -14px;
+    padding: 0 clamp(15px, 4.2vw, 36px) 14px;
+    background: linear-gradient(0deg, var(--hero-dark), transparent);
+  }
+  .home-page .hero h1 { font-size: clamp(2.5rem, 10.6vw, 5.25rem); }
+  [lang="ar"] .home-page .hero h1 { font-size: clamp(2.5rem, 8.4vw, 4.7rem); }
+}
+@media (max-width: 359px) {
+  .home-page .hero-features li { font-size: .73rem; }
+}
+@media (forced-colors: active) {
+  .home-page .hero .hero-actions .button { border: 1px solid ButtonText; }
+}
 </style>
 <style id="unified-coach-cards">
 /* Shared, non-destructive MZActive coach portrait and card system.
@@ -1585,19 +1783,40 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-inner">
         <div class="hero-image">
-          <picture class="responsive-photo" style="display:contents"><source type="image/webp" media="(max-width: 520px)" srcset="assets/images/responsive/mzactive-runners-640w.webp"><source type="image/webp" srcset="assets/images/responsive/mzactive-runners-960w.webp"><img src="assets/images/mzactive-runners.jpg?v=20261118" alt="Runners training together outdoors" data-en-alt="Runners training together outdoors" data-ar-alt="عداؤون يتدربون معاً في الهواء الطلق" fetchpriority="high" width="960" height="640"></picture>
+          <picture class="responsive-photo" style="display:contents">
+            <source type="image/webp" srcset="assets/images/responsive/mzactive-hero-sled-640w.webp 640w, assets/images/responsive/mzactive-hero-sled-1024w.webp 1024w, assets/images/responsive/mzactive-hero-sled-1254w.webp 1254w" sizes="(max-width: 875px) 100vw, 54vw">
+            <img src="assets/images/mzactive-hero-sled.jpg" alt="Athlete pushing a weighted sled beneath a gold arc" data-en-alt="Athlete pushing a weighted sled beneath a gold arc" data-ar-alt="رياضية تدفع زلاجة أوزان تحت قوس ذهبي" fetchpriority="high" width="1024" height="1024">
+          </picture>
         </div>
         <div class="hero-copy">
           <p class="eyebrow" data-en="YOUR SPORT. YOUR NEXT GOAL." data-ar="رياضتك وهدفك التالي">YOUR SPORT. YOUR NEXT GOAL.</p>
-          <h1 id="hero-title"><span data-en="Your Community for a" data-ar="مجتمعك لحياة">Your Community for a</span><span class="highlight" data-en="Healthier, More Active Life" data-ar="أكثر صحة ونشاطاً">Healthier, More Active Life</span></h1>
-          <p class="hero-description" data-en="A community for everyone, from beginners to professionals, to explore fitness, sports, and wellness, and connect with coaches and experts." data-ar="منصة تجمع الجميع، من المبتدئين إلى المحترفين، لاكتشاف الرياضة واللياقة والصحة، والتواصل مع المدربين والخبراء في مجتمع واحد.">A community for everyone, from beginners to professionals, to explore fitness, sports, and wellness, and connect with coaches and experts.</p>
+          <h1 id="hero-title"><span data-en="Find Your Coach." data-ar="اعثر على مدربك.">Find Your Coach.</span> <span class="highlight" data-en="Elevate Your Performance." data-ar="ارتقِ بأدائك.">Elevate Your Performance.</span></h1>
+          <div class="hero-divider" aria-hidden="true"></div>
+          <p class="hero-description" data-en="Connect with verified coaches, pacers and sports experts for training, performance and recovery. Anywhere in the world." data-ar="تواصل مع مدربين معتمدين ومرافقي جري وخبراء رياضيين للتدريب وتطوير الأداء والاستشفاء، أينما كنت.">Connect with verified coaches, pacers and sports experts for training, performance and recovery. Anywhere in the world.</p>
+          <ul class="hero-features" role="list">
+            <li>
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="32" cy="8" r="4"/><path d="m11 17 7-5 8 3 6 6 9-4M25 15l-9 12-11 4m15-10 3 8 8 5-6 10m-9-17 5 5-6 7-12 2"/></svg>
+              <span data-en="Training Plans" data-ar="خطط التدريب">Training Plans</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 29h8v13H7zM20 19h8v23h-8zM33 6h8v36h-8z"/></svg>
+              <span data-en="Performance" data-ar="الأداء">Performance</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 42C15 35 4 26 4 16c0-6 4-10 10-10 5 0 8 3 10 6 2-3 5-6 10-6 6 0 10 4 10 10 0 10-11 19-20 26Z"/><path d="M3 24h12l4-8 5 13 4-8 3 3h14"/></svg>
+              <span data-en="Recovery" data-ar="الاستشفاء">Recovery</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="24" cy="12" r="7"/><circle cx="9" cy="18" r="5"/><circle cx="39" cy="18" r="5"/><path d="M11 42v-5c0-8 6-13 13-13s13 5 13 13v5ZM5 39H1v-4c0-6 4-10 8-10m34 14h4v-4c0-6-4-10-8-10"/></svg>
+              <span data-en="Community" data-ar="المجتمع">Community</span>
+            </li>
+          </ul>
           <div class="hero-actions">
             <a class="button button-primary" href="coaches.html" data-en="Find a Coach" data-ar="ابحث عن مدرب">Find a Coach</a>
             <a class="button button-outline" href="pacer.html#champions" data-en="Find a Pacer" data-ar="ابحث عن مرافق">Find a Pacer</a>
-            <a class="button button-outline" href="providers.html" data-en="Become a Coach" data-ar="انضم كمدرب">Become a Coach</a>
-            <a class="button button-outline" href="community.html" data-en="Join the Community" data-ar="انضم إلى المجتمع">Join the Community</a>
+            <a class="hero-secondary" href="providers.html" data-en="Become a Coach" data-ar="انضم كمدرب">Become a Coach</a>
+            <a class="hero-secondary" href="community.html" data-en="Join the Community" data-ar="انضم إلى المجتمع">Join the Community</a>
           </div>
-          <p class="hero-note" data-en="One-to-one coaching · Worldwide" data-ar="تدريب فردي · حول العالم">One-to-one coaching · Worldwide</p>
         </div>
       </div>
     </section>
@@ -1856,7 +2075,7 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
   <script>
     window.addEventListener('load', () => {
       const assistant = document.createElement('script');
-      assistant.src = 'assets/js/assistant-chat-v2.js?v=20261204-isak-warmup60';
+      assistant.src = 'assets/js/assistant-chat-v2.js?v=20261206-isak-original-stretch';
       document.head.append(assistant);
     }, { once: true });
   </script>

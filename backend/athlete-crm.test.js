@@ -452,6 +452,9 @@ test('connected Coach Studio programs need no phone and can publish only to the 
     const draft = await create({ ...payload, connected_athlete_connection_id: original }, 201);
     const read = () => db.prepare('SELECT athlete_user_id, athlete_phone, target_connection_id, sent_at FROM athlete_programs_v2 WHERE id=?').get(draft.id);
     assert.deepEqual({ ...read() }, { athlete_user_id: null, athlete_phone: '', target_connection_id: original, sent_at: null });
+    const directory = await call(env, 'admin/athletes', 'GET', undefined, users.admin.token);
+    assert.ok(!directory.unlinked.some(p => p.id === draft.id));
+    await call(env, 'admin/programs/' + draft.id + '/athlete', 'PATCH', { athlete_id: users.athleteB.user.id }, users.admin.token, 409);
     assert.ok(!(await call(env, 'dashboard', 'GET', undefined, users.athleteA.token)).programs.some(p => p.id === draft.id));
     const send = (body, expected, token = users.coachA.token) => call(env, 'dashboard/programs/' + draft.id + '/send', 'POST', body, token, expected);
     const target = { channel: 'mzactive', athlete_user_id: users.athleteA.user.id };
@@ -463,6 +466,9 @@ test('connected Coach Studio programs need no phone and can publish only to the 
     db.prepare("UPDATE coach_connections SET workspace_status='closed' WHERE id=?").run(original);
     await send(target, 409);
     db.prepare("UPDATE coach_connections SET workspace_status='active' WHERE id=?").run(original);
+    db.prepare("UPDATE users SET account_status='suspended' WHERE id=?").run(users.athleteA.user.id);
+    await send(target, 409);
+    db.prepare("UPDATE users SET account_status='active' WHERE id=?").run(users.athleteA.user.id);
     assert.equal(read().sent_at, null);
     const mailCount = emails.length;
     assert.equal((await send(target, 200)).sent, true);

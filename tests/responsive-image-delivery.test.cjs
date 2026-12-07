@@ -76,20 +76,16 @@ test('homepage and events photos use format-gated WebP sources with original-for
 
 test('the high-priority homepage hero preload matches its WebP source and is format-gated', () => {
   const html = read('index.html');
-  const preloads = html.match(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/g) ?? [];
-  const hero = photoImages('index.html').find((tag) => tag.includes('data-en-alt="Runners training together outdoors"'));
-  assert.ok(preloads.length > 0, 'hero preload is present');
+  const preload = html.match(/<link\b[^>]*rel="preload"[^>]*as="image"[^>]*>/)?.[0];
+  const hero = photoImages('index.html').find((tag) => attr(tag, 'src') === 'assets/images/mzactive-hero-sled.jpg');
+  assert.ok(preload, 'hero preload is present');
   assert.ok(hero, 'homepage hero photograph is present');
-  const sources = webpSourcesFor('index.html', hero);
-  assert.ok(sources.length > 0, 'hero picture has WebP sources');
-  for (const preload of preloads) {
-    assert.equal(attr(preload, 'type'), 'image/webp');
-    assert.equal(attr(preload, 'fetchpriority'), 'high');
-    const href = attr(preload, 'href');
-    if (href) {
-      assert.ok(fs.existsSync(path.join(root, href)), `preloaded asset ${href} exists`);
-    }
-  }
+  const [source] = webpSourcesFor('index.html', hero);
+  assert.equal(attr(preload, 'type'), 'image/webp');
+  assert.equal(attr(preload, 'fetchpriority'), 'high');
+  assert.equal(attr(hero, 'fetchpriority'), 'high');
+  assert.equal(attr(preload, 'imagesrcset'), attr(source, 'srcset'));
+  assert.equal(attr(preload, 'imagesizes'), attr(source, 'sizes'));
 });
 
 test('recruitment dialog uses a dialog-sized WebP candidate rather than a sport-card size hint', () => {

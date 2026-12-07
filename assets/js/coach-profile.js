@@ -699,11 +699,10 @@
     try {
       const photo = await window.MZActiveProfilePhoto.prepare(file);
       const result = await api('/api/me/profile/photo', ownerToken, { method:'PUT', headers:{ 'content-type':photo.type }, body:photo });
-      const awaitingReview = result.status === 'pending_review';
-      output.textContent = awaitingReview
-        ? t('Photo saved for review. The current API returns the profile to pending review before it can appear publicly again.','تم حفظ الصورة للمراجعة. يعيد الخادم الحالي الملف إلى حالة انتظار المراجعة قبل ظهوره للعامة مجدداً.')
-        : t('Profile photo updated.','تم تحديث صورة الملف.');
-      if (awaitingReview) {
+      output.textContent = result.status === 'approved'
+        ? t('Profile photo updated.','تم تحديث صورة الملف.')
+        : t('Photo saved. Your profile is not public yet.','تم حفظ الصورة. ملفك غير منشور بعد.');
+      if (result.status === 'pending_review') {
         $('#verified').hidden = true;
         $('#photoVerified').hidden = true;
       }
@@ -750,7 +749,7 @@
       profile.cover_updated_at = result.updated_at;
       output.textContent = result.status === 'approved'
         ? t('Cover photo published.','تم نشر صورة الغلاف.')
-        : t('Cover photo saved and sent for review.','تم حفظ صورة الغلاف وإرسالها للمراجعة.');
+        : t('Cover saved. Your profile is not public yet.','تم حفظ الغلاف. ملفك غير منشور بعد.');
     } catch (err) {
       output.textContent = err.message === 'photo_too_large'
         ? t('The cover is larger than 1 MB. Your existing cover was kept.','حجم صورة الغلاف أكبر من ١ ميغابايت. تم الاحتفاظ بصورة الغلاف الحالية.')

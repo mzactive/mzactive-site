@@ -91,7 +91,9 @@ async function open(start,end,rows){
  print.disabled=true;
  tools.append(btn(c.close,()=>surface.close()),print,el('small',c.help));surface.append(tools,mount);document.body.append(surface);
  surface.addEventListener('close',()=>{if(dialog===surface)reset();});surface.showModal();
- const name=await athleteName();
+ const profileName=await athleteName();
+ const publishedNames=new Set(visible.map(row=>typeof row.ownerDisplayName==='string'?row.ownerDisplayName.trim().slice(0,80):'').filter(Boolean));
+ const name=profileName||(publishedNames.size===1?[...publishedNames][0]:'');
  if(call!==epoch||!valid()||!surface.open)return;
  const article=presentation({start,end,rows:visible,name,locale,c});
  mount.replaceChildren(article);
