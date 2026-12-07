@@ -12,6 +12,7 @@ function harness({lang='en',storageBlocked=false,athlete=false}={}){
  class Element{
   constructor(tag='div'){this.tag=tag;this.children=[];this.dataset={};this.classList={add(){},remove(){},toggle(){}};this.value='';this.open=false;this.style={};}
   append(...items){this.children.push(...items)}
+  insertBefore(item,reference){this.children.splice(this.children.indexOf(reference),0,item)}
   replaceChildren(...items){this.children=items}
   setAttribute(){}
   addEventListener(){}
