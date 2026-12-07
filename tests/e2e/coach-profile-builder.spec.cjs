@@ -115,3 +115,39 @@ test('shared booking link opens the existing public request form for athletes', 
     provider_id: 'aaaaaaaa-1111-4111-8111-111111111111', session_type: 'training', program_duration_months: 3,
   });
 });
+
+test('an approved coach uploads a portrait without losing the booking link or Studio access', async ({ page }) => {
+  const profile = {
+    id: 'aaaaaaaa-1111-4111-8111-111111111111',
+    provider_type: 'coach', status: 'approved', verified: true,
+    display_name: 'Self-service Coach', city: 'Doha', country: 'Qatar',
+    specialties: ['Running'], languages: ['English'], program_durations: [1],
+    public_fields: ['profile_photo', 'bio'], social_links: [],
+    updated_at: '2026-12-07T00:00:00.000Z', submission_state: 'submitted',
+  };
+  const mock = await installApiMock(page, {
+    session: true,
+    profile,
+    overrides: {
+      'GET /api/me/access': json({ account_type: 'provider', user: { id: 'e2e-coach' } }),
+      'GET /api/me/profile': (_ctx, state) => json({ profile: state.profile }),
+      ['GET /api/providers/' + profile.id]: (_ctx, state) => json({ provider: state.profile }),
+      'PUT /api/me/profile/photo': (ctx, state) => {
+        const updated_at = '2026-12-07T00:01:00.000Z';
+        state.profile = { ...state.profile, has_profile_photo: true, updated_at };
+        return json({ status: state.profile.status, photo_uploaded: true, updated_at });
+      },
+    },
+  });
+  await page.addInitScript(() => sessionStorage.setItem('mzactive-provider-session', 'e2e-only-mock-token-not-a-secret'));
+  await page.goto(builder);
+  await expect(page.getByRole('link', { name: 'View public profile' })).toBeVisible();
+  await page.getByLabel('Profile photo').setInputFiles(portrait);
+  await page.getByRole('button', { name: 'Save photo only' }).click();
+  await expect(page.locator('#saveStatus')).toHaveText('Profile photo updated.');
+  await expect(page.getByRole('button', { name: 'Copy booking link' })).toBeVisible();
+  await page.goto('/coach-studio.html?view=profile');
+  await expect(page.locator('#studio')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Self-service Coach' })).toBeVisible();
+  expect(mock.calls.filter(call => call.method === 'PUT').map(call => call.path)).toEqual(['/api/me/profile/photo']);
+});
