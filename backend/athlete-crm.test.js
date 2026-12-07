@@ -423,3 +423,66 @@ test('CRM routes respect management permissions and never expose athlete data to
     await call(env, 'admin/athletes/' + users.athleteA.user.id + '/recommendations', 'GET', undefined, users.manager.token, 200);
   } finally { db.close(); }
 });
+
+test('connected Coach Studio programs need no phone and can publish only to the original active athlete', async () => {
+  const { env, db } = makeEnv();
+  const emails = [];
+  const restore = mockResend(emails);
+  try {
+    const users = await registerAccounts(env);
+    seedProfiles(db, users);
+    const seed = (coach, athlete, status, workspace) => {
+      const id = crypto.randomUUID(), now = new Date().toISOString();
+      db.prepare('INSERT INTO coach_connections(id,coach_user_id,athlete_user_id,status,workspace_status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)')
+        .run(id, coach.user.id, athlete.user.id, status, workspace, now, now);
+      return id;
+    };
+    const original = seed(users.coachA, users.athleteA, 'accepted', 'active');
+    const another = seed(users.coachA, users.athleteB, 'accepted', 'active');
+    const foreign = seed(users.coachB, users.athleteA, 'accepted', 'active');
+    const pending = seed(users.coachA, users.athleteC, 'pending', 'pending');
+    const payload = {
+      athlete_name: 'Synthetic athlete', athlete_type: 'general', week_start: '2026-12-07',
+      sessions: [{ day_key: 'monday', sport_type: 'run', details: '30 minute easy run' }],
+    };
+    const create = (body, expected, token = users.coachA.token) => call(env, 'dashboard/programs', 'POST', body, token, expected);
+    await create(payload, 400);
+    for (const id of [pending, foreign]) await create({ ...payload, connected_athlete_connection_id: id }, 403);
+    await create({ ...payload, connected_athlete_connection_id: original, athlete_user_id: users.athleteB.user.id }, 400);
+    const draft = await create({ ...payload, connected_athlete_connection_id: original }, 201);
+    const read = () => db.prepare('SELECT athlete_user_id, athlete_phone, target_connection_id, sent_at FROM athlete_programs_v2 WHERE id=?').get(draft.id);
+    assert.deepEqual({ ...read() }, { athlete_user_id: null, athlete_phone: '', target_connection_id: original, sent_at: null });
+    const directory = await call(env, 'admin/athletes', 'GET', undefined, users.admin.token);
+    assert.ok(!directory.unlinked.some(p => p.id === draft.id));
+    await call(env, 'admin/programs/' + draft.id + '/athlete', 'PATCH', { athlete_id: users.athleteB.user.id }, users.admin.token, 409);
+    assert.ok(!(await call(env, 'dashboard', 'GET', undefined, users.athleteA.token)).programs.some(p => p.id === draft.id));
+    const send = (body, expected, token = users.coachA.token) => call(env, 'dashboard/programs/' + draft.id + '/send', 'POST', body, token, expected);
+    const target = { channel: 'mzactive', athlete_user_id: users.athleteA.user.id };
+    await send(target, 409, users.coachB.token);
+    await send({ ...target, athlete_user_id: users.athleteB.user.id }, 409);
+    await send({ ...target, recipient_email: 'wrong@example.test' }, 409);
+    await send({ channel: 'email', recipient_email: 'wrong@example.test' }, 409);
+    await send({ channel: 'whatsapp', recipient_phone: '+14155550101' }, 409);
+    db.prepare("UPDATE coach_connections SET workspace_status='closed' WHERE id=?").run(original);
+    await send(target, 409);
+    db.prepare("UPDATE coach_connections SET workspace_status='active' WHERE id=?").run(original);
+    db.prepare("UPDATE users SET account_status='suspended' WHERE id=?").run(users.athleteA.user.id);
+    await send(target, 409);
+    db.prepare("UPDATE users SET account_status='active' WHERE id=?").run(users.athleteA.user.id);
+    assert.equal(read().sent_at, null);
+    const mailCount = emails.length;
+    assert.equal((await send(target, 200)).sent, true);
+    assert.equal(read().athlete_user_id, users.athleteA.user.id);
+    assert.ok((await call(env, 'dashboard', 'GET', undefined, users.athleteA.token)).programs.some(p => p.id === draft.id));
+    assert.ok(!(await call(env, 'dashboard', 'GET', undefined, users.athleteB.token)).programs.some(p => p.id === draft.id));
+    await send(target, 409);
+    assert.equal(emails.length, mailCount + 1);
+    assert.deepEqual(emails.at(-1).body.to, ['athlete-a@example.test']);
+    const external = await create({ ...payload, athlete_phone: '+14155550101' }, 201);
+    const handoff = await call(env, 'dashboard/programs/' + external.id + '/send', 'POST', {
+      channel: 'whatsapp', recipient_phone: '+14155550101',
+    }, users.coachA.token, 200);
+    assert.match(handoff.whatsapp_url, /^https:\/\/wa\.me\/14155550101\?/);
+    assert.equal(emails.length, mailCount + 1);
+  } finally { restore(); }
+});

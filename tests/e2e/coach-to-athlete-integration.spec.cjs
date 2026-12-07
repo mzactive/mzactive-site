@@ -35,6 +35,7 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   await page.goto('/coach-studio.html');
   await expect(page.locator('#studio')).toBeVisible();
   await page.locator('#athleteSelect').selectOption('conn-a');
+  await page.getByRole('button', { name: t('Next week', 'الأسبوع التالي') }).click();
   const day = page.locator('#calendarGrid .day').first();
   const assignedDate = await day.getAttribute('data-date');
   await day.getByRole('button', { name: t('+ Workout', '+ حصة'), exact: true }).click();
@@ -54,11 +55,13 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   await editor.getByRole('button', { name: t('Save workout', 'حفظ الحصة') }).click();
   expect(coachMock.calls.filter(x => x.method === 'POST' && x.path.includes('/api/dashboard/programs'))).toHaveLength(0);
   await page.getByRole('button', { name: t('Send to my athlete', 'إرسال إلى رياضيّي'), exact: true }).click();
-  await editor.getByLabel(t('Athlete phone (required by current program API)', 'هاتف الرياضي (مطلوب في النظام الحالي)')).fill('+97455555555');
+  await expect(editor.locator('input[type="tel"]')).toHaveCount(0);
   await editor.getByRole('button', { name: t('Publish to athlete', 'نشر للرياضي') }).click();
   await expect(editor).toBeHidden();
   const calls = coachMock.calls.filter(x => x.method === 'POST' && x.path.includes('/api/dashboard/programs'));
   expect(calls).toHaveLength(2);
+  expect(calls[0].body.connected_athlete_connection_id).toBeTruthy();
+  expect(calls[0].body.athlete_phone).toBeUndefined();
   expect(calls[1].body.athlete_user_id).toBe(athlete);
   const payload = calls[0].body.weeks[0].sessions[0];
   expect(payload.sport_type).toBe('strength');
@@ -70,10 +73,11 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   const athleteMock = await installApiMock(athletePage, {
     overrides: {
       'GET /api/me/access': json({ account_type: 'member', user: { id: athlete }, dashboard_path: '/dashboard.html' }),
-      'GET /api/me/sports-profile': json({ profile: { user_id: athlete, display_name: 'Athlete Fixture' } }),
+      'GET /api/me/sports-profile': lang==='ar'?json({ profile: { user_id: athlete, display_name: 'Athlete Fixture' } }):json({error:'profile_not_found'},404),
       'GET /api/dashboard': json({
         role: 'member', teams: [], connectedCoaches: [{ coach_user_id: coach, status: 'accepted', display_name: 'Coach Fixture' }],
-        programs: [{ id: program, athlete_user_id: athlete, coach_user_id: coach, week_start: assignedDate,
+        programs: [{ id: program, athlete_user_id: athlete, athlete_name: 'Athlete Fixture', coach_user_id: coach,
+          week_start: assignedDate, sent_at: '2026-12-07T12:00:00Z',
           sessions: [{ ...payload, id: workout, session_date: assignedDate }] }],
       }),
       ['POST /api/dashboard/program-sessions/' + workout + '/complete']: json({ completed_at: new Date().toISOString() }),
@@ -81,12 +85,17 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   });
   await athletePage.addInitScript(value => { localStorage.setItem('mzactive-language-manual', value); window.print = () => { window.fixturePrint = true; }; }, lang);
   await seedSession(athletePage, { storage: 'session' });
-  await athletePage.goto('/athlete-studio.html');
+  await athletePage.goto('/dashboard.html?program=' + program + '#athleteProgramHistory');
+  await expect(athletePage).toHaveURL('/athlete-studio.html?program='+program);
   const calendar = athletePage.locator('#mzaAthleteCalendar');
   await expect(calendar).toBeVisible();
-  await calendar.getByRole('button', { name: t('Weekly plan PDF', 'ملف الخطة الأسبوعية') }).click();
+  await expect(calendar.locator('#linkedAthleteProgram')).toContainText('Athlete Fixture');
+  await expect(calendar.locator('[data-athlete-date="' + assignedDate + '"]')).toHaveAttribute('aria-pressed','true');
+  await calendar.getByRole('button', { name: t('Print this program / PDF', 'طباعة هذا البرنامج / PDF') }).click();
   const doc = athletePage.locator('#mzaWeeklyPlanDialog');
   await expect(doc.getByText('Athlete Fixture', { exact: true })).toBeVisible();
+  const assignedLabel = new Intl.DateTimeFormat(t('en-GB','ar-QA'),{calendar:'gregory',timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}).format(new Date(assignedDate+'T00:00:00Z'));
+  await expect(doc.locator('.mza-week-plan__range')).toContainText(assignedLabel);
   await expect(doc.getByRole('img', { name: 'MZActive' })).toBeVisible();
   await expect(doc.locator('.mza-week-plan')).toHaveAttribute('dir', t('ltr', 'rtl'));
   await assertPrescription(doc);
@@ -113,3 +122,21 @@ test(`[${lang}] an assigned strength workout reaches the athlete, print plan and
   assertOfflineSafe(athleteMock);
 });
 }
+
+test('a signed-out program link resumes after login and an unowned program stays unavailable', async ({page})=>{
+ const link='/athlete-studio.html?program='+program;
+ const mock=await installApiMock(page,{overrides:{
+  'GET /api/me/access':json({account_type:'member',user:{id:athlete},dashboard_path:'/dashboard.html'}),
+  'POST /api/auth/login':json({token:'e2e-only-program-session',account_type:'member',dashboard_path:'/dashboard.html'}),
+  'GET /api/dashboard':json({role:'member',teams:[],programs:[]}),
+ }});
+ await page.goto(link);
+ await expect(page).toHaveURL('/dashboard.html?program='+program+'#loginForm');
+ await page.locator('#loginEmail').fill('athlete@example.invalid');
+ await page.locator('#loginPassword').fill('synthetic-password');
+ await page.locator('#loginForm button[type="submit"]').click();
+ await expect(page).toHaveURL(link);
+ await expect(page.getByText('This program is unavailable in your account.')).toBeVisible();
+ await expect(page.locator('#linkedAthleteProgram')).toHaveCount(0);
+ assertOfflineSafe(mock);
+});

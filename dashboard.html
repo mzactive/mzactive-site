@@ -446,11 +446,12 @@
       try{
         const access=await api('/api/me/access');if(token()!==current){setSignedIn(false);return}
         const destination=window.MZActiveAuth.destination(access);
-        const params=new URLSearchParams(location.search), workout=params.get('workout');
+        const params=new URLSearchParams(location.search), workout=params.get('workout'), program=params.get('program');
         if(params.get('next')==='/coach-profile-builder.html'&&access.account_type==='provider'){location.replace('/coach-profile-builder.html');return}
         if(params.get('next')==='/providers.html'&&access.account_type==='provider'){location.replace(params.get('momo')==='onboarding'?'/providers.html?edit=1&momo=onboarding#provider-portal':'/providers.html?edit=1#provider-portal');return}
         if(destination!=='/dashboard.html'){location.replace(destination);return}
         if(access.account_type==='member'&&window.MZActiveAuth.isWorkoutId(workout)){location.replace('/athlete-studio.html?workout='+encodeURIComponent(workout));return}
+        if(access.account_type==='member'&&params.get('legacy')!=='1'&&window.MZActiveAuth.isWorkoutId(program)&&['#loginForm','#athleteProgramHistory',''].includes(location.hash)){location.replace('/athlete-studio.html?program='+encodeURIComponent(program));return}
         const next=params.get('next');
         if(next==='/community.html'&&access.account_type==='member'){location.replace(next);return}
         if(next==='/ai-coach.html'){location.replace(next);return}

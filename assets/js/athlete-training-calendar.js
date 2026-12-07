@@ -16,10 +16,12 @@ const button=(text,fn)=>{const b=el('button',text,'secondary');b.type='button';b
 const panel=el('section',undefined,'panel mza-athlete-calendar');panel.id='mzaAthleteCalendar';panel.hidden=true;panel.setAttribute('data-language-skip','');host.prepend(panel);
 const dialog=el('dialog',undefined,'studio-dialog');dialog.id='mzaAthleteWorkout';document.body.append(dialog);
 let programs=[],selected='',pending=false;
-const workoutId=new URLSearchParams(location.search).get('workout');
+const params=new URLSearchParams(location.search),workoutId=params.get('workout'),programId=params.get('program');
+const hasProgramLink=location.pathname==='/athlete-studio.html'&&window.MZActiveAuth?.isWorkoutId(programId)===true;
+let linkedProgram=null,programLinkUnavailable=false;
 let openLinkedWorkout=window.MZActiveAuth?.isWorkoutId(workoutId)===true;
 let workoutLinkUnavailable=false;
-function sessions(){return programs.flatMap(p=>(p.sessions||[]).map(s=>{const fallback=dateRE.test(p.week_start||'')&&days.includes(s.day_key)?shift(monday(p.week_start),days.indexOf(s.day_key)):'';return {...s,ownerAccountId:p.athlete_user_id,coachId:p.coach_user_id,date:dateRE.test(s.session_date||'')?s.session_date:fallback};})).filter(s=>s.date&&s.id);}
+function sessions(plans=programs){return plans.flatMap(p=>(p.sessions||[]).map(s=>{const fallback=dateRE.test(p.week_start||'')&&days.includes(s.day_key)?shift(monday(p.week_start),days.indexOf(s.day_key)):'';return {...s,ownerAccountId:p.athlete_user_id,ownerDisplayName:p.athlete_name,coachId:p.coach_user_id,date:dateRE.test(s.session_date||'')?s.session_date:fallback};})).filter(s=>s.date&&s.id);}
 function parse(details){const lines=String(details||'').split('\n');let meta={};if(lines[1]?.startsWith('[MZ:')){try{meta=JSON.parse(lines[1].slice(4,-1));}catch{}return{title:lines[0],body:lines.slice(2).join('\n'),meta};}return {title:lines[0],body:lines.slice(1).join('\n'),meta};}
 function render(){
  if(window.mzStudioDashboard?.role!=='member'){panel.hidden=true;return;}panel.hidden=false;if(!selected)selected=localDate();panel.replaceChildren();
@@ -29,6 +31,18 @@ function render(){
  const metrics=el('div',undefined,'mza-athlete-metrics');for(const [value,label] of [[done.length+' / '+week.length,t('Completed this week','حصص مكتملة هذا الأسبوع')],[done.reduce((n,s)=>n+Number(s.actual_km||0),0).toFixed(1)+' km',t('Distance logged','المسافة المسجلة')],[done.reduce((n,s)=>n+Number(s.duration_minutes||0),0)+' min',t('Time logged','المدة المسجلة')]]){const cell=el('div');cell.append(el('strong',value),el('small',label));metrics.append(cell);}panel.append(metrics);
  const nav=el('div',undefined,'mza-athlete-week-nav');const title=el('strong',dateText(start,{day:'numeric',month:'short'})+' — '+dateText(end,{day:'numeric',month:'short',year:'numeric'}));nav.append(button(t('Previous','السابق'),()=>{selected=shift(selected,-7);render();}),title,button(t('Next','التالي'),()=>{selected=shift(selected,7);render();}),button(t('Today','اليوم'),()=>{selected=localDate();render();}));panel.append(nav);
  const plan=window.MZAAthleteWeekDocument;
+ if(programLinkUnavailable)panel.append(el('p',t('This program is unavailable in your account.','هذا البرنامج غير متاح في حسابك.'),'muted'));
+ if(linkedProgram&&start===linkedProgram.start){
+  const card=el('section',undefined,'panel'),programRows=sessions([linkedProgram.program]).filter(s=>s.date>=start&&s.date<=end);
+  card.id='linkedAthleteProgram';
+  card.append(el('h3',t('Your assigned program','برنامجك المخصص')));
+  const name=String(linkedProgram.program.athlete_name||'').trim();
+  if(name){const who=el('strong',name);who.dir='auto';card.append(who)}
+  const dateLabel=el('p',dateText(start,{day:'numeric',month:'short',year:'numeric'})+' — '+dateText(end,{day:'numeric',month:'short',year:'numeric'}),'muted');
+  card.append(dateLabel);
+  if(plan?.canPrint(programRows))card.append(button(t('Print this program / PDF','طباعة هذا البرنامج / PDF'),()=>plan.open(start,end,programRows)));
+  panel.append(card);
+ }
  if(plan?.canPrint(week))panel.append(button(t('Weekly plan PDF','ملف الخطة الأسبوعية'),()=>plan.open(start,end,week)));
  const strip=el('div',undefined,'mza-athlete-days');for(let i=0;i<7;i++){const date=shift(start,i),count=rows.filter(s=>s.date===date).length,b=button('',()=>{selected=date;render();});b.dataset.athleteDate=date;b.setAttribute('aria-pressed',String(date===selected));b.append(el('span',dateText(date,{weekday:'short'})),el('strong',String(new Date(date+'T00:00:00Z').getUTCDate())),el('small',count?String(count):'–'));strip.append(b);}panel.append(strip);
  const list=el('div',undefined,'mza-athlete-workouts');list.append(el('h3',dateText(selected,{weekday:'long',day:'numeric',month:'long'})));
@@ -57,6 +71,13 @@ function openWorkout(session){
 }
 dialog.addEventListener('cancel',event=>{if(pending)event.preventDefault();});
 function update(data){if(data?.role!=='member'){panel.hidden=true;programs=[];selected='';return;}programs=data.programs||[];
+ if(hasProgramLink&&!openLinkedWorkout){
+  const found=programs.find(p=>p.id===programId&&data.ownerAccountId&&p.athlete_user_id===data.ownerAccountId&&p.sent_at);
+  const first=found?sessions([found]).filter(s=>shift(s.date,0)===s.date).map(s=>s.date).sort()[0]:'';
+  const requested=found&&dateRE.test(found.week_start||'')&&shift(found.week_start,0)===found.week_start?monday(found.week_start):(first?monday(first):'');
+  programLinkUnavailable=!requested;
+  if(requested){if(!linkedProgram)selected=first&&monday(first)===requested?first:requested;linkedProgram={program:found,start:requested};}else linkedProgram=null;
+ }
  if(!openLinkedWorkout){render();return;}
  openLinkedWorkout=false;
  const linked=sessions().find(session=>session.id===workoutId);
