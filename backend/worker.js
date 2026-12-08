@@ -2,6 +2,7 @@ import { momoContentDraft } from "./momo-content.js";
 import { handleCommunityEventAlerts, deliverCommunityEventAlerts } from "./community-event-alerts.js";
 import { wellnessApi } from "./athlete-wellness.js";
 import { coachLibraryApi } from "./coach-library.js";
+import { coachDeadlinesApi } from "./coach-deadlines.js";
 import { ATHLETE_INVITATION_TTL_DAYS, onboardingIncomplete, lastActivityAt, isActive, coachMatches, invitationEmail } from "./athlete-crm.js";
 import { handleCommunityGroupsApi } from "./community-groups.js";
 import { handleActivityLog } from "./activity-log.js";
@@ -3606,6 +3607,7 @@ async function dashboardApi(request, env, user) {
   const url = new URL(request.url), path = url.pathname;
   if (request.method === "GET" && path === "/api/dashboard") return dashboardOverview(request, env, user);
   if (path === "/api/dashboard/wellness" || path.startsWith("/api/dashboard/wellness/")) return wellnessApi(request,env,user,reply,readJson,isMemberAccount);
+  if (path === "/api/dashboard/coach-deadlines" || path.startsWith("/api/dashboard/coach-deadlines/")) return coachDeadlinesApi(request, env, user, reply, readJson);
   if (path === "/api/dashboard/coach-library" || path.startsWith("/api/dashboard/coach-library/")) return coachLibraryApi(request, env, user, reply, readJson);
   if (path === "/api/dashboard/program-draft") {
     if (request.method === "PUT") {
