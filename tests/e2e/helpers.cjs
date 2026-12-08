@@ -458,6 +458,7 @@ function defaultApiHandler(ctx, state) {
   if (Array.isArray(state.libraryItems)&&urlPath==='/api/dashboard/coach-library'&&method==='GET')return json({library_version:1,items:state.libraryItems});
   if(urlPath==='/api/dashboard/coach-library'&&method==='GET')return json({error:'not_found'},404);
   if(urlPath==='/api/dashboard/coach-deadlines'&&method==='GET')return json({error:'not_found'},404);
+  if(/^\/api\/dashboard\/program-sessions\/[0-9a-fA-F-]{36}\/strength-log$/.test(urlPath)&&method==='GET')return json({error:'not_found'},404);
   const libraryMatch=/^\/api\/dashboard\/coach-library\/(exercise|workout|program)\/([a-zA-Z0-9-]+)$/.exec(urlPath);
   if(Array.isArray(state.libraryItems)&&libraryMatch&&['PUT','DELETE'].includes(method)){
     const [,kind,id]=libraryMatch,at=state.libraryItems.findIndex(x=>x.kind===kind&&x.id===id),current=state.libraryItems[at];

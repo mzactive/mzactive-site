@@ -67,7 +67,9 @@ function openWorkout(session){
   try{const res=await fetch(window.MZACTIVE_API_BASE+'/api/dashboard/program-sessions/'+encodeURIComponent(session.id)+'/complete',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({completed,actual_km:Number(km.value||0),duration_minutes:Number(min.value||0)})});const data=await res.json();if(!res.ok)throw Error(data.error||'request_failed');if(token!==window.MZActiveAuth?.token())return;for(const p of programs){const s=(p.sessions||[]).find(x=>x.id===session.id);if(s){s.completed_at=completed?new Date().toISOString():null;s.actual_km=completed?data.actual_km:0;s.duration_minutes=completed?data.duration_minutes:0;}}dialog.close();render();document.dispatchEvent(new CustomEvent('mzactive:athlete-log-updated',{detail:window.mzStudioDashboard}));}catch{status.textContent=t('Could not save. Please try again.','تعذر الحفظ. حاول مرة أخرى.');}finally{pending=false;save.disabled=reset.disabled=close.disabled=false;}}
  dialog.append(heading);
  window.MZAWorkoutVideo.appendLink(dialog,d.meta.workoutVideoId,t('Watch workout video ↗','شاهد فيديو الحصة ↗'));
- dialog.append(body,grid,save,reset,close,status);dialog.showModal();
+ dialog.append(body,grid,save,reset,close,status);
+ if(session.sport_type==='strength'&&d.meta.exerciseLength>0)window.MZAStrengthLogs?.configure(dialog,session.id,true);
+ dialog.showModal();
 }
 dialog.addEventListener('cancel',event=>{if(pending)event.preventDefault();});
 function update(data){if(data?.role!=='member'){panel.hidden=true;programs=[];selected='';return;}programs=data.programs||[];

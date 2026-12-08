@@ -1,0 +1,7 @@
+.mza-strength-log{margin:1rem 0}
+.mza-strength-log[hidden]{display:none}
+.mza-strength-log fieldset{min-inline-size:0;border:1px solid var(--line,#d9e4df);border-radius:12px;margin:.85rem 0;padding:.8rem}
+.mza-strength-log legend{font-weight:650;overflow-wrap:anywhere}
+.mza-strength-log-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,1fr));gap:.55rem;align-items:end;padding:.45rem 0}
+.mza-strength-log-row>span{grid-column:2/-1}
+.mza-strength-log-row input{display:block;width:100%;min-width:0;min-height:44px}

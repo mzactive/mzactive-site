@@ -1,3 +1,4 @@
+import { strengthSetLogApi } from "./strength-set-logs.js";
 import { momoContentDraft } from "./momo-content.js";
 import { handleCommunityEventAlerts, deliverCommunityEventAlerts } from "./community-event-alerts.js";
 import { wellnessApi } from "./athlete-wellness.js";
@@ -3608,6 +3609,7 @@ async function dashboardApi(request, env, user) {
   if (request.method === "GET" && path === "/api/dashboard") return dashboardOverview(request, env, user);
   if (path === "/api/dashboard/wellness" || path.startsWith("/api/dashboard/wellness/")) return wellnessApi(request,env,user,reply,readJson,isMemberAccount);
   if (path === "/api/dashboard/coach-deadlines" || path.startsWith("/api/dashboard/coach-deadlines/")) return coachDeadlinesApi(request, env, user, reply, readJson);
+  if (/^\/api\/dashboard\/program-sessions\/[0-9a-fA-F-]{36}\/strength-log$/.test(path)) return strengthSetLogApi(request,env,user,reply,readJson,isMemberAccount);
   if (path === "/api/dashboard/coach-library" || path.startsWith("/api/dashboard/coach-library/")) return coachLibraryApi(request, env, user, reply, readJson);
   if (path === "/api/dashboard/program-draft") {
     if (request.method === "PUT") {
