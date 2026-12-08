@@ -428,12 +428,60 @@ function workoutGuide(notes,sport,open){
   if(notes.value.trim()){status.textContent=T('Your existing instructions were kept. The starter only fills empty instructions.','تم الاحتفاظ بتعليماتك. الهيكل يملأ خانة التعليمات الفارغة فقط.');return}
   const type=selector.value;
   const outline=guidedOutline(type);
-  notes.value=outline;sport.value=type;
+  notes.value=outline;sport.value=type;sport.dispatchEvent(new Event('change'));
   notes.focus();notes.setSelectionRange(outline.indexOf('\n'),outline.indexOf('\n'));
   status.textContent=T('Outline added. Fill in the details for your athlete.','تمت إضافة الهيكل. أضف التفاصيل المناسبة لرياضيك.');
  }
  guide.append(summary,node('p',T('Choose a sport and add a blank outline. You set the distance, intensity, and recovery.','اختر الرياضة وأضف هيكلاً فارغاً. أنت تحدد المسافة والشدة والراحة.'),'muted'),field(T('Starter sport','رياضة الحصة'),selector),btn(T('Add editable outline','أضف هيكلاً قابلاً للتعديل'),insert),status);
  return guide;
+}
+function runningIntervals(notes,sport){
+ const panel=node('details',undefined,'quick-options'),fields=node('div',undefined,'fields'),status=node('p',undefined,'info');
+ status.setAttribute('role','status');
+ let lastBlock='';
+ function entry(name,ar,mode,placeholder){
+  const x=input('text');x.inputMode=mode;x.maxLength=12;x.placeholder=placeholder;x.dir='ltr';fields.append(field(T(name,ar),x));return x;
+ }
+ const warm=entry('Warm-up (min)','الإحماء (دقيقة)','numeric','');
+ const reps=entry('Running repetitions','عدد تكرارات الجري','numeric','');
+ const meters=entry('Distance per rep (m)','مسافة كل تكرار (م)','numeric','');
+ const pace=entry('Target pace (min:sec/km)','الوتيرة المستهدفة (دقيقة:ثانية/كم)','text','mm:ss');
+ const rest=entry('Between reps (sec)','الراحة بين التكرارات (ثانية)','numeric','');
+ const cool=entry('Cool-down (min)','التهدئة (دقيقة)','numeric','');
+ const normalize=value=>value.trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c<'۰'?0x660:0x6f0)));
+ const int=(field,min,max,optional=false)=>{
+  const v=normalize(field.value);
+  if(optional&&!v)return 0;
+  return /^\d{1,5}$/.test(v)&&+v>=min&&+v<=max?+v:null;
+ };
+ function insert(){
+  if(!valid())return;
+  const w=int(warm,0,180,true),n=int(reps,1,100),m=int(meters,1,100000),r=int(rest,0,3600),c=int(cool,0,180,true);
+  const p=normalize(pace.value),match=/^(\d{1,2}):([0-5]\d)$/.exec(p);
+  if([w,n,m,r,c].includes(null)||!match||(+match[1]===0&&+match[2]===0)){
+   status.textContent=T('Enter valid repetitions, metres, pace (mm:ss/km) and recovery. Warm-up and cool-down are optional.','أدخل تكرارات ومسافة ووتيرة (دقيقة:ثانية/كم) وراحة صحيحة. الإحماء والتهدئة اختياريان.');return;
+  }
+  const target=Number(match[1])+':'+match[2], distance=m>=1000?T(m/1000+' km',m/1000+' كم'):T(m+' m',m+' م');
+  const lines=[T('Running intervals','تكرارات الجري')];
+  if(w)lines.push(T('Warm-up: '+w+' min','الإحماء: '+w+' دقيقة'));
+  lines.push(T(n+' × '+distance+' at '+target+' /km',n+' × '+distance+' بوتيرة '+target+' /كم'));
+  if(n>1)lines.push(r?T('Recovery between reps: '+r+' sec','الراحة بين التكرارات: '+r+' ثانية'):T('No recovery between reps','دون راحة بين التكرارات'));
+  if(c)lines.push(T('Cool-down: '+c+' min','التهدئة: '+c+' دقيقة'));
+  const block=lines.join('\n');
+  if(lastBlock&&!notes.value.includes(lastBlock)){
+   status.textContent=T('Your manual changes were kept. Edit the text below to update the intervals.','تم الاحتفاظ بتعديلاتك. حدّث التكرارات في النص أدناه.');return;
+  }
+  const next=lastBlock?notes.value.replace(lastBlock,block):[notes.value.trimEnd(),block].filter(Boolean).join('\n\n');
+  if(next.length>notes.maxLength){
+   status.textContent=T('Not enough room. Shorten the instructions before adding intervals.','اختصر التعليمات قبل إضافة التكرارات.');return;
+  }
+  notes.value=next;sport.value='run';lastBlock=block;
+  status.textContent=T('Intervals added. Review the instructions, then save the workout.','أُضيفت التكرارات. راجع التعليمات ثم احفظ الحصة.');
+ }
+ const visibility=()=>{panel.hidden=!['other','run'].includes(sport.value);if(panel.hidden)panel.open=false};
+ sport.addEventListener('change',visibility);visibility();
+ panel.append(node('summary',T('Build running intervals','بناء تكرارات الجري')),fields,btn(T('Add intervals to workout','أضف التكرارات إلى الحصة'),insert),status);
+ return panel;
 }
 function editWorkout(date,existing,seedExercise,libraryMode=false,guided=false){if(!valid()||(!libraryMode&&draft().pending))return;const context=key(),d=titleDialog(T('Workout builder','محرر الحصة')+(libraryMode?'':' · '+fmt(date,{weekday:'long',day:'numeric',month:'short'}))),form=node('form',undefined,'form-grid');const w=existing?structuredClone(existing):{id:crypto.randomUUID(),date,sport:seedExercise?lib.sport[seedExercise.category]:'other',title:seedExercise?T(seedExercise.en,seedExercise.ar):'',km:'',minutes:'',notes:'',exercises:[]};if(seedExercise)w.exercises.push({id:seedExercise.id,category:seedExercise.category,en:seedExercise.en,ar:seedExercise.ar,videoId:seedExercise.videoId||'',sets:'',reps:'',weight:'',distance:'',duration:'',pace:'',rest:''});
 form.classList.add('quick-write');const close=d.querySelector('.dialog-top button');close.textContent='×';close.setAttribute('aria-label',T('Close','إغلاق'));close.classList.add('quick-close');
@@ -460,6 +508,7 @@ updateWorkoutVideo();
 form.append(field(T('Workout video link (optional)','رابط فيديو الحصة (اختياري)'),workoutVideo),videoPreview);
 const name=input('text',w.title);name.maxLength=120;name.placeholder=T('Optional — generated from your writing','اختياري — يُنشأ من نص الحصة');const sport=node('select');for(const [id,names] of Object.entries(sports))sport.append(new Option(T(...names),id));sport.value=w.sport;const km=input('number',w.km),min=input('number',w.minutes);km.min=min.min='0';km.max='1000';km.step='0.1';min.max='10080';min.step='1';const fields=node('div',undefined,'fields');fields.append(field(T('Workout name','اسم الحصة'),name),field(T('Sport','الرياضة'),sport),field(T('Planned distance (km)','المسافة (كم)'),km),field(T('Planned minutes','المدة (دقائق)'),min));const advanced=node('details',undefined,'quick-options');advanced.append(node('summary',T('Workout details (optional)','تفاصيل الحصة (اختيارية)')),fields);form.append(advanced);
 form.insertBefore(workoutGuide(notes,sport,guided),notesField);
+form.insertBefore(runningIntervals(notes,sport),notesField);
 const exercisePanel=node('details',undefined,'quick-options');const exerciseSummary=node('summary');exercisePanel.append(exerciseSummary);exercisePanel.open=!!seedExercise;function updateExerciseSummary(){exerciseSummary.textContent=T('Exercise library','مكتبة التمارين')+(w.exercises.length?' · '+w.exercises.length:'')}updateExerciseSummary();form.append(exercisePanel);
 const exerciseList=node('div',undefined,'list');function renderRows(){updateExerciseSummary();exerciseList.replaceChildren();w.exercises.forEach((e,i)=>{const row=node('div',undefined,'exercise-row'),head=node('div',undefined,'controls');head.append(node('strong',T(e.en,e.ar)),btn(T('Remove','حذف'),()=>{w.exercises.splice(i,1);renderRows()},'danger'));row.append(head);const cue=exerciseTechnique(e);if(cue)row.append(node('p',cue,'muted exercise-technique'));const fields=node('div',undefined,'fields');for(const [k,en,ar,type,max] of [['sets','Sets','المجموعات','number',100],['reps','Reps','التكرارات','text',32],['weight','Weight (kg)','الوزن (كغ)','number',1000],['distance','Distance (km)','المسافة (كم)','number',1000],['duration','Duration (min)','المدة (دقائق)','number',10080],['pace','Pace (mm:ss/km)','الوتيرة (دقيقة:ثانية/كم)','text',12],['rest','Rest (sec)','الراحة (ثوانٍ)','number',3600]]){const x=input(type,e[k]||'');if(type==='number'){x.min='0';x.max=String(max);x.step=['weight','distance'].includes(k)?'0.1':'1'}else{x.maxLength=max;if(k==='pace')x.pattern='[0-9]{1,3}:[0-5][0-9]'}x.oninput=()=>e[k]=x.value;fields.append(field(T(en,ar),x))}const v=input('url',video.url(e.videoId));v.maxLength=500;v.placeholder='https://www.youtube.com/watch?v=…';v.oninput=()=>{const id=video.idFromUrl(v.value);v.setCustomValidity(v.value.trim()&&!id?T('Enter a valid HTTPS YouTube video link.','أدخل رابط فيديو يوتيوب صالحاً وآمناً.'):'' );e.videoId=id;preview.hidden=!id;if(id)preview.href=video.url(id)};const preview=node('a',T('Preview video ↗','معاينة الفيديو ↗'),'mza-video-link');preview.target='_blank';preview.rel='noopener noreferrer';preview.href=video.url(e.videoId);preview.hidden=!video.valid(e.videoId);row.append(fields,field(T('YouTube demonstration (optional)','شرح التمرين على يوتيوب (اختياري)'),v),preview);exerciseList.append(row)})}renderRows();exercisePanel.append(exerciseList);
 const search=input('search');search.placeholder=T('Search exercise names, muscle or equipment','ابحث باسم التمرين أو العضلة أو المعدات');const results=node('div',undefined,'picker-results');function searchRows(){results.replaceChildren();for(const x of lib.search(search.value,'all',allExercises()).slice(0,20)){const b=btn(T(x.en,x.ar)+' · '+x.equipment,()=>{if(w.exercises.length>=20)return;w.exercises.push({id:x.id,category:x.category,en:x.en,ar:x.ar,videoId:x.videoId||''});if(sport.value==='other'&&lib.sport[x.category])sport.value=lib.sport[x.category];renderRows()});results.append(b)}}search.oninput=searchRows;exercisePanel.addEventListener('toggle',()=>{if(exercisePanel.open&&!results.childElementCount)searchRows()});if(exercisePanel.open)searchRows();exercisePanel.append(field(T('Add exercise','أضف تمريناً'),search),results);
