@@ -13,8 +13,8 @@ async function open(page,{type='coach',signedIn=true,overrides={},libraryItems=n
 async function choose(page,id='conn-a'){await expect(page.locator('#studio')).toBeVisible();await page.locator('#athleteSelect').selectOption(id)}
 async function create(page){await page.locator('#calendarGrid .day').first().getByRole('button',{name:'+ Workout',exact:true}).click();const d=page.locator('#dialog');await d.locator('details').filter({hasText:'Workout details (optional)'}).evaluate(x=>x.open=true);await d.getByLabel('Workout name').fill('Strength A');await d.locator('details').filter({hasText:'Exercise library'}).evaluate(x=>x.open=true);await d.getByLabel('Add exercise').fill('goblet');await d.getByRole('button',{name:/Goblet squat/}).click();await d.getByLabel('Sets',{exact:true}).fill('3');await d.getByLabel('Reps',{exact:true}).fill('10');await d.getByLabel('Weight (kg)').fill('12');await d.getByRole('button',{name:'Save workout'}).click();await expect(page.locator('#calendarGrid').getByText('Strength A')).toBeVisible()}
 test('calendar shows only selected athletes and preserves separate drafts',async({page})=>{const mock=await open(page);await choose(page);await expect(page.getByText('Existing completed run')).toBeVisible();await create(page);await choose(page,'conn-b');await expect(page.getByText('Strength A')).toHaveCount(0);await expect(page.getByText('Existing completed run')).toHaveCount(0);await choose(page);await expect(page.getByText('Strength A')).toBeVisible();await page.reload();await choose(page);await expect(page.getByText('Strength A')).toBeVisible();await expect(page.locator('#athleteSelect option')).toHaveCount(3);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1&&Math.abs(visualViewport.width-document.documentElement.clientWidth)<=2)).toBe(true);assertOfflineSafe(mock)});
-test('workout publishes to actual accepted athlete user without replacing completed session',async({page})=>{const mock=await open(page,{overrides:{'POST /api/dashboard/programs':json({id:program},201),['POST /api/dashboard/programs/'+program+'/send']:json({sent:true,program_id:program})}});await choose(page);await create(page);await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();const d=page.locator('#dialog');await d.getByLabel('Athlete phone (required by current program API)').fill('+97455555555');await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d).not.toBeVisible();await expect(page.getByText('Published successfully to the athlete.')).toBeVisible();const calls=mock.calls.filter(x=>x.method==='POST'&&x.path.includes('/api/dashboard/programs'));expect(calls).toHaveLength(2);expect(calls[0].body.athlete_user_id).toBeNull();expect(calls[0].body.weeks[0].sessions[0].details).toContain('Goblet squat');expect(calls[0].body.weeks[0].sessions[0].details).toContain('sets: 3');expect(calls[1].body.athlete_user_id).toBe(athlete);await expect(page.getByText('Existing completed run')).toBeVisible();await expect(page.locator('#athleteSelect')).toBeEnabled();assertOfflineSafe(mock)});
-test('saved draft is retried without duplicate create if publishing fails',async({page})=>{const path='POST /api/dashboard/programs/'+program+'/send';const mock=await open(page,{overrides:{'POST /api/dashboard/programs':json({id:program},201),[path]:[json({error:'temporary'},500),json({sent:true,program_id:program})]}});await choose(page);await create(page);await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();const d=page.locator('#dialog');await d.getByLabel('Athlete phone (required by current program API)').fill('+97455555555');await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d.getByRole('status')).toHaveText('temporary');await d.getByRole('button',{name:'Close',exact:true}).click();await page.getByRole('button',{name:'Retry publishing'}).click();await expect(d.getByLabel('Athlete phone (required by current program API)')).toHaveCount(0);await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d).not.toBeVisible();expect(mock.calls.filter(x=>x.method==='POST'&&x.path==='/api/dashboard/programs')).toHaveLength(1);assertOfflineSafe(mock)});
+test('workout publishes to actual accepted athlete user without replacing completed session',async({page})=>{const mock=await open(page,{overrides:{'POST /api/dashboard/programs':json({id:program},201),['POST /api/dashboard/programs/'+program+'/send']:json({sent:true,program_id:program})}});await choose(page);await create(page);await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();const d=page.locator('#dialog');await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d).not.toBeVisible();await expect(page.getByText('Published successfully to the athlete.')).toBeVisible();const calls=mock.calls.filter(x=>x.method==='POST'&&x.path.includes('/api/dashboard/programs'));expect(calls).toHaveLength(2);expect(calls[0].body.athlete_user_id).toBeNull();expect(calls[0].body.connected_athlete_connection_id).toBeTruthy();expect(calls[0].body.athlete_phone).toBeUndefined();expect(calls[0].body.weeks[0].sessions[0].details).toContain('Goblet squat');expect(calls[0].body.weeks[0].sessions[0].details).toContain('sets: 3');expect(calls[1].body.athlete_user_id).toBe(athlete);await expect(page.getByText('Existing completed run')).toBeVisible();await expect(page.locator('#athleteSelect')).toBeEnabled();assertOfflineSafe(mock)});
+test('saved draft is retried without duplicate create if publishing fails',async({page})=>{const path='POST /api/dashboard/programs/'+program+'/send';const mock=await open(page,{overrides:{'POST /api/dashboard/programs':json({id:program},201),[path]:[json({error:'temporary'},500),json({sent:true,program_id:program})]}});await choose(page);await create(page);await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();const d=page.locator('#dialog');await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d.getByRole('status')).toHaveText('temporary');await d.getByRole('button',{name:'Close',exact:true}).click();await page.getByRole('button',{name:'Retry publishing'}).click();await expect(d.locator('input[type="tel"]')).toHaveCount(0);await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d).not.toBeVisible();expect(mock.calls.filter(x=>x.method==='POST'&&x.path==='/api/dashboard/programs')).toHaveLength(1);assertOfflineSafe(mock)});
 test('template library copies independent workouts to another athlete',async({page})=>{await open(page);await choose(page);await create(page);await page.getByRole('button',{name:'Save week as template'}).click();const d=page.locator('#dialog');await d.getByLabel('Template name').fill('Strength block');await d.getByRole('button',{name:'Save template',exact:true}).click();await choose(page,'conn-b');await page.locator('[data-screen=templates]').click();await page.getByRole('button',{name:'Apply to selected week'}).click();await expect(page.locator('#calendarGrid').getByText('Strength A')).toBeVisible();await expect(page.getByText('Existing completed run')).toHaveCount(0);await page.locator('[data-screen=templates]').click();await page.getByRole('button',{name:'Apply to selected week'}).click();await expect(page.getByText('Choose an empty draft week first.')).toBeVisible()});
 test('exercise library searches by name and opens a structured exercise',async({page})=>{await open(page);await choose(page);await page.locator('[data-screen=exercises]').click();await page.getByRole('searchbox',{name:'Search exercises'}).fill('romanian');await expect(page.getByText('Romanian deadlift',{exact:true})).toBeVisible();await page.locator('.listrow').filter({has:page.getByText('Romanian deadlift',{exact:true})}).getByRole('button',{name:'Use in workout'}).click();await page.locator('#dialog').getByRole('button',{name:'Continue'}).click();await expect(page.locator('#dialog').getByText('Romanian deadlift',{exact:true})).toBeVisible();await expect(page.locator('#dialog').getByLabel('Sets',{exact:true})).toBeVisible()});
 test('pacer cannot see coach workspace',async({page})=>{await open(page,{type:'pacer'});await expect(page.getByText('This workspace is available to approved coaches.',{exact:false})).toBeVisible();await expect(page.locator('#studio')).toBeHidden()});
@@ -120,7 +120,7 @@ test('private draft sends an independent copy to a chosen athlete only after con
  await choose(page,'');await create(page);await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();
  const d=page.locator('#dialog');await d.locator('#programRecipient').selectOption('conn-b');await d.getByRole('button',{name:'Review and send'}).click();
  await expect(page.locator('#athleteSelect')).toHaveValue('conn-b');expect(mock.calls.filter(c=>c.method==='POST'&&c.path.includes('/api/dashboard/programs'))).toHaveLength(0);
- await d.getByLabel('Athlete phone (required by current program API)').fill('+97455555555');await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d).toBeHidden();
+ await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d).toBeHidden();
  expect(mock.calls.filter(c=>c.method==='POST'&&c.path.endsWith('/send'))[0].body.athlete_user_id).toBe(second);
  await choose(page,'');await expect(page.locator('#calendarGrid').getByText('Strength A')).toBeVisible();assertOfflineSafe(mock)
 });
@@ -138,7 +138,7 @@ test('YouTube demo is validated and preserved in the assigned workout',async({pa
  const d=page.locator('#dialog'),v=d.getByLabel('YouTube demonstration (optional)');await d.locator('details').filter({hasText:'Exercise library'}).evaluate(x=>x.open=true);await v.fill('https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ');await expect.poll(()=>v.evaluate(x=>x.validity.valid)).toBe(false);
  await v.fill('https://youtu.be/dQw4w9WgXcQ');await expect(d.getByRole('link',{name:/Preview video/})).toHaveAttribute('href','https://www.youtube.com/watch?v=dQw4w9WgXcQ');
  await d.getByRole('button',{name:'Save workout'}).click();await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();
- await d.getByLabel('Athlete phone (required by current program API)').fill('+97455555555');await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d).toBeHidden();
+ await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d).toBeHidden();
  const created=mock.calls.find(c=>c.method==='POST'&&c.path==='/api/dashboard/programs');expect(created.body.weeks[0].sessions[0].details).toContain('https://www.youtube.com/watch?v=dQw4w9WgXcQ');assertOfflineSafe(mock)
 });
 
@@ -155,7 +155,7 @@ test('quick write requires only the coaching text and preserves it on publish',a
  await expect(page.locator('#calendarGrid').getByText('Warm-up: 3 km easy.',{exact:true})).toBeVisible();
  await page.locator('#calendarGrid').getByText('Warm-up: 3 km easy.',{exact:true}).click();
  await expect(d.getByLabel('Coach instructions')).toHaveValue(text);await d.getByRole('button',{name:'Close',exact:true}).click();
- await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();await d.getByLabel('Athlete phone (required by current program API)').fill('+97455555555');
+ await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();
  await d.getByRole('button',{name:'Publish to athlete'}).click();await expect(d).toBeHidden();
  const created=mock.calls.find(c=>c.method==='POST'&&c.path==='/api/dashboard/programs');expect(created.body.weeks[0].sessions[0].details.endsWith(text)).toBe(true);
  expect(created.body.weeks[0].sessions[0].details).toContain('"workoutVideoId":"dQw4w9WgXcQ"');assertOfflineSafe(mock);
@@ -186,7 +186,7 @@ test('weekly summary separates private plans and actual athlete records',async({
 test('a coach moves a draft on mobile and repeats the week without sending', async ({page}) => {
  const mock=await open(page); await choose(page);
  const grid=page.locator('#calendarGrid'), days=grid.locator('.day'), dlg=page.locator('#dialog');
- const card=()=>grid.getByRole('button',{name:/Easy progression/});
+ const card=()=>grid.locator('button.workout').filter({hasText:'Easy progression'});
  await days.nth(0).getByRole('button',{name:'+ Workout',exact:true}).click();
  await dlg.getByLabel('Coach instructions').fill('Easy progression');
  await dlg.getByRole('button',{name:'Save workout',exact:true}).click();
@@ -241,11 +241,59 @@ test('official library exercise carries its demonstration into the assigned work
  await expect(d.getByRole('link',{name:/Preview video/})).toHaveAttribute('href',link);
  await d.getByRole('button',{name:'Close',exact:true}).click();
  await page.getByRole('button',{name:'Send to my athlete',exact:true}).click();
- await d.getByLabel('Athlete phone (required by current program API)').fill('+97455555555');
+
  await d.getByRole('button',{name:'Publish to athlete'}).click();
  await expect(d).toBeHidden();
  const data=mock.calls.find(c=>c.method==='POST'&&c.path==='/api/dashboard/programs');
  const details=data.body.weeks[0].sessions[0].details;
  expect(details).toContain('Goblet squat'); expect(details).toContain('sets: 3'); expect(details).toContain(link);
+ assertOfflineSafe(mock);
+});
+
+test('Isak starts a sport-specific editable draft without overwriting notes or sending', async ({page})=>{
+ const mock=await open(page);await choose(page);
+ await page.getByRole('button',{name:'Build with Isak'}).click();
+ const d=page.locator('#dialog');
+ await d.getByRole('button',{name:'Open workout builder'}).click();
+ const notes=d.getByLabel('Coach instructions');
+ await notes.fill('My own instructions');
+ await d.getByLabel('Starter sport').selectOption('swim');
+ await d.getByRole('button',{name:'Add editable outline'}).click();
+ await expect(notes).toHaveValue('My own instructions');
+ await notes.clear();
+ await d.getByRole('button',{name:'Add editable outline'}).click();
+ await expect(notes).toHaveValue(/Main set: meters, effort and rest/);
+ await d.getByRole('button',{name:'Save workout'}).click();
+ await expect(d.getByText('Fill in the workout outline before saving.')).toBeVisible();
+ await notes.fill('Pool technique\nMain set: 6 × 50 m relaxed; 30 s rest');
+ await d.getByRole('button',{name:'Save workout'}).click();
+ await expect(page.locator('#calendarGrid').getByText('Pool technique',{exact:true})).toBeVisible();
+ expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);
+ await page.reload();await choose(page);
+ await expect(page.locator('#calendarGrid').getByText('Pool technique',{exact:true})).toBeVisible();
+ await page.locator('#classic').click();
+ await expect(page.getByRole('link',{name:'Change profile photo'})).toHaveAttribute('href','/coach-profile-builder.html#photoFile');
+ assertOfflineSafe(mock);
+});
+
+test('Arabic Isak starter is editable and a storage failure keeps the editor open',async({page})=>{
+ const mock=await open(page);await choose(page);
+ await page.locator('#lang').click();
+ await page.getByRole('button',{name:'ابنِ حصة مع Isak'}).click();
+ const d=page.locator('#dialog');
+ await d.getByRole('button',{name:'افتح محرر الحصة'}).click();
+ await d.getByLabel('رياضة الحصة').selectOption('run');
+ await d.getByRole('button',{name:'أضف هيكلاً قابلاً للتعديل'}).click();
+ const notes=d.getByLabel('تعليمات المدرب');
+ await expect(notes).toHaveValue(/المسافة أو الوقت/);
+ await notes.fill('جري سهل مع تعليمات المدرب');
+ await page.evaluate(()=>{
+  const save=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(key,value){if(key.startsWith('mza-studio-v2-draft:'))throw Error('storage_full');return save.call(this,key,value)};
+ });
+ await d.getByRole('button',{name:'حفظ الحصة'}).click();
+ await expect(d.getByText('تعذّر على المتصفح حفظ الحصة. تعديلاتك ما زالت هنا.')).toBeVisible();
+ await expect(notes).toHaveValue('جري سهل مع تعليمات المدرب');
+ expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);
  assertOfflineSafe(mock);
 });

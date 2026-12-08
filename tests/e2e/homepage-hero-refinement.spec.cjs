@@ -5,7 +5,7 @@ const { test, expect } = require('./pw.cjs');
 const heroLinks = [
   ['Find a Coach', 'coaches.html'],
   ['Find a Pacer', 'pacer.html#champions'],
-  ['Become a Coach', 'providers.html'],
+  ['Become a Coach', 'providers.html#provider-portal'],
   ['Join the Community', 'community.html'],
 ];
 
@@ -77,6 +77,13 @@ test('all four hero links keep their destinations and keyboard access', async ({
   await openHomepage(page);
   const links = page.locator('.hero-actions a');
   await expect(links).toHaveCount(heroLinks.length);
+  const secondary = page.locator('.hero-actions .hero-secondary');
+  await expect(secondary).toHaveCount(2);
+  for (const action of await secondary.all()) {
+    await expect(action).toHaveCSS('background-color', 'rgb(16, 47, 53)');
+    await expect(action).toHaveCSS('text-decoration-line', 'none');
+    expect((await action.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
 
   for (const [name, href] of heroLinks) {
     const link = page.locator('.hero-actions').getByRole('link', { name, exact: true });
@@ -88,4 +95,15 @@ test('all four hero links keep their destinations and keyboard access', async ({
     await expect(page).toHaveURL(new URL(href, page.url()).href);
     await page.goto('/index.html?hero-verify=1');
   }
+});
+
+test('Isak leaves the hero buttons clear at the bottom of a phone screen', async ({ page }) => {
+  await openHomepage(page);
+  test.skip(!(await page.evaluate(() => matchMedia('(max-width:700px)').matches)), 'mobile-only clearance');
+  await page.locator('.hero-actions').evaluate(element => element.scrollIntoView({block:'end'}));
+  await expect(page.locator('body')).toHaveAttribute('data-isak-action-clearance','');
+  await expect(page.locator('#mz-assistant-launcher')).toHaveCSS('visibility','hidden');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('body')).not.toHaveAttribute('data-isak-action-clearance','');
+  await expect(page.locator('#mz-assistant-launcher')).toHaveCSS('visibility','visible');
 });

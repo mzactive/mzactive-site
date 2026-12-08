@@ -28,3 +28,17 @@ dialog{position:fixed;inset:0;margin:auto;overscroll-behavior:contain;scroll-pad
 .workout-measure:empty{display:none}
 .workout .workout-measure{font-weight:650;font-variant-numeric:tabular-nums}
 @media(max-width:520px){.weekly-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}.weekly-tile{padding:8px}.weekly-tile span{font-size:11px}}
+
+/* Keep the day action visibly attached to its draft, including in RTL. */
+.draft-workout>.add{width:100%;min-height:44px}
+.draft-day-choices{display:grid;gap:4px}
+.draft-day-choice{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-block-end:1px solid var(--line);padding-block:4px}
+.draft-day-label{display:grid;gap:2px}
+.draft-day-choice button{min-block-size:44px;min-inline-size:56px}
+
+/* Guided workout entry is available above the horizontal calendar. */
+.studio-quick-start{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:12px}
+.studio-quick-start button,.isak-guide button{min-height:44px}
+.isak-guide{border-inline-start:3px solid #bd963d!important}
+.isak-guide p{margin-block:6px 10px}.isak-guide button{margin-block-start:8px}.isak-guide .info{display:block;margin-block-start:4px}
+@media(max-width:520px){.studio-quick-start{align-items:flex-start;flex-direction:column}.studio-quick-start button{width:100%}}

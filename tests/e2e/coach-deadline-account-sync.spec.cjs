@@ -23,8 +23,8 @@ test('weekly deadline syncs across independent devices, including mobile RTL',as
         'GET /api/me/access':json({account_type:'provider',user:{id:coach},dashboard_path:'/dashboard.html'}),
         'GET /api/dashboard/coach-deadlines':()=>json({deadlines_version:1,deadlines:saved?[saved]:[]}),
         ['PUT /api/dashboard/coach-deadlines/'+connection+'/'+date]:({body})=>{
-          expect(body.expected_revision).toBe(0);
-          saved={connection_id:connection,week_start:date,due_date:body.due_date,revision:1};
+          expect(body.expected_revision).toBe(saved?.revision||0);
+          saved={connection_id:connection,week_start:date,due_date:body.due_date,revision:(saved?.revision||0)+1};
           return json(saved);
         },
       },
@@ -48,6 +48,13 @@ test('weekly deadline syncs across independent devices, including mobile RTL',as
     await b.page.getByRole('button',{name:'تعديل الموعد',exact:true}).click();
     await expect(b.page.locator('#dialog input[type=date]')).toHaveValue(date);
     expect(b.monitor.calls.filter(x=>x.method==='PUT')).toHaveLength(0);
+    await b.page.getByRole('button',{name:'حذف الموعد',exact:true}).click();
+    await expect(b.page.locator('#dialog')).toBeHidden();
+    await expect(b.page.getByRole('button',{name:'تحديد الموعد',exact:true})).toBeVisible();
+    expect(saved).toMatchObject({due_date:null,revision:2});
+    await a.page.reload();
+    await expect(a.page.getByRole('button',{name:'Set deadline',exact:true})).toBeVisible();
+    expect(a.monitor.calls.filter(x=>x.method==='PUT')).toHaveLength(1);
     assertOfflineSafe(a.monitor);assertOfflineSafe(b.monitor);
   }finally{await desktop.close();await mobile.close();}
 });

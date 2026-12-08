@@ -1483,7 +1483,7 @@ html[dir="rtl"] .footer-install { text-align: right; }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   width: min(100%, 48rem);
-  gap: 2px clamp(8px, 1.8vw, 32px);
+  gap: 8px clamp(8px, 1.8vw, 32px);
   margin-top: clamp(22px, 2.4vw, 44px);
 }
 .home-page .hero .hero-actions .button {
@@ -1515,15 +1515,21 @@ html[dir="rtl"] .footer-install { text-align: right; }
   border: 1px solid #edcb8e;
   background: var(--hero-dark);
 }
-.home-page .hero .hero-secondary {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 3px 7px;
-  color: #edd2a0;
-  font-size: clamp(.85rem, 1vw, 1rem);
-  text-decoration: underline;
-  text-underline-offset: .22em;
+.home-page .hero .hero-actions .hero-secondary {
+  min-height: clamp(44px, 3.5vw, 60px);
+  border: 1px solid #ac9067;
+  border-radius: 999px;
+  color: #f0dfbb;
+  background: #102f35;
+  background-image: linear-gradient(170deg, #173a3f, #102f35 65%);
+  box-shadow: inset 0 1px #f1d9ad12;
+  font-size: clamp(.88rem, 1.2vw, 1.25rem);
+  text-decoration: none;
+  text-align: center;
+}
+.home-page .hero .hero-actions .hero-secondary:hover {
+  background: #1b4349;
+  border-color: #dec394;
 }
 .home-page .hero .hero-actions a:focus-visible {
   outline: 2px solid var(--hero-ivory);
@@ -1733,6 +1739,14 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
 @media(max-width:340px) {.home-page #featuredCoachGrid,body:not(.home-page) main.section .grid {grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce) {.home-page #featuredCoachGrid > .coach-card,body:not(.home-page) main.section .grid > .card {transition:none}}
 </style>
+<style>
+@media (max-width:700px) {
+  body[data-isak-action-clearance] #mz-assistant #mz-assistant-launcher,
+  body[data-isak-action-clearance] #mz-assistant #mz-assistant-invite,
+  body[data-isak-action-clearance] #mz-assistant-restore { visibility:hidden; }
+}
+</style>
+<script src="assets/js/isak-action-clearance.js?v=20261207" defer></script>
 </head>
 <body class="home-page">
   <a class="skip-link" href="#main-content" data-en="Skip to main content" data-ar="انتقل إلى المحتوى الرئيسي">Skip to main content</a>
@@ -1811,11 +1825,11 @@ body:not(.home-page) main.section .grid .card:focus-within {outline:3px solid #e
               <span data-en="Community" data-ar="المجتمع">Community</span>
             </li>
           </ul>
-          <div class="hero-actions">
+          <div class="hero-actions" data-isak-clear>
             <a class="button button-primary" href="coaches.html" data-en="Find a Coach" data-ar="ابحث عن مدرب">Find a Coach</a>
             <a class="button button-outline" href="pacer.html#champions" data-en="Find a Pacer" data-ar="ابحث عن مرافق">Find a Pacer</a>
-            <a class="hero-secondary" href="providers.html" data-en="Become a Coach" data-ar="انضم كمدرب">Become a Coach</a>
-            <a class="hero-secondary" href="community.html" data-en="Join the Community" data-ar="انضم إلى المجتمع">Join the Community</a>
+            <a class="button hero-secondary" href="providers.html#provider-portal" data-en="Become a Coach" data-ar="انضم كمدرب">Become a Coach</a>
+            <a class="button hero-secondary" href="community.html" data-en="Join the Community" data-ar="انضم إلى المجتمع">Join the Community</a>
           </div>
         </div>
       </div>
