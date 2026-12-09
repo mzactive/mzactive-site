@@ -1,3 +1,4 @@
+import { garminPendingCallback } from "./garmin-starter.js";
 import { momoContentDraft } from "./momo-content.js";
 import { handleCommunityEventAlerts, deliverCommunityEventAlerts } from "./community-event-alerts.js";
 import { wellnessApi } from "./athlete-wellness.js";
@@ -6306,6 +6307,8 @@ export default {
     const cors = corsHeaders(request, env);
     if (!cors) return json({ error: "origin_not_allowed" }, 403);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: Object.fromEntries(cors) });
+    const garminPending = garminPendingCallback(request, url.pathname);
+    if (garminPending) return garminPending;
     const eventAlertResponse = await handleCommunityEventAlerts(request, env, url, communityEventAlertApi, ctx);
     if (eventAlertResponse) return eventAlertResponse;
     const invitationResponse = await handleAthleteInvitationApi(request, env, url);
