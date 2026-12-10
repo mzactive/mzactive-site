@@ -108,7 +108,7 @@ test('one controller powers a compact header action and the footer card, never t
   const hero = index.slice(index.indexOf('<section class="hero"'), index.indexOf('<section class="search-section"'));
   assert.doesNotMatch(hero, /mza-install-button|data-mza-install-promo|Get MZA App/);
   assert.match(hero, /Find a Coach/);
-  assert.match(hero, /Become a Coach/);
+  assert.match(hero, /Sign Up as a Coach/);
   const footer = index.slice(index.indexOf('<footer class="site-footer"'));
   assert.match(footer, /class="footer-install" data-mza-install-promo/);
   assert.match(footer, /class="mza-install-button footer-install-button"/);

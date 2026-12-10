@@ -5,7 +5,7 @@ const { test, expect } = require('./pw.cjs');
 const heroLinks = [
   ['Find a Coach', 'coaches.html'],
   ['Find a Pacer', 'pacer.html#champions'],
-  ['Become a Coach', 'providers.html#provider-portal'],
+  ['Sign Up as a Coach', 'providers.html#provider-portal'],
   ['Join the Community', 'community.html'],
 ];
 
@@ -64,7 +64,7 @@ test('Arabic uses localized content, RTL button order and an English toggle', as
   await expect(page.locator('.hero-description')).toContainText('تواصل مع مدربين معتمدين');
   await expect(page.locator('.hero-image img')).toHaveAttribute('alt', 'رياضية تدفع زلاجة أوزان تحت قوس ذهبي');
   const links = page.locator('.hero-actions a');
-  await expect(links).toHaveText(['ابحث عن مدرب', 'ابحث عن مرافق', 'انضم كمدرب', 'انضم إلى المجتمع']);
+  await expect(links).toHaveText(['ابحث عن مدرب', 'ابحث عن مرافق', 'سجّل كمدرّب', 'انضم إلى المجتمع']);
   const positions = await links.evaluateAll((items) => items.map((link) => link.getBoundingClientRect().left));
   expect(positions[0]).toBeGreaterThan(positions[1]);
   expect(positions[2]).toBeGreaterThan(positions[3]);
