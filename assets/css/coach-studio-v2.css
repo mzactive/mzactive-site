@@ -55,3 +55,5 @@ dialog{position:fixed;inset:0;margin:auto;overscroll-behavior:contain;scroll-pad
 .weekly-review-sets { padding-block: .4rem; }
 .weekly-review-note { margin-block-start: 1rem; display: grid; gap: .65rem; justify-items: start; }
 .weekly-review-note label, .weekly-review-note textarea { width: 100%; }
+.athlete-page-link { display: inline-block; text-decoration: underline; text-underline-offset: .2em; }
+#isakWeeklyReportDraft { width: 100%; min-height: 11rem; resize: vertical; }

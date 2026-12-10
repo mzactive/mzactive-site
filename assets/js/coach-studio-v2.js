@@ -402,7 +402,7 @@ function renderCalendar(){const host=$('screen'),a=athlete(),h=heading(T('Traini
 const tools=node('div',undefined,'toolbar'),pick=node('select');pick.id='athleteSelect';pick.append(new Option(T('Private planning — no athlete required','تخطيط خاص — دون رياضي'),''));for(const c of connections)pick.append(new Option(c.athlete_name||T('Athlete','رياضي'),c.id));pick.value=selected;pick.disabled=busy;pick.onchange=()=>selectAthlete(pick.value);
 const label=field(T('Calendar for','تقويم'),pick);label.classList.add('grow');tools.append(label,btn('‹',()=>{week=shift(week,-7);render()}),node('strong',fmt(week,{day:'numeric',month:'short'})+' – '+fmt(shift(week,6),{day:'numeric',month:'short',year:'numeric'})),btn('›',()=>{week=shift(week,7);render()}),btn(T('Today','اليوم'),()=>{week=mon(today());render()}));
 tools.children[1].setAttribute('aria-label',T('Previous week','الأسبوع السابق'));tools.children[3].setAttribute('aria-label',T('Next week','الأسبوع التالي'));host.append(tools);
-if(a)host.append(btn(T('Review this week','راجع هذا الأسبوع'),()=>changeScreen('progress')),renderCalendarDeadline(a));
+if(a)host.append(btn(T('Review this week','راجع هذا الأسبوع'),()=>changeScreen('progress')),btn(T('Weekly report with Isak','تقرير الأسبوع مع Isak'),()=>openIsakWeeklyReport(a)),renderCalendarDeadline(a));
 if(!a){const intro=node('div',undefined,'planning-banner');const copy=node('div');copy.append(node('strong',T('Your private planning calendar','تقويم التخطيط الخاص بك')),node('p',T('Build and test a week, save it as a reusable program, or copy it to an athlete later. Nothing is sent from this calendar.','أنشئ أسبوعاً واختبره واحفظه كقالب أو انسخه إلى رياضي لاحقاً. لا يُرسل شيء من هذا التقويم.'),'muted'));intro.append(copy,btn(T('My athletes','رياضيوني'),()=>changeScreen('athletes')));host.append(intro)}
 const d=draft(),rows=published(),grid=node('div',undefined,'week');grid.id='calendarGrid';
 const quick=node('div',undefined,'studio-quick-start');
@@ -632,7 +632,7 @@ function renderAthletes(){
  for(const c of requests){const row=node('div',undefined,'listrow'),desc=node('div'),actions=node('div',undefined,'controls');desc.append(node('strong',c.athlete_name||T('Athlete','رياضي')),node('small',T('Pending request','طلب قيد المراجعة'),'muted'));actions.append(btn(T('Accept','قبول'),()=>decideRequest(c,'accepted'),'primary'),btn(T('Decline','رفض'),()=>decideRequest(c,'declined')));row.append(desc,actions);inbox.append(row)}
  if(!requests.length)inbox.append(node('p',T('No pending requests.','لا توجد طلبات معلقة.'),'muted'));host.append(inbox);
  const panel=node('section',undefined,'panel');panel.append(node('h2',T('My athletes','رياضيوني')));
- for(const c of connections){const row=node('div',undefined,'listrow'),desc=node('div');desc.append(node('strong',c.athlete_name||T('Athlete','رياضي')),node('small',T('Accepted coaching relationship','علاقة تدريب مقبولة'),'muted'));const actions=node('div',undefined,'controls');actions.append(btn(T('Open calendar','فتح التقويم'),()=>selectAthlete(c.id)),btn(T('Messages','الرسائل'),()=>openMessages(c)));row.append(desc,actions);panel.append(row)}
+ for(const c of connections){const row=node('div',undefined,'listrow'),desc=node('div');desc.append(node('strong',c.athlete_name||T('Athlete','رياضي')),node('small',T('Accepted coaching relationship','علاقة تدريب مقبولة'),'muted'));const actions=node('div',undefined,'controls');const name=c.athlete_name||T('Athlete','رياضي');const profile=node('a',T('Athlete page','صفحة الرياضي'),'secondary athlete-page-link');profile.href='/coach-studio.html?view=athlete&athlete='+encodeURIComponent(c.id);profile.setAttribute('aria-label',T('Athlete page: ','صفحة الرياضي: ')+name);actions.append(profile,btn(T('Open calendar','فتح التقويم'),()=>selectAthlete(c.id)),btn(T('Messages','الرسائل'),()=>openMessages(c)));row.append(desc,actions);panel.append(row)}
  if(!connections.length)panel.append(node('p',T('No connected athletes yet. Start building programs in your private calendar.','لا يوجد رياضيون مرتبطون بعد. ابدأ بناء البرامج في تقويمك الخاص.'),'muted'),btn(T('Start planning','ابدأ التخطيط'),()=>selectAthlete(''),'primary'));host.append(panel);
  const group=node('section',undefined,'panel');group.append(node('h2',T('My teams','فرقي')),btn(T('Create team','إنشاء فريق'),createTeam,'primary'));
  for(const team of teams){const row=node('div',undefined,'listrow'),desc=node('div');desc.append(node('strong',team.name),node('small',(team.members||[]).length+' '+T('members','أعضاء'),'muted'));if(team.join_code)desc.append(node('small',T('Join code: ','رمز الانضمام: ')+team.join_code,'muted'));row.append(desc,btn(T('View members','عرض الأعضاء'),()=>{const d=titleDialog(team.name);for(const m of team.members||[])d.append(node('p',m.display_name||T('Member','عضو')));if(!(team.members||[]).length)d.append(node('p',T('No members yet.','لا يوجد أعضاء بعد.'),'muted'));openDialog(d)}));group.append(row)}
@@ -713,13 +713,84 @@ function renderSavedWorkouts(){
 }
 function saveTemplate(){if(!ownDraft().length)return;const d=titleDialog(T('Save reusable week','حفظ أسبوع قابل لإعادة الاستخدام')),name=input('text');name.maxLength=100;name.placeholder=T('Template name','اسم القالب');const status=node('p',undefined,'info');d.append(node('p',T('Remove private athlete information from workout notes before saving a reusable template.','احذف معلومات الرياضي الخاصة من الملاحظات قبل حفظ قالب قابل لإعادة الاستخدام.'),'info'),field(name.placeholder,name),btn(T('Save template','حفظ القالب'),async()=>{const n=name.value.trim();if(!n){status.textContent=T('Enter a name.','أدخل اسماً.');return}if(templates.length>=40){status.textContent=T('Maximum 40 templates.','الحد الأقصى 40 قالباً.');return}const rows=ownDraft().map(s=>({...structuredClone(s),offset:days.indexOf(days[(new Date(s.date+'T00:00:00Z').getUTCDay()+6)%7]),date:undefined}));if(!await saveLibraryItem('program',{id:crypto.randomUUID(),name:n,sessions:rows}))return;d.close();notice(libraryMessage())},'primary'),status);openDialog(d)}
 function renderTemplates(){const host=$('screen');host.append(heading(T('Programs & templates','البرامج والقوالب'),T('Reusable weekly programs, separate from athlete calendars.','برامج أسبوعية قابلة لإعادة الاستخدام ومنفصلة عن تقويم الرياضي.')));const box=node('section',undefined,'panel');box.append(node('h2',T('My reusable templates','قوالبي')),btn(T('Create program','إنشاء برنامج'),()=>selectAthlete(''),'primary'));for(const p of templates){const row=node('div',undefined,'listrow'),desc=node('div');desc.append(node('strong',p.name),node('small',p.sessions.length+' '+T('workouts','حصص'),'muted'));row.append(desc,btn(T('Apply to selected week','طبق على الأسبوع المختار'),()=>{if(draft().sessions.length||draft().pending){notice(T('Choose an empty draft week first.','اختر أسبوع مسودة فارغاً أولاً.'),true);return}draft().sessions=p.sessions.map(s=>({...structuredClone(s),id:crypto.randomUUID(),date:shift(week,s.offset)}));persist();screen='calendar';notice(T('Template copied into the draft.','نُسخ القالب إلى المسودة.'));render()}),btn(T('Send to my athlete','إرسال إلى رياضيّي'),()=>chooseProgramRecipient(p.sessions),'primary'),btn(T('Delete','حذف'),async()=>{if(!confirm(T('Delete this template?','حذف هذا القالب؟')))return;if(await deleteLibraryItem('program',p))render()},'danger'));box.append(row)}if(!templates.length)box.append(node('p',T('Create a private draft week and save it as a template. No athlete required.','أنشئ أسبوعاً خاصاً واحفظه كقالب دون الحاجة إلى رياضي.'),'empty'));host.append(box);const prev=node('section',undefined,'panel');prev.append(node('h2',T('Existing programs','البرامج السابقة')));for(const p of programs){const row=node('div',undefined,'listrow'),desc=node('div');desc.append(node('strong',p.athlete_name||T('Program','برنامج')),node('small',(p.start_date||p.week_start||'')+' · '+(p.sessions||[]).length+' '+T('workouts','حصص'),'muted'));row.append(desc);prev.append(row)}host.append(prev)}
+function weekReviewSessions(a,rows,start){
+ const end=shift(start,6),seen=new Set();
+ const sharedIds=new Set(programs.filter(p=>p.sent_at&&p.athlete_user_id===a.athlete_user_id&&p.coach_user_id===owner).map(p=>p.id));
+ return rows.filter(s=>s.date>=start&&s.date<=end&&['strength','run'].includes(s.sport_type)&&sharedIds.has(s.programId)&&s.id&&!seen.has(s.id)&&seen.add(s.id)).sort((x,y)=>x.date.localeCompare(y.date));
+}
+function openIsakWeeklyReport(a){
+ if(!valid()||busy||libraryBusy||!window.MZAWeeklyReport||athlete()?.id!==a.id)return;
+ const start=week,activeKey=key(),tools=window.MZAWeeklyReport,sessionRows=weekReviewSessions(a,published(a),start);
+ const d=titleDialog(T('Weekly report with Isak','تقرير الأسبوع مع Isak')),identity=owner;
+ const active=()=>valid()&&owner===identity&&d.open&&area.isConnected&&key()===activeKey;
+ const dates=fmt(start,{day:'numeric',month:'short'})+' – '+fmt(shift(start,6),{day:'numeric',month:'short',year:'numeric'});
+ const area=node('textarea');area.rows=11;area.maxLength=1500;area.id='isakWeeklyReportDraft';area.disabled=true;
+ const status=node('p',undefined,'muted');status.setAttribute('role','status');
+ const prefsKey='mza-report-preferences:'+identity,initial=tools.prefs(read(localStorage,prefsKey,tools.defaultPrefs));
+ const length=node('select'),focus=node('select');
+ length.append(new Option(T('Short','مختصر'),'short'),new Option(T('Detailed','مفصّل'),'detailed'));length.value=initial.length;
+ focus.append(new Option(T('Running first','الجري أولاً'),'running'),new Option(T('Strength first','القوة أولاً'),'strength'));focus.value=initial.focus;
+ const chosen=()=>tools.prefs({length:length.value,focus:focus.value});
+ const controls=node('div',undefined,'toolbar'),actions=node('div',undefined,'controls'),options=node('details',undefined,'quick-options');
+ let rows=[],logs={},loading=true,generated='';
+ function generate(){
+  if(!active()||loading)return;
+  if(area.value.trim()&&area.value!==generated&&!confirm(T('Replace the edited draft with a fresh summary?','استبدال المسودة المعدّلة بملخص جديد؟')))return;
+  const text=tools.compose({rows,strengthLogs:logs,language:document.documentElement.lang,preferences:chosen(),dates});
+  generated=text.length<=1500?text:text.slice(0,1497)+'…';area.value=generated;
+  status.textContent=T('Draft ready. Edit anything before using it.','المسودة جاهزة. عدّلها قبل استخدامها.');
+ }
+ const regenerate=btn(T('Refresh draft','حدّث المسودة'),generate),use=btn(T('Use as private note','استعملها كملاحظة خاصة'),()=>{
+  if(!active()||loading||!area.value.trim())return;
+  const message=area.value.trim();
+  let target=$('coachWeeklyReview')?.querySelector('.weekly-review-note textarea');
+  if(target?.readOnly)return;
+  if(target?.value.trim()&&!confirm(T('Replace the unsent note?','استبدال الملاحظة غير المرسلة؟')))return;
+  if(!target){changeScreen('progress');target=$('coachWeeklyReview')?.querySelector('.weekly-review-note textarea');}
+  if(!target)return;
+  target.value=message;d.close();target.focus();target.scrollIntoView({block:'nearest'});
+ },'primary');
+ const remember=btn(T('Remember my report preferences','احفظ تفضيلاتي للتقارير'),()=>{
+  if(!active())return;
+  status.textContent=write(localStorage,prefsKey,chosen())?T('Preferences saved for this browser. Report text isn’t stored.','حُفظت التفضيلات في هذا المتصفح. نص التقرير لا يُحفظ.'):T('Could not save preferences here.','تعذّر حفظ التفضيلات هنا.');
+ });
+ const reset=btn(T('Forget my preferences','انسَ تفضيلاتي'),()=>{
+  if(!active())return;
+  try{localStorage.removeItem(prefsKey);length.value=tools.defaultPrefs.length;focus.value=tools.defaultPrefs.focus;status.textContent=T('Preferences cleared.','تم مسح التفضيلات.');}
+  catch{status.textContent=T('Could not clear preferences here.','تعذّر مسح التفضيلات هنا.');}
+ });
+ regenerate.disabled=use.disabled=true;
+ controls.append(field(T('Report length','طول التقرير'),length),field(T('First section','القسم الأول'),focus));
+ options.append(node('summary',T('How Isak writes my reports','طريقة صياغة Isak لتقاريري')),controls,remember,reset);
+ actions.append(regenerate,use);
+ d.append(node('p',(a.athlete_name||T('Selected athlete','الرياضي المختار'))+' · '+dates,'muted'),
+  node('p',T('Drafted from the recorded week, on this device. Check the figures and edit before using it. Nothing is sent from this screen.','مسودة من سجلات الأسبوع، تُنشأ على هذا الجهاز. راجع الأرقام وعدّل النص قبل استخدامه. لا يُرسل شيء من هذه الشاشة.'),'info'),
+  options,field(T('Editable report draft','مسودة التقرير قابلة للتعديل'),area),actions,status);
+ openDialog(d);
+ if(!sessionRows.length){status.textContent=T('No published running or strength workouts to report.','لا توجد حصص جري أو قوة منشورة لإعداد التقرير.');return;}
+ status.textContent=T('Collecting the recorded week…','جارٍ جمع سجلات الأسبوع…');
+ void(async()=>{
+  const jobs=[];
+  for(const s of sessionRows){
+   const p=parse(s);
+   rows.push({id:s.id,sport:s.sport_type,complete:!!s.completed_at,plannedKm:Number(p.km),actualKm:s.actual_km,duration:s.duration_minutes,
+    hasIntervals:s.sport_type==='run'&&p.notes.split('\n').some(l=>/^\d{1,3} × \d+/.test(l))});
+   if(s.sport_type==='strength'&&p.exerciseLength>0&&window.MZActiveAuth.isWorkoutId(s.id))jobs.push(s.id);
+  }
+  // Limit concurrency without truncating the athlete’s week.
+  for(let i=0;i<jobs.length&&active();i+=4)await Promise.all(jobs.slice(i,i+4).map(async id=>{
+   try{const r=await api('/api/dashboard/program-sessions/'+encodeURIComponent(id)+'/strength-log');
+    if(active()&&Array.isArray(r.plan)&&Array.isArray(r.entries))logs[id]=r;
+   }catch{}
+  }));
+  if(!active())return;
+  loading=false;area.disabled=false;regenerate.disabled=use.disabled=false;generate();
+ })();
+}
 function weeklyReview(a,rows,start){
  const end=shift(start,6),activeKey=a.id+'|'+start;
  const panel=node('section',undefined,'panel weekly-review');panel.id='coachWeeklyReview';
- const sharedIds=new Set(programs.filter(p=>p.sent_at&&p.athlete_user_id===a.athlete_user_id&&p.coach_user_id===owner).map(p=>p.id));
- const seen=new Set();
- const sessions=rows.filter(s=>s.date>=start&&s.date<=end&&['strength','run'].includes(s.sport_type)&&sharedIds.has(s.programId)&&s.id&&!seen.has(s.id)&&seen.add(s.id))
-  .sort((x,y)=>x.date.localeCompare(y.date));
+ const sessions=weekReviewSessions(a,rows,start);
  const active=()=>valid()&&panel.isConnected&&key()===activeKey;
  const dates=fmt(start,{day:'numeric',month:'short'})+' – '+fmt(end,{day:'numeric',month:'short',year:'numeric'});
  const n=new Intl.NumberFormat(T('en-GB','ar-QA'),{maximumFractionDigits:2});
@@ -792,7 +863,7 @@ function weeklyReview(a,rows,start){
  };
  panel.append(form);return panel;
 }
-function renderProgress(){const host=$('screen'),rows=published(),a=athlete();host.append(heading(T('Performance','الأداء'),a?(a.athlete_name||T('Selected athlete','الرياضي المختار')):T('Select an athlete in Calendar.','اختر رياضياً في التقويم.')));if(a){const controls=node('div',undefined,'toolbar');const previous=btn('‹',()=>{week=shift(week,-7);render()});previous.setAttribute('aria-label',T('Previous week','الأسبوع السابق'));const next=btn('›',()=>{week=shift(week,7);render()});next.setAttribute('aria-label',T('Next week','الأسبوع التالي'));controls.append(previous,node('strong',fmt(week,{day:'numeric',month:'short'})+' – '+fmt(shift(week,6),{day:'numeric',month:'short',year:'numeric'})),next,btn(T('Today','اليوم'),()=>{week=mon(today());render()}));host.append(controls,weeklySummary(rows,[],week),weeklyReview(a,rows,week));}const done=rows.filter(r=>r.completed_at),stats=node('div',undefined,'stats');for(const [v,l] of [[done.length+'/'+rows.length,T('All-time completed','جميع الحصص المكتملة')],[done.reduce((s,r)=>s+Number(r.actual_km||0),0).toFixed(1)+' km',T('All-time logged distance','إجمالي المسافة المسجلة')],[done.reduce((s,r)=>s+Number(r.duration_minutes||0),0)+' min',T('All-time logged duration','إجمالي المدة المسجلة')]]){const x=node('div',undefined,'stat');x.append(node('b',v),document.createTextNode(l));stats.append(x)}host.append(stats);for(const s of done.sort((a,b)=>b.date.localeCompare(a.date))){const row=node('div',undefined,'listrow'),desc=node('div');desc.append(node('strong',parse(s).title),node('small',s.date+' · '+Number(s.actual_km||0)+' km · '+Number(s.duration_minutes||0)+' min','muted'));row.append(desc,btn(T('View','عرض'),()=>viewPublished(s)));host.append(row)}}
+function renderProgress(){const host=$('screen'),rows=published(),a=athlete();host.append(heading(a?(a.athlete_name||T('Selected athlete','الرياضي المختار')):T('Performance','الأداء'),a?T('Private athlete workspace','مساحة الرياضي الخاصة'):T('Select an athlete in Calendar.','اختر رياضياً في التقويم.')));if(a){const controls=node('div',undefined,'toolbar');const previous=btn('‹',()=>{week=shift(week,-7);render()});previous.setAttribute('aria-label',T('Previous week','الأسبوع السابق'));const next=btn('›',()=>{week=shift(week,7);render()});next.setAttribute('aria-label',T('Next week','الأسبوع التالي'));controls.append(previous,node('strong',fmt(week,{day:'numeric',month:'short'})+' – '+fmt(shift(week,6),{day:'numeric',month:'short',year:'numeric'})),next,btn(T('Today','اليوم'),()=>{week=mon(today());render()}));controls.append(btn(T('Weekly report with Isak','تقرير الأسبوع مع Isak'),()=>openIsakWeeklyReport(a)));host.append(controls,weeklySummary(rows,[],week),weeklyReview(a,rows,week));}const done=rows.filter(r=>r.completed_at),stats=node('div',undefined,'stats');for(const [v,l] of [[done.length+'/'+rows.length,T('All-time completed','جميع الحصص المكتملة')],[done.reduce((s,r)=>s+Number(r.actual_km||0),0).toFixed(1)+' km',T('All-time logged distance','إجمالي المسافة المسجلة')],[done.reduce((s,r)=>s+Number(r.duration_minutes||0),0)+' min',T('All-time logged duration','إجمالي المدة المسجلة')]]){const x=node('div',undefined,'stat');x.append(node('b',v),document.createTextNode(l));stats.append(x)}host.append(stats);for(const s of done.sort((a,b)=>b.date.localeCompare(a.date))){const row=node('div',undefined,'listrow'),desc=node('div');desc.append(node('strong',parse(s).title),node('small',s.date+' · '+Number(s.actual_km||0)+' km · '+Number(s.duration_minutes||0)+' min','muted'));row.append(desc,btn(T('View','عرض'),()=>viewPublished(s)));host.append(row)}}
 function chooseProgramRecipient(sessions){
  if(!valid()||busy||libraryBusy||!sessions.length||!connections.length)return;
  const sourceWeek=week,source=structuredClone(sessions),d=titleDialog(T('Send to my athlete','إرسال إلى رياضيّي')),form=node('form',undefined,'form-grid'),pick=node('select');
@@ -812,7 +883,7 @@ $('lang').onclick=()=>{const lang=T('ar','en');try{localStorage.setItem('mzactiv
 $('logout').onclick=async()=>{if(busy||libraryBusy)return;try{await api('/api/auth/logout','POST',{})}catch{}localStorage.removeItem(window.MZActiveAuth.KEY);sessionStorage.removeItem(window.MZActiveAuth.KEY);location.assign('/dashboard.html#loginForm')};
 $('dialog').addEventListener('cancel',e=>{if(busy||libraryBusy)e.preventDefault()});
 window.addEventListener('storage',e=>{if(e.key===window.MZActiveAuth.KEY&&!valid())location.reload()});
-(async()=>{try{setLang(localStorage.getItem('mzactive-language-manual')==='ar'?'ar':'en');session=window.MZActiveAuth.token();if(!session){location.replace('/dashboard.html#loginForm');return;}const [access,profile,data,link]=await Promise.all([api('/api/me/access'),api('/api/me/profile'),api('/api/dashboard'),api('/api/connections')]);if(access.account_type!=='provider'||!access.user?.id||data.role!=='provider'||profile.profile?.status!=='approved'||!['coach','bodybuilding_coach'].includes(profile.profile.provider_type))throw Error('approved_coach_required');owner=access.user.id;myProfile=profile.profile;loadConnections(link);programs=data.programs||[];teams=(data.teams||[]).filter(t=>t.is_coach);drafts=read(sessionStorage,storageKey(),{});if(!drafts||typeof drafts!=='object'||Array.isArray(drafts))drafts={};templates=read(localStorage,templateKey(),[]);if(!Array.isArray(templates))templates=[];savedWorkouts=read(localStorage,workoutKey(),[]);if(!Array.isArray(savedWorkouts))savedWorkouts=[];customExercises=read(localStorage,customKey(),[]);if(!Array.isArray(customExercises))customExercises=[];await loadAccountLibrary();if(!valid())return;deadlineMode='loading';if(connections.length===1)selected=connections[0].id;const entry=new URLSearchParams(location.search).get('view');if(['profile','athletes','today'].includes(entry))screen=entry;$('gate').hidden=true;$('studio').hidden=false;$('logout').hidden=false;render();void loadAccountDeadlines().then(()=>{if(valid())render()})}catch(error){
+(async()=>{try{setLang(localStorage.getItem('mzactive-language-manual')==='ar'?'ar':'en');session=window.MZActiveAuth.token();if(!session){location.replace('/dashboard.html#loginForm');return;}const [access,profile,data,link]=await Promise.all([api('/api/me/access'),api('/api/me/profile'),api('/api/dashboard'),api('/api/connections')]);if(access.account_type!=='provider'||!access.user?.id||data.role!=='provider'||profile.profile?.status!=='approved'||!['coach','bodybuilding_coach'].includes(profile.profile.provider_type))throw Error('approved_coach_required');owner=access.user.id;myProfile=profile.profile;loadConnections(link);programs=data.programs||[];teams=(data.teams||[]).filter(t=>t.is_coach);drafts=read(sessionStorage,storageKey(),{});if(!drafts||typeof drafts!=='object'||Array.isArray(drafts))drafts={};templates=read(localStorage,templateKey(),[]);if(!Array.isArray(templates))templates=[];savedWorkouts=read(localStorage,workoutKey(),[]);if(!Array.isArray(savedWorkouts))savedWorkouts=[];customExercises=read(localStorage,customKey(),[]);if(!Array.isArray(customExercises))customExercises=[];await loadAccountLibrary();if(!valid())return;deadlineMode='loading';if(connections.length===1)selected=connections[0].id;const params=new URLSearchParams(location.search),entry=params.get('view');if(['profile','athletes','today'].includes(entry))screen=entry;if(entry==='athlete'){const requested=connections.find(c=>c.id===params.get('athlete'));selected=requested?.id||'';screen=requested?'progress':'athletes';}$('gate').hidden=true;$('studio').hidden=false;$('logout').hidden=false;render();void loadAccountDeadlines().then(()=>{if(valid())render()})}catch(error){
  if(error.status===401&&session&&session===window.MZActiveAuth.token()){
   for(const storage of [sessionStorage,localStorage])if(storage.getItem(window.MZActiveAuth.KEY)===session)storage.removeItem(window.MZActiveAuth.KEY);
   location.replace('/dashboard.html#loginForm');return;
