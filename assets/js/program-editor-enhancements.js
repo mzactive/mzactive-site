@@ -23,7 +23,12 @@
     if (token()) headers.authorization = 'Bearer ' + token();
     return fetch(API + path, { ...options, headers }).then(async r => {
       let data = {}; try { data = await r.json(); } catch {}
-      if (!r.ok) throw Object.assign(new Error(data.error || 'request_failed'), { status: r.status });
+      if (!r.ok) {
+        const message = data.error === 'program_has_strength_logs'
+          ? t('This program has logged strength sets. Start a new program to keep the athlete’s history.', 'يحتوي هذا البرنامج على مجموعات قوة مسجّلة. ابدأ برنامجاً جديداً للحفاظ على سجل الرياضي.')
+          : (data.error || 'request_failed');
+        throw Object.assign(new Error(message), { status: r.status });
+      }
       return data;
     });
   }

@@ -1,3 +1,4 @@
+import { strengthSetLogApi } from "./strength-set-logs.js";
 import { momoContentDraft } from "./momo-content.js";
 import { handleCommunityEventAlerts, deliverCommunityEventAlerts } from "./community-event-alerts.js";
 import { wellnessApi } from "./athlete-wellness.js";
@@ -3608,6 +3609,7 @@ async function dashboardApi(request, env, user) {
   if (request.method === "GET" && path === "/api/dashboard") return dashboardOverview(request, env, user);
   if (path === "/api/dashboard/wellness" || path.startsWith("/api/dashboard/wellness/")) return wellnessApi(request,env,user,reply,readJson,isMemberAccount);
   if (path === "/api/dashboard/coach-deadlines" || path.startsWith("/api/dashboard/coach-deadlines/")) return coachDeadlinesApi(request, env, user, reply, readJson);
+  if (/^\/api\/dashboard\/program-sessions\/[0-9a-fA-F-]{36}\/strength-log$/.test(path)) return strengthSetLogApi(request,env,user,reply,readJson,isMemberAccount);
   if (path === "/api/dashboard/coach-library" || path.startsWith("/api/dashboard/coach-library/")) return coachLibraryApi(request, env, user, reply, readJson);
   if (path === "/api/dashboard/program-draft") {
     if (request.method === "PUT") {
@@ -3799,19 +3801,24 @@ function prepareProgram(body) {
     if(!existing)return reply(request,env,{error:"program_not_found"},404);
     const body=await readJson(request),prepared=prepareProgram(body);
     if(!prepared)return reply(request,env,{error:"invalid_flexible_program"},400);
+    // A program rewrite replaces session IDs. Preserve athlete-entered history
+    // by making every statement conditional inside the same atomic batch.
+    const noLogs=`NOT EXISTS (SELECT 1 FROM athlete_program_sessions_v2 s
+      JOIN athlete_strength_set_logs l ON l.session_id=s.id WHERE s.program_id=?)`;
     const now=new Date().toISOString(),codes=[],statements=[
-      env.DB.prepare(`UPDATE athlete_programs_v2 SET athlete_type=?,week_start=?,coach_note=?,duration_value=?,duration_unit=?,start_date=?,end_date=?,updated_at=? WHERE id=? AND coach_user_id=?`)
-        .bind(prepared.athleteType,prepared.weekStart,text(body?.coach_note,1200),prepared.value,prepared.unit,prepared.startDate,prepared.endDate,now,existing.id,user.id),
-      env.DB.prepare("DELETE FROM athlete_program_sessions_v2 WHERE program_id=?").bind(existing.id),
+      env.DB.prepare(`UPDATE athlete_programs_v2 SET athlete_type=?,week_start=?,coach_note=?,duration_value=?,duration_unit=?,start_date=?,end_date=?,updated_at=? WHERE id=? AND coach_user_id=? AND ${noLogs}`)
+        .bind(prepared.athleteType,prepared.weekStart,text(body?.coach_note,1200),prepared.value,prepared.unit,prepared.startDate,prepared.endDate,now,existing.id,user.id,existing.id),
+      env.DB.prepare(`DELETE FROM athlete_program_sessions_v2 WHERE program_id=? AND ${noLogs}`).bind(existing.id,existing.id),
     ];
     prepared.sessions.forEach((item,index)=>{
       const prefix=(item.day_key.slice(0,3)+"-"+item.sport_type.slice(0,1)).toUpperCase();
       const count=codes.filter(code=>code.startsWith(prefix)).length+1,code=prefix+String(count).padStart(2,"0"),sessionId=randomId();
       codes.push(code);
       statements.push(env.DB.prepare(`INSERT INTO athlete_program_sessions_v2(id,program_id,session_code,day_key,sport_type,details,sort_order,session_date)
-        VALUES(?,?,?,?,?,?,?,?)`).bind(sessionId,existing.id,code,item.day_key,item.sport_type,item.details,index,item.session_date));
+        SELECT ?,?,?,?,?,?,?,? WHERE ${noLogs}`).bind(sessionId,existing.id,code,item.day_key,item.sport_type,item.details,index,item.session_date,existing.id));
     });
-    await env.DB.batch(statements);
+    const [updated]=await env.DB.batch(statements);
+    if(!updated.meta?.changes)return reply(request,env,{error:"program_has_strength_logs"},409);
     return reply(request,env,{id:existing.id,start_date:prepared.startDate,end_date:prepared.endDate,duration_value:prepared.value,duration_unit:prepared.unit,session_codes:codes,status:"updated"});
   }
   if (request.method === "POST" && path === "/api/dashboard/assistant") return coachAssistant(request, env, user);
