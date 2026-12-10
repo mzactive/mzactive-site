@@ -8,7 +8,7 @@ function setup(){
  const db=new DatabaseSync(':memory:');
  const dir=new URL('./migrations/',import.meta.url);
  for(const file of readdirSync(dir).filter(f=>f.endsWith('.sql')).sort((a,b)=>parseInt(a)-parseInt(b)))db.exec(readFileSync(new URL(file,dir),'utf8'));
- const env={DATA_COLLECTION_ENABLED:'true',PUBLIC_ORIGINS:'https://mzactive.com',DB:{prepare(sql){const stmt=db.prepare(sql);let args=[];return{bind(...v){args=v;return this},first(){return stmt.get(...args)},all(){return{results:stmt.all(...args)}},run(){return{meta:stmt.run(...args)}}}}}};
+ const env={DATA_COLLECTION_ENABLED:'true',PUBLIC_ORIGINS:'https://mzactive.com',DB:{prepare(sql){const stmt=db.prepare(sql);let args=[];return{bind(...v){args=v;return this},first(){return stmt.get(...args)},all(){return{results:stmt.all(...args)}},run(){return{meta:stmt.run(...args)}}}},batch(statements){db.exec('BEGIN');try{const results=statements.map(s=>s.run());db.exec('COMMIT');return results}catch(error){db.exec('ROLLBACK');throw error}}}};
  async function user(id,type,status='approved'){
   db.prepare('INSERT INTO users(id,email,password_hash,role,created_at) VALUES(?,?,?,?,?)').run(id,id+'@example.test','test','provider',now);
   if(type)db.prepare('INSERT INTO provider_profiles(id,user_id,provider_type,display_name,city,bio,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)').run(id+'-profile',id,type,id,'Doha','bio',status,now,now);
@@ -19,7 +19,7 @@ function setup(){
   return token;
  }
  async function call(path,method='GET',body,token,expected=200){
-  const response=await worker.fetch(new Request('https://api.example.test/api/dashboard/program-sessions'+path,{method,headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),env);
+  const response=await worker.fetch(new Request('https://api.example.test/api/dashboard/'+path,{method,headers:{...(token?{authorization:'Bearer '+token}:{}),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),env);
   const raw=await response.text();assert.equal(response.status,expected,method+' '+path+' '+raw);return JSON.parse(raw);
  }
  return {db,user,call};
@@ -39,7 +39,7 @@ test('only the athlete can save sets; the assigning coach can read while connect
   const exercise='قرفصاء — مجموعات: ٣ · تكرارات: 8 · الوزن: 40 kg';
   db.prepare("INSERT INTO athlete_program_sessions_v2(id,program_id,session_code,day_key,sport_type,details,sort_order) VALUES (?,?,'fixture','monday',?,?,0)")
     .run(sid,pid,sport,'Training\n[MZ:'+JSON.stringify({exerciseLength:exercise.length})+']\n'+exercise+'\nCoach note');
-  return '/'+sid+'/strength-log';
+  return 'program-sessions/'+sid+'/strength-log';
  };
  const path=seed('strength',now),unpublished=seed('strength',null),running=seed('run',now);
  const get=(token,expected=200,p=path)=>call(p,'GET',undefined,token,expected);
@@ -52,6 +52,19 @@ test('only the athlete can save sets; the assigning coach can read while connect
  await put(athlete,[{...valid[0],set:4}],0,400);await put(athlete,[{...valid[0],kg:40.001}],0,400);
  assert.equal((await put(athlete,valid,0)).revision,1);
  assert.deepEqual((await get(coach)).entries,valid);
+ const idFrom=p=>p.split('/')[1];
+ const programOf=p=>db.prepare('SELECT program_id FROM athlete_program_sessions_v2 WHERE id=?').get(idFrom(p)).program_id;
+ const patch={athlete_type:'general',week_start:'2026-12-07',coach_note:'Changed',
+  sessions:[{day_key:'monday',sport_type:'run',details:'Synthetic replacement'}]};
+ const lockedId=programOf(path),draftId=programOf(unpublished);
+ const rejected=await call('programs/'+lockedId,'PATCH',patch,coach,409);
+ assert.equal(rejected.error,'program_has_strength_logs');
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM athlete_program_sessions_v2 WHERE program_id=?').get(lockedId).n,1);
+ assert.notEqual(db.prepare('SELECT coach_note FROM athlete_programs_v2 WHERE id=?').get(lockedId).coach_note,'Changed');
+ assert.deepEqual((await get(athlete)).entries,valid);
+ assert.equal((await call('programs/'+draftId,'PATCH',patch,coach)).status,'updated');
+ const replaced=db.prepare('SELECT id,details FROM athlete_program_sessions_v2 WHERE program_id=?').get(draftId);
+ assert.notEqual(replaced.id,idFrom(unpublished));assert.equal(replaced.details,'Synthetic replacement');
  await put(athlete,[],0,409);
  assert.equal((await put(athlete,valid.slice(0,1),1)).revision,2);
  db.prepare("UPDATE coach_connections SET workspace_status='closed' WHERE id=?").run(connection);
