@@ -15,7 +15,7 @@ test.describe('MZA app install UX', () => {
     await expect(heroActions).toHaveCount(4);
     await expect(heroActions.nth(0)).toHaveText('Find a Coach');
     await expect(heroActions.nth(1)).toHaveText('Find a Pacer');
-    await expect(heroActions.nth(2)).toHaveText('Become a Coach');
+    await expect(heroActions.nth(2)).toHaveText('Sign Up as a Coach');
     await expect(heroActions.nth(3)).toHaveText('Join the Community');
     await expect(page.locator('.hero-actions [data-mza-install-button]')).toHaveCount(0);
 

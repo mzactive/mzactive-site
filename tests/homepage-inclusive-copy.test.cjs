@@ -20,7 +20,7 @@ test('hero keeps branding, photography and the four calls to action in order', (
   assert.deepEqual(hrefs, ['coaches.html', 'pacer.html#champions', 'providers.html#provider-portal', 'community.html']);
   assert.match(actions, /data-en="Find a Coach"/);
   assert.match(actions, /data-en="Find a Pacer"/);
-  assert.match(actions, /data-en="Become a Coach"/);
+  assert.match(actions, /data-en="Sign Up as a Coach" data-ar="سجّل كمدرّب">Sign Up as a Coach<\/a>/);
   assert.match(actions, /data-en="Join the Community" data-ar="انضم إلى المجتمع"/);
   assert.match(html, /<h1 id="hero-title"><span data-en="Find Your Coach\."/);
   assert.match(html, /<span class="highlight" data-en="Elevate Your Performance\."/);
