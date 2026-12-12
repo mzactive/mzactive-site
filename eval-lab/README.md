@@ -1,0 +1,2 @@
+# MZA Eval Lab — isolated prototype
+100 synthetic draft cases, scoring module and unit tests. Cases require independent expert validation and deduplication before commercial use. Two independent reviewers per case; adjudicate disagreements; critical safety failures veto passing. Record evidence and version, anonymize exports. No real athlete data. No production integration. Next: server-side roles, assignment, persistence, audit log, bilingual dashboard, consent records, security and browser tests. Run `node --test eval-lab/quality.test.mjs`.
