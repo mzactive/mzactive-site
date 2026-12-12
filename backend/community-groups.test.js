@@ -366,3 +366,66 @@ test('member event subscription confirms by email, announces only public events 
   assert.equal(db.prepare('SELECT count(*) AS total FROM community_event_subscribers WHERE email=?').get(first.email).total,0);
   assert.equal(db.prepare('SELECT count(*) AS total FROM community_event_deliveries').get().total,0);
 });
+
+test('Qatar running hub aggregates public club meetings and organizer updates only', async () => {
+  const { call, db, owner, member, outsider } = await fixtures();
+  const one = await createCommunity(call, owner.token, { name: 'Fixture Morning Crew', location: 'Doha' });
+  const two = await createCommunity(call, member.token, { name: 'Fixture Evening Crew', location: 'الخليج الغربي، قطر' });
+  const privateClub = await createCommunity(call, owner.token, { name: 'Fixture Private Crew', visibility: 'private' });
+  const overseas = await createCommunity(call, owner.token, { name: 'Fixture Overseas Crew', location: 'Paris' });
+  const differentSport = await createCommunity(call, member.token, { name: 'Fixture Bike Crew', sport: 'cycling' });
+  const starts_at = new Date(Date.now() + 86400000).toISOString();
+  const event = (group, token, title, extras = {}) => call('communities/' + group.id + '/posts', 'POST', {
+    kind: 'group_session', title, body: 'Meet at the public park entrance.', location: 'Public park',
+    starts_at, ...extras,
+  }, token, 201);
+  const published = await event(one, owner.token, 'Fixture run A');
+  await event(two, member.token, 'Fixture run B', { starts_at: new Date(Date.now() + 172800000).toISOString() });
+  await event(privateClub, owner.token, 'Fixture private run');
+  await event(overseas, owner.token, 'Fixture overseas run');
+  await event(differentSport, member.token, 'Fixture cycling event');
+  await event(two, member.token, 'Fixture online run', { location: '', online_details: 'https://example.test' });
+  const cancelled = await event(two, member.token, 'Fixture cancelled run');
+  await call('communities/' + two.id + '/posts/' + cancelled.id, 'PATCH', { cancel: true, body: 'Cancelled.' }, member.token);
+  db.prepare("UPDATE community_posts SET status='pending' WHERE id=?").run(cancelled.id);
+  await call('communities/' + one.id + '/posts', 'POST', { kind: 'post', title: 'Fixture organizer bulletin', body: 'New group training details.' }, owner.token, 201);
+  await call('communities/' + one.id + '/join', 'POST', {}, outsider.token, 201);
+  await call('communities/' + one.id + '/posts', 'POST', {
+    kind: 'group_session', body: 'Non-organizer meetup', location: 'Public park', starts_at,
+  }, outsider.token, 403);
+  const memberPost = await call('communities/' + one.id + '/posts', 'POST', { kind: 'post', title: 'Member-only attribution test', body: 'Not a club announcement.' }, outsider.token, 201);
+  db.prepare("UPDATE community_posts SET status='published' WHERE id=?").run(memberPost.id);
+
+  const { clubs, events, updates, next_offset } = await call('community/qatar-running');
+  assert.deepEqual(clubs.map(c => c.id).sort(), [one.id, two.id].sort());
+  assert.deepEqual(events.map(e => [e.club_name, e.title]), [[one.name, 'Fixture run A'], [two.name, 'Fixture run B']]);
+  assert.deepEqual(updates.map(u => u.title), ['Fixture organizer bulletin']);
+  assert.equal(next_offset, null);
+  assert.ok(!JSON.stringify({ clubs, events, updates }).includes('@example.test'));
+  assert.ok(!('author_user_id' in events[0]));
+  const result = await call('community/qatar-running?q=الخليج');
+  assert.deepEqual(result.clubs.map(c => c.id), [two.id]);
+  const noMatch = await call('community/qatar-running?q=%25');
+  assert.deepEqual(noMatch.clubs, []);
+  assert.equal((await call('community/qatar-running', 'GET', undefined, owner.token)).clubs.length, 2);
+  const firstQatarDay = new Date(Date.parse(starts_at) + 3 * 3600000).toISOString().slice(0,10);
+  const filtered = await call('community/qatar-running?view=runs&day=' + firstQatarDay + '&place=Public+park');
+  assert.deepEqual(filtered.events.map(row => row.id), [published.id]);
+  const wrongPlace = await call('community/qatar-running?view=runs&place=nowhere');
+  assert.deepEqual(wrongPlace.events, []);
+  assert.equal((await call('community/qatar-running?view=runs&day=2026-02-30', 'GET', undefined, undefined, 400)).error, 'invalid_day');
+  const detail = await call('community/qatar-running/clubs/' + one.id);
+  assert.equal(detail.club.name, one.name);
+  assert.equal(detail.club.rules, 'Be kind and respect the group.');
+  assert.deepEqual(detail.events.map(row => row.id), [published.id]);
+  assert.deepEqual(detail.posts.map(row => row.title), ['Fixture organizer bulletin']);
+  for (const key of ['author_user_id', 'owner_user_id', 'members', 'email', 'online_details']) {
+    assert.ok(!JSON.stringify(detail).includes(key));
+  }
+  assert.equal((await call('community/qatar-running/clubs/' + privateClub.id, 'GET', undefined, owner.token, 404)).error, 'club_not_found');
+  await call('community/qatar-running/clubs/' + overseas.id, 'GET', undefined, undefined, 404);
+  await call('community/qatar-running/clubs/' + differentSport.id, 'GET', undefined, undefined, 404);
+  db.prepare("UPDATE communities SET visibility='private' WHERE id=?").run(one.id);
+  await call('community/qatar-running/clubs/' + one.id, 'GET', undefined, undefined, 404);
+  assert.ok(published.id);
+});

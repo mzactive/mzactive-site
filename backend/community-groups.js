@@ -228,8 +228,94 @@ async function communityDetail(env, api, request, community, user) {
   });
 }
 
+// The first version uses public, self-listed clubs. Do not infer affiliation
+// from a club name, or expose private clubs, user identifiers or online links.
+const QATAR_LOCATIONS = ["qatar", "قطر", "doha", "الدوحة", "دوحة", "lusail", "لوسيل",
+  "al rayyan", "الريان", "al wakrah", "الوكرة", "al khor", "الخور", "al daayen", "الظعاين",
+  "al shamal", "الشمال", "umm salal", "أم صلال", "al sheehaniya", "الشحانية",
+  "education city", "المدينة التعليمية", "the pearl", "اللؤلؤة", "aspire", "أسباير"];
+
+const qatarRunningLocationKey = "lower(trim(replace(c.location,'،',',')))";
+const qatarRunningWhere = `c.status='active' AND c.visibility='public' AND c.sport='running' AND
+    (exists (SELECT 1 FROM json_each(?) l WHERE l.value=${qatarRunningLocationKey}) OR
+     instr(','||replace(${qatarRunningLocationKey},', ', ',')||',',',qatar,')>0 OR
+     instr(','||replace(${qatarRunningLocationKey},', ', ',')||',',',قطر,')>0)`;
+const qatarRunningLocations = JSON.stringify(QATAR_LOCATIONS);
+
+function qatarRunningPublicPosts() {
+  return `FROM community_posts p JOIN communities c ON c.id=p.community_id
+    WHERE ${qatarRunningWhere} AND p.status='published' AND p.visibility='public' AND p.cancelled_at IS NULL AND p.sport='running'`;
+}
+
+const qatarMeetupWhere = `p.kind IN ('event','group_session') AND length(trim(p.location))>0 AND instr(p.location,'://')=0`;
+const qatarOrganizerPostWhere = `p.kind='post' AND EXISTS (SELECT 1 FROM community_group_members m
+  WHERE m.community_id=c.id AND m.user_id=p.author_user_id AND m.status='active' AND m.role IN ('owner','moderator'))`;
+
+async function qatarRunningProfile(request, env, api, id) {
+  const club = await env.DB.prepare(`SELECT c.id,c.name,c.location,c.description,c.rules,
+    (c.cover_bytes IS NOT NULL) AS has_cover FROM communities c WHERE ${qatarRunningWhere} AND c.id=?`)
+    .bind(qatarRunningLocations, id).first();
+  if (!club) return api.reply(request, env, { error: "club_not_found" }, 404);
+  const source = qatarRunningPublicPosts();
+  const [events, posts] = await Promise.all([
+    env.DB.prepare(`SELECT p.id,p.title,p.starts_at,p.location,substr(p.body,1,1500) AS description
+      ${source} AND c.id=? AND ${qatarMeetupWhere} AND p.starts_at>=?
+      ORDER BY p.starts_at,p.id LIMIT 15`).bind(qatarRunningLocations, id, api.now()).all(),
+    env.DB.prepare(`SELECT p.id,p.title,substr(p.body,1,1500) AS summary,coalesce(p.published_at,p.created_at) AS published_at
+      ${source} AND c.id=? AND ${qatarOrganizerPostWhere}
+      ORDER BY coalesce(p.published_at,p.created_at) DESC,p.id LIMIT 8`).bind(qatarRunningLocations, id).all(),
+  ]);
+  return api.reply(request, env, { club: { ...club, has_cover: Boolean(club.has_cover) }, events: events.results || [], posts: posts.results || [] });
+}
+
+async function qatarRunningEvents(env, api, url) {
+  const now = api.now();
+  const day = url.searchParams.get("day") || "";
+  const place = api.text(url.searchParams.get("place"), 80);
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(day) ? Date.parse(day + "T00:00:00+03:00") : NaN;
+  const validDay = Number.isFinite(parsed) && new Date(parsed + 3 * 3600000).toISOString().slice(0, 10) === day;
+  if (day && !validDay) return null;
+  const start = validDay ? new Date(parsed).toISOString() : now;
+  const end = new Date(validDay ? parsed + 86400000 : Date.parse(now) + 30 * 86400000).toISOString();
+  const rows = await env.DB.prepare(`SELECT c.id AS club_id,c.name AS club_name,p.id,p.title,p.starts_at,p.location
+    ${qatarRunningPublicPosts()} AND ${qatarMeetupWhere} AND p.starts_at>=? AND p.starts_at<?
+    AND (?='' OR instr(lower(p.location),lower(?))>0 OR instr(lower(c.location),lower(?))>0)
+    ORDER BY p.starts_at,p.id LIMIT 20`)
+    .bind(qatarRunningLocations, start > now ? start : now, end, place, place, place).all();
+  return rows.results || [];
+}
+
+async function qatarRunningHub(request, env, url, api) {
+  if (url.searchParams.get("view") === "runs") {
+    const events = await qatarRunningEvents(env, api, url);
+    return events ? api.reply(request, env, { events }) : api.reply(request, env, { error: "invalid_day" }, 400);
+  }
+  const page = Math.max(0, Math.min(1000, Number.parseInt(url.searchParams.get("offset"), 10) || 0));
+  const q = api.text(url.searchParams.get("q"), 80);
+  const size = 18;
+  const clubRows = await env.DB.prepare(`SELECT c.id,c.name,c.location,substr(c.description,1,180) AS description
+    FROM communities c WHERE ${qatarRunningWhere}
+    AND (?='' OR instr(lower(c.name),lower(?))>0 OR instr(lower(c.location),lower(?))>0)
+    ORDER BY c.name COLLATE NOCASE,c.id LIMIT ? OFFSET ?`)
+    .bind(qatarRunningLocations, q, q, q, size + 1, page).all();
+  const items = clubRows.results || [];
+  const result = { clubs: items.slice(0, size), next_offset: items.length > size ? page + size : null };
+  if (q || page) return api.reply(request, env, result);
+  const activePosts = qatarRunningPublicPosts();
+  const [events, updates] = await Promise.all([
+    qatarRunningEvents(env, api, new URL(url.origin)),
+    env.DB.prepare(`SELECT c.id AS club_id,c.name AS club_name,p.id,p.title,substr(p.body,1,220) AS summary
+      ${activePosts} AND ${qatarOrganizerPostWhere}
+      ORDER BY coalesce(p.published_at,p.created_at) DESC,p.id LIMIT 8`).bind(qatarRunningLocations).all(),
+  ]);
+  return api.reply(request, env, { ...result, events, updates: updates.results || [] });
+}
+
 export async function handleCommunityGroupsApi(request, env, url, api) {
   const path = url.pathname, method = request.method;
+  if (path === "/api/community/qatar-running" && method === "GET") return qatarRunningHub(request, env, url, api);
+  const qatarClubPage = /^\/api\/community\/qatar-running\/clubs\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.exec(path);
+  if (qatarClubPage && method === "GET") return qatarRunningProfile(request, env, api, qatarClubPage[1]);
   const user = await api.currentUser(request, env);
 
   // These routes are intercepted before the legacy admin dispatcher, so apply

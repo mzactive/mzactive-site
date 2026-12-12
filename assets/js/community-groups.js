@@ -12,6 +12,7 @@
   let lastChatId = '';
   let unreadCount = 0;
   let currentUserId = '';
+  let qatarEventFlow = false;
 
   function node(tag, text, className) {
     const item = document.createElement(tag);
@@ -82,6 +83,8 @@
     const url = new URL(window.location.href);
     if (id) url.searchParams.set('community', id);
     else url.searchParams.delete('community');
+    if (id && qatarEventFlow) url.searchParams.set('club-view', 'events');
+    else url.searchParams.delete('club-view');
     window.history.replaceState({}, '', url.pathname + url.search + url.hash);
   }
 
@@ -204,8 +207,19 @@
       ? `linear-gradient(#091d2166,#091d2166),url('${base}/api/communities/${community.id}/cover')`
       : '';
     const viewer = community.viewer || {};
+    const canPostMeetup = qatarEventFlow && viewer.can_manage;
+    $('qrc-add-meetup').hidden = !canPostMeetup;
+    $('qrc-add-meetup').textContent = t('Post a club meetup', 'انشر لقاءً للنادي');
+    $('qrc-event-timezone').hidden = !canPostMeetup;
+    $('qrc-event-timezone').textContent = t('Doha time', 'بتوقيت الدوحة');
+    const publicPage = $('qrc-public-page');
+    publicPage.hidden = !(qatarEventFlow && community.visibility === 'public' && community.sport === 'running');
+    if (!publicPage.hidden) {
+      publicPage.href = 'running-club.html?id=' + encodeURIComponent(community.id);
+      publicPage.textContent = t('Public club page', 'الصفحة العامة للنادي');
+    }
     const join = $('joinButton');
-    join.textContent = viewer.member ? t('Leave community', 'اترك المجتمع')
+    join.textContent = !token && qatarEventFlow ? t('Sign in to join', 'سجّل الدخول للانضمام') : viewer.member ? t('Leave community', 'اترك المجتمع')
       : viewer.membership_status === 'pending' ? t('Request pending', 'الطلب قيد المراجعة')
         : t('Join community', 'انضم للمجتمع');
     join.disabled = viewer.membership_status === 'pending' || viewer.owner;
@@ -235,13 +249,14 @@
     try {
       const data = await api(`/communities/${id}`);
       community = data.community;
+      if (!options.keepTab) qatarEventFlow = Boolean(options.qatar);
       community.notificationPrefs = data.notifications || {};
       community.moderators = data.moderators || [];
       community.members = data.members || [];
       setUrl(id);
       renderCommunity();
       announceCommunity(id);
-      if (!options.keepTab) selectTab('feed');
+      if (!options.keepTab) selectTab(options.tab || 'feed');
       if (community.viewer?.member) await refreshMemberViews();
       $('communityDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) {
@@ -265,6 +280,9 @@
     const form = event.currentTarget;
     if (!token) return;
     const submit = form.querySelector('[type="submit"]');
+    const qatar = form.dataset.qatarRunning === 'true';
+    const entered = $('newCommunityLocation').value.trim();
+    const qatarLocation = !entered ? 'Qatar' : /(?:^|[,،])\s*(?:qatar|قطر)\s*(?:[,،]|$)/i.test(entered) ? entered : entered.slice(0, 113).trim() + ', Qatar';
     submit.disabled = true;
     try {
       const created = await api('/communities', {
@@ -273,7 +291,7 @@
           name: $('newCommunityName').value,
           sport: $('newCommunitySport').value,
           description: $('newCommunityDescription').value,
-          location: $('newCommunityLocation').value,
+          location: qatar ? qatarLocation : entered,
           visibility: $('newCommunityVisibility').value,
           rules: $('newCommunityRules').value,
         },
@@ -285,7 +303,8 @@
       form.reset();
       closeCreateCommunity();
       await loadCommunities();
-      await openCommunity(created.community.id);
+      window.dispatchEvent(new CustomEvent('mzactive:qatar-running-refresh'));
+      await openCommunity(created.community.id, { tab: qatar ? 'events' : 'feed', qatar });
       discoverNotice(t('Community created and active now.', 'تم إنشاء المجتمع وتفعيله الآن.'));
     } catch (error) { $('createCommunityNotice').textContent = error.message; }
     finally { submit.disabled = false; }
@@ -293,6 +312,10 @@
 
   async function toggleJoin() {
     if (!community) return;
+    if (!token && qatarEventFlow) {
+      window.location.assign('dashboard.html?next=%2Fcommunity.html&join-club=' + encodeURIComponent(community.id) + '#loginForm');
+      return;
+    }
     try {
       await api(`/communities/${community.id}/join`, {
         method: community.viewer?.member ? 'DELETE' : 'POST',
@@ -347,7 +370,7 @@
     event.preventDefault();
     const form = event.currentTarget;
     if (!$('communityEventStarts').value) return;
-    const starts = new Date($('communityEventStarts').value).toISOString();
+    const starts = new Date($('communityEventStarts').value + (qatarEventFlow ? '+03:00' : '')).toISOString();
     const place = $('communityEventLocation').value.trim();
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true;
@@ -357,7 +380,7 @@
         body: {
           kind: 'group_session', title: $('communityEventTitle').value, body: $('communityEventBody').value,
           sport: community.sport, starts_at: starts, starts_at_local: $('communityEventStarts').value,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Qatar',
+          timezone: qatarEventFlow ? 'Asia/Qatar' : (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Qatar'),
           location: place.includes('://') ? '' : place,
           online_details: place.includes('://') ? place : '',
           capacity: $('communityEventCapacity').value ? Number($('communityEventCapacity').value) : undefined,
@@ -564,7 +587,14 @@
   }
 
   function closeCreateCommunity() {
-    $('createCommunityForm').hidden = true;
+    const form = $('createCommunityForm');
+    if (form.dataset.qatarRunning === 'true') {
+      delete form.dataset.qatarRunning;
+      $('newCommunitySport').disabled = false;
+      $('qrc-create-help').hidden = true;
+      if ($('newCommunityLocation').value === 'Qatar') $('newCommunityLocation').value = '';
+    }
+    form.hidden = true;
     $('createPrompt').hidden = true;
     $('openCreateCommunity').setAttribute('aria-expanded','false');
   }
@@ -584,7 +614,19 @@
     loadCommunities();
     loadUpcoming();
     const requested = new URL(window.location.href).searchParams.get('community');
-    if (requested) openCommunity(requested);
+    if (requested) {
+      const events = new URL(window.location.href).searchParams.get('club-view') === 'events';
+      openCommunity(requested, { tab: events ? 'events' : 'feed', qatar: events });
+    } else if (token && new URL(window.location.href).searchParams.get('club') === 'add') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('club');
+      url.hash = 'createCommunityForm';
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      window.MZActiveCommunity.startQatarRunningClub();
+      const alignForm = () => requestAnimationFrame(() => $('createCommunityForm').scrollIntoView({ block: 'start' }));
+      if (document.readyState === 'complete') alignForm();
+      else window.addEventListener('load', alignForm, { once: true });
+    }
   }
 
   ['communitySearch', 'communitySport', 'communityLocation', 'communityScope'].forEach((id) => {
@@ -603,6 +645,11 @@
     else detailNotice(url.href);
   });
   document.querySelectorAll('[data-community-tab]').forEach((item) => item.addEventListener('click', () => selectTab(item.dataset.communityTab)));
+  $('qrc-add-meetup').addEventListener('click', () => {
+    if (!qatarEventFlow || !community?.viewer?.can_manage) return;
+    selectTab('manage');
+    $('communityEventTitle').focus();
+  });
   $('communityEventForm').addEventListener('submit', createEvent);
   $('chatForm').addEventListener('submit', sendMessage);
   $('saveCommunitySettings').addEventListener('click', saveSettings);
@@ -618,6 +665,25 @@
     get canManage() { return Boolean(community?.viewer?.can_manage); },
     get isMember() { return Boolean(community?.viewer?.member); },
     reportEntity,
+    startQatarRunningClub() {
+      const form = $('createCommunityForm');
+      if (!token) {
+        $('qrc-account').hidden = false;
+        $('qrc-account').querySelector('a')?.focus({ preventScroll: true });
+        return;
+      }
+      $('qrc-account').hidden = true;
+      if (form.hidden) openCreateCommunity();
+      if (form.dataset.qatarRunning !== 'true') {
+        form.dataset.qatarRunning = 'true';
+        $('newCommunitySport').value = 'running';
+        $('newCommunitySport').disabled = true;
+        $('qrc-create-help').hidden = false;
+        if (!$('newCommunityLocation').value) $('newCommunityLocation').value = 'Qatar';
+        $('newCommunityLocation').closest('details').open = true;
+      }
+      $('newCommunityName').focus();
+    },
     refreshFeed() { window.dispatchEvent(new CustomEvent('mzactive:community-refresh')); },
     refresh() { if (community) openCommunity(community.id, { keepTab: true }); },
   };

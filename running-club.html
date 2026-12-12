@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#092e35">
+  <title>Running club | MZActive</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png?v=20261120c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MZA">
+  <script src="/assets/js/pwa-register.js?v=20261128a" defer></script>
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/css/qatar-running-clubs.css?v=2">
+  <script src="assets/js/api-base.js"></script>
+  <script src="assets/js/language-preference.js?v=20261120c"></script>
+  <script src="assets/js/running-club-page.js?v=1" defer></script>
+</head>
+<body class="qrc-profile-page">
+  <header class="qrc-profile-nav">
+    <a href="index.html" aria-label="MZActive"><img src="assets/brand/mzactive-logo.webp" width="132" height="42" alt="MZActive"></a>
+    <div>
+      <a href="community.html#qatar-running-clubs" data-en="All clubs" data-ar="كل الأندية">All clubs</a>
+      <button id="qcp-language" type="button" lang="ar">العربية</button>
+    </div>
+  </header>
+  <main class="qrc-profile-main">
+    <p id="qcp-status" role="status" aria-live="polite" data-en="Loading club…" data-ar="جارٍ تحميل النادي…">Loading club…</p>
+    <div id="qcp-content" hidden>
+      <div class="qcp-hero">
+        <img id="qcp-cover" class="qcp-cover" alt="" hidden>
+        <div class="qcp-identity">
+          <span class="qcp-kicker" data-en="RUNNING COMMUNITY · QATAR" data-ar="مجتمع جري · قطر">RUNNING COMMUNITY · QATAR</span>
+          <h1 id="qcp-name" dir="auto"></h1>
+          <p id="qcp-location" dir="auto"></p>
+          <div class="qcp-actions">
+            <a class="qcp-button primary" id="qcp-community" data-en="Open club community" data-ar="افتح مجتمع النادي">Open club community</a>
+            <button type="button" id="qcp-share" data-en="Copy club link" data-ar="انسخ رابط النادي">Copy club link</button>
+          </div>
+          <p id="qcp-link-status" role="status"></p>
+          <input id="qcp-link" type="url" readonly hidden aria-label="Club link">
+        </div>
+      </div>
+      <div class="qcp-grid">
+        <section class="qcp-panel" aria-labelledby="qcp-about">
+          <h2 id="qcp-about" data-en="About the club" data-ar="عن النادي">About the club</h2>
+          <p id="qcp-description" dir="auto"></p>
+          <details id="qcp-rules-panel" hidden><summary data-en="Club guidelines" data-ar="قواعد النادي">Club guidelines</summary><p id="qcp-rules" dir="auto"></p></details>
+        </section>
+        <section id="runs" class="qcp-panel" aria-labelledby="qcp-runs-title">
+          <h2 id="qcp-runs-title" data-en="Run with this club" data-ar="اجرِ مع هذا النادي">Run with this club</h2>
+          <ul id="qcp-runs" class="qcp-list"></ul>
+          <p id="qcp-no-runs" hidden data-en="This club hasn’t posted an upcoming public run yet." data-ar="لم ينشر النادي خرجة عامة قادمة بعد.">This club hasn’t posted an upcoming public run yet.</p>
+        </section>
+        <section id="updates" class="qcp-panel qcp-updates" aria-labelledby="qcp-updates-title">
+          <h2 id="qcp-updates-title" data-en="From the organizers" data-ar="من منظّمي النادي">From the organizers</h2>
+          <ul id="qcp-updates" class="qcp-list"></ul>
+          <p id="qcp-no-updates" hidden data-en="No public club announcements yet." data-ar="لا توجد إعلانات عامة للنادي بعد.">No public club announcements yet.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
