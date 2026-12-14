@@ -47,3 +47,40 @@ test('expired token opens the login only after unauthorized response',async({pag
  const options=opts();options.overrides['GET /api/me/access']=json({error:'unauthorized'},401);
  await installApiMock(page,options);await seedSession(page,{storage:'session'});await page.goto('/dashboard.html#loginForm');await expect(page.locator('#loginForm')).toBeVisible();await expect(page.locator('#notice')).toContainText('Your session expired.');expect(await page.evaluate(()=>sessionStorage.getItem('mzactive-provider-session'))).toBeNull();
 });
+
+test('athlete registration conflict opens the same sign-in without retrying or storing a session',async({page})=>{
+ const mock=await installApiMock(page,{overrides:{'POST /api/auth/register':json({error:'account_already_exists_or_storage_error'},409),'POST /api/auth/login':json({error:'account_unavailable'},403)}});
+ await page.goto('/dashboard.html#registerForm');const form=page.locator('#registerForm');
+ await form.locator('[name=display_name]').fill('Fixture Athlete');
+ await form.locator('[name=email]').fill('existing@example.invalid');
+ await form.locator('[name=password]').fill('only-a-synthetic-test-1');
+ await form.locator('[name=consent]').check();
+ await form.getByRole('button',{name:'Create account',exact:true}).click();
+ await expect(page.locator('#loginForm')).toBeVisible();
+ await expect(page.locator('#loginEmail')).toHaveValue('existing@example.invalid');
+ await expect(page.locator('#loginPassword')).toHaveValue('');
+ await expect(page.locator('#notice')).toContainText('sign in with the same account');
+ expect(mock.calls.filter(c=>c.path==='/api/auth/login')).toHaveLength(0);
+ await page.locator('#loginPassword').fill('only-a-synthetic-test-1');
+ await page.locator('#loginForm button[type=submit]').click();
+ await expect(page.locator('#notice')).toContainText('currently unavailable');
+ expect(await page.evaluate(()=>window.MZActiveAuth.token())).toBe('');
+ assertOfflineSafe(mock);
+});
+
+test('coach registration conflict gives a link to the shared sign-in without creating another session',async({page})=>{
+ const mock=await installApiMock(page,{overrides:{'POST /api/auth/register':json({error:'account_already_exists_or_storage_error'},409)}});
+ await page.goto('/providers.html#provider-portal');const form=page.locator('#providerRegister');
+ await form.locator('[name=provider_type]').selectOption('coach');
+ await form.locator('[name=display_name]').fill('Fixture Coach');
+ await form.locator('[name=email]').fill('existing@example.invalid');
+ await form.locator('[name=password]').fill('only-a-synthetic-test-1');
+ await form.locator('[name=consent]').check();
+ await form.locator('button[type=submit]').click();
+ await expect(form.locator('[name=password]')).toHaveValue('');
+ await page.locator('#existingAccountSignIn').click();
+ await expect(page).toHaveURL(/\/dashboard\.html#loginForm$/);
+ await expect(page.locator('#loginForm')).toBeVisible();
+ expect(mock.calls.filter(c=>c.path==='/api/auth/login')).toHaveLength(0);
+ assertOfflineSafe(mock);
+});
