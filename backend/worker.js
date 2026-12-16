@@ -3083,6 +3083,30 @@ async function manageGallery(slot, request, env) {
   return reply(request, env, { status: selfService ? p.status : "pending_review", updated_at: now });
 }
 
+// Existing athletes may start a private coach profile after shared sign-in.
+async function startCoachApplication(request, env, user) {
+  if (user.role !== "provider" || (await managementAccess(env, user)).management.enabled) {
+    return reply(request, env, { error: "forbidden" }, 403);
+  }
+  if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
+  const body = await readJson(request);
+  const name = text(body?.display_name, 100);
+  if (!name || body.consent !== true) return reply(request, env, { error: "invalid_registration" }, 400);
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare(`INSERT INTO provider_profiles
+    (id,user_id,provider_type,display_name,country,city,specialties_json,languages_json,bio,experience_years,
+     indicative_rate_qar,whatsapp_number,whatsapp_public,social_links_json,status,submission_state,updated_at,created_at)
+    SELECT ?,u.id,'coach',?,'Qatar','','[]','[]','Profile awaiting completion by the provider.',0,
+      NULL,NULL,0,'[]','pending','draft',?,?
+    FROM users u WHERE u.id=? AND u.role='provider'
+      AND (u.account_status IS NULL OR u.account_status='active')
+      AND NOT EXISTS(SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)
+      AND NOT EXISTS(SELECT 1 FROM pacer_profiles p WHERE p.user_id=u.id)`)
+    .bind(randomId(), name, now, now, user.id).run();
+  if (!result.meta?.changes) return reply(request, env, { error: "coach_application_unavailable" }, 409);
+  return reply(request, env, { status: "pending", submission_state: "draft" }, 201);
+}
+
 async function saveProfile(request, env, user) {
   if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
   const existing = await env.DB.prepare(`SELECT status,review_note,program_durations_json,provider_type,qualifications,services_json, profile_photo_bytes IS NOT NULL AS has_photo,
@@ -6432,6 +6456,11 @@ export default {
         AND coach_profile_id IN (SELECT id FROM provider_profiles WHERE user_id=?)`)
         .bind(status, new Date().toISOString(), ownerContactState[1], user.id).run();
       return result.meta?.changes ? reply(request, env, { updated: true, status }) : reply(request, env, { error: "contact_not_found" }, 404);
+    }
+    if (request.method === "POST" && url.pathname === "/api/me/coach-application") {
+      const user = await currentUser(request, env);
+      if (!user) return reply(request, env, { error: "unauthorized" }, 401);
+      return startCoachApplication(request, env, user);
     }
     if ((request.method === "GET" || request.method === "PUT") && url.pathname === "/api/me/profile") {
       const user = await currentUser(request, env);
