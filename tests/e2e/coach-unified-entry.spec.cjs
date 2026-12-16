@@ -79,8 +79,38 @@ test('coach registration conflict gives a link to the shared sign-in without cre
  await form.locator('button[type=submit]').click();
  await expect(form.locator('[name=password]')).toHaveValue('');
  await page.locator('#existingAccountSignIn').click();
- await expect(page).toHaveURL(/\/dashboard\.html#loginForm$/);
+ await expect(page).toHaveURL(/\/dashboard\.html\?next=%2Fproviders\.html#loginForm$/);
  await expect(page.locator('#loginForm')).toBeVisible();
  expect(mock.calls.filter(c=>c.path==='/api/auth/login')).toHaveLength(0);
+ assertOfflineSafe(mock);
+});
+
+test('existing athlete signs in from coach onboarding and starts a private coach draft on the same session',async({page})=>{
+ const fixture={account_type:'member',user:{id:'fixture-athlete',role:'provider'},dashboard_path:'/dashboard.html'};
+ const mock=await installApiMock(page,{
+   profile:{id:'coach-draft',provider_type:'coach',status:'pending',display_name:'Fixture Coach'},
+   dashboard:{role:'member',programs:[],teams:[]},
+   overrides:{
+     'POST /api/auth/login':json({...fixture,token:FAKE_TOKEN}),
+     'GET /api/me/access':(_ctx,state)=>json(state.calls.some(x=>x.path==='/api/me/coach-application')?{...fixture,account_type:'provider',dashboard_path:'/providers.html',can_use_athlete_workspace:true}:fixture),
+     'POST /api/me/coach-application':json({status:'pending',submission_state:'draft'},201),
+   }
+ });
+ await page.goto('/dashboard.html?next=%2Fproviders.html#loginForm');
+ await page.locator('#loginEmail').fill('fixture-athlete@example.invalid');
+ await page.locator('#loginPassword').fill('fixture-password-only');
+ await page.locator('#loginForm button[type=submit]').click();
+ const application=page.locator('#coachApplicationForm');
+ await expect(application).toBeVisible();
+ await application.locator('[name=display_name]').fill('Fixture Coach');
+ await application.locator('[name=consent]').check();
+ await application.getByRole('button',{name:'Start coach profile',exact:true}).click();
+ await expect(page).toHaveURL(/\/providers\.html\?edit=1#provider-portal$/);
+ expect(mock.calls.filter(c=>c.path==='/api/auth/register')).toHaveLength(0);
+ expect(mock.calls.filter(c=>c.path==='/api/me/coach-application')).toHaveLength(1);
+ await page.getByRole('link',{name:'Switch to athlete workspace'}).click();
+ await expect(page.locator('#memberPanel')).toBeVisible();
+ await expect(page.getByRole('link',{name:'Switch to coach workspace'})).toBeVisible();
+ expect(mock.calls.some(c=>c.path==='/api/dashboard'&&c.query.workspace==='athlete')).toBe(true);
  assertOfflineSafe(mock);
 });

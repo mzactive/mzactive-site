@@ -808,22 +808,23 @@ async function pacerPhoto(request, env, id) {
   if (!row || !row.photo_bytes) return reply(request, env, { error: 'photo_not_found' }, 404);
   return binaryReply(request, env, row.photo_bytes, row.photo_content_type || 'image/jpeg', 'public, max-age=3600');
 }
-async function pacerRegister(request, env) {
+async function pacerRegister(request, env, ctx) {
   const body = await readJson(request);
   const displayName = pacerText(body?.display_name || body?.full_name, 100);
   const email = emailValue(body?.email);
   const password = pacerText(body?.password, 200);
   if (!displayName || !email || !body?.consent) return reply(request, env, { error: 'invalid_registration' }, 400);
   if (password.length < 8) return reply(request, env, { error: 'weak_password' }, 400);
+  if (!await rateLimit(request, env, 'pacer-register', 5)) return reply(request, env, { error: 'rate_limited' }, 429);
   const viewer = await currentUser(request, env);
-  let user = viewer;
+  let user = viewer, newUser = null;
   const now = new Date().toISOString();
   if (!user) {
     const existing = await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
     if (existing) return reply(request, env, { error: 'account_already_exists' }, 409);
     const userId = randomId();
-    await env.DB.prepare('INSERT INTO users(id,email,password_hash,role,created_at) VALUES(?,?,?,?,?)')
-      .bind(userId, email, await hashPassword(password), 'provider', now).run();
+    newUser = env.DB.prepare('INSERT INTO users(id,email,password_hash,role,created_at) VALUES(?,?,?,?,?)')
+      .bind(userId, email, await hashPassword(password), 'provider', now);
     user = { id: userId, email, role: 'provider' };
   }
   const existing = await pacerProfileForUser(env, user.id);
@@ -835,14 +836,26 @@ async function pacerRegister(request, env) {
     const pace = pacerText(value, 20);
     if (/^\d{1,2}:[0-5]\d(?:\/[^\s]+)?$/.test(pace)) paces[pacerText(key, 30)] = pace;
   }
-  await env.DB.prepare(`INSERT INTO pacer_profiles(id,user_id,display_name,email,phone,country,city,languages_json,bio,experience,achievements,distances_json,paces_json,availability,social_links_json,status,verified,created_at,updated_at)
+  const newProfile = env.DB.prepare(`INSERT INTO pacer_profiles(id,user_id,display_name,email,phone,country,city,languages_json,bio,experience,achievements,distances_json,paces_json,availability,social_links_json,status,verified,created_at,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',0,?,?)`)
     .bind(id, user.id, displayName, user.email || email, pacerText(body?.phone, 40),
       pacerText(body?.country, 80) || 'Qatar', pacerText(body?.city, 80),
       JSON.stringify(cleanStringList(body?.languages)), pacerText(body?.bio, 4000),
       pacerText(body?.experience, 2000), pacerText(body?.achievements, 2000),
       JSON.stringify(distances), JSON.stringify(paces), pacerText(body?.availability, 2000),
-      JSON.stringify(cleanSocialLinks(body?.social_links)), now, now).run();
+      JSON.stringify(cleanSocialLinks(body?.social_links)), now, now);
+  const welcome = env.SIGNUP_ONBOARDING_EMAILS === "true" && signupOnboardingOutbox(env, user.id, "pacer", now);
+  try {
+    await env.DB.batch([...(newUser ? [newUser] : []), newProfile, ...(welcome ? [welcome.statement] : [])]);
+  } catch (error) {
+    // On a simultaneous retry, report the real existing identity or profile.
+    if (await pacerProfileForUser(env, user.id)) return reply(request, env, { error: 'pacer_profile_exists' }, 409);
+    if (!viewer && await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first()) {
+      return reply(request, env, { error: 'account_already_exists' }, 409);
+    }
+    throw error;
+  }
+  if (welcome) await kickSignupOnboardingEmail(env, welcome.key, ctx);
   if (!viewer) {
     try { await notifyAiBrainRegistration(env, user.id, "Pacer"); }
     catch (error) { await recordAiBrainError(env, "registration_notification", error.message, { user_id: user.id }, true); }
@@ -995,7 +1008,7 @@ async function adminPacerRequests(request, env) {
   const rows = (await env.DB.prepare("SELECT r.*, p.display_name AS pacer_name FROM pacer_requests r JOIN pacer_profiles p ON p.id=r.pacer_id ORDER BY r.created_at DESC LIMIT 200").all()).results || [];
   return reply(request, env, { requests: rows });
 }
-async function register(request, env) {
+async function register(request, env, ctx) {
   if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
   if (!await rateLimit(request, env, "register", 5)) return reply(request, env, { error: "rate_limited" }, 429);
   const body = await readJson(request);
@@ -1023,6 +1036,9 @@ async function register(request, env) {
   // accounts are providers without a public provider_profiles row.
   const role = isAdminEmail ? "admin" : "provider";
   const passwordHash = await hashPassword(password);
+  const signupKind = isAdminEmail ? null : isMember ? "athlete" :
+    ["coach","bodybuilding_coach"].includes(type) ? "coach" : type === "pacer" ? "pacer" : null;
+  const welcome = env.SIGNUP_ONBOARDING_EMAILS === "true" && signupKind && signupOnboardingOutbox(env, userId, signupKind, now, type === "pacer");
   const specialties = cleanList(body.specialties, 12, 60), languages = cleanList(body.languages, 8, 40);
   try {
     await env.DB.batch([
@@ -1030,10 +1046,12 @@ async function register(request, env) {
         .bind(userId, email, passwordHash, role, isAdminEmail ? 1 : 0, now),
       ...(!isAdminEmail && !isMember ? [env.DB.prepare(`INSERT INTO provider_profiles(id,user_id,provider_type,display_name,country,city,specialties_json,languages_json,bio,experience_years,indicative_rate_qar,whatsapp_number,whatsapp_public,social_links_json,status,updated_at,created_at)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(profileId,userId,type,displayName,text(body.country,80)||"Qatar",city,JSON.stringify(specialties),JSON.stringify(languages),bio,clampInt(body.experience_years,0,60),clampNullableInt(body.indicative_rate_qar,0,100000),canPublishWhatsApp?whatsapp:null,canPublishWhatsApp?1:0,JSON.stringify(socialLinks),"pending",now,now)] : []),
+      ...(welcome ? [welcome.statement] : []),
     ]);
   } catch {
     return reply(request, env, { error: "account_already_exists_or_storage_error" }, 409);
   }
+  if (welcome) await kickSignupOnboardingEmail(env, welcome.key, ctx);
   if (isMember) await linkBookingsToUser(env, { id: userId, email, role });
   if (!isAdminEmail) {
     try { await notifyAiBrainRegistration(env, userId, isMember ? "Athlete" : professionalLabel(type, "en")); }
@@ -1647,6 +1665,106 @@ async function aiBrainOverview(env) {
   };
 }
 
+// Transactional receipt: no submitted name or profile data is sent before
+// actual mailbox verification exists. Destination always comes from users.
+const SIGNUP_ONBOARDING_PREFIX = "momo-signup-profile/";
+const SIGNUP_EMAIL_RETRY_MS = 23 * 60 * 60 * 1000;
+const SIGNUP_ONBOARDING_COPY = {
+  athlete: {
+    subject: "MZActive | تأكيد التسجيل كرياضي",
+    lines: [
+      "مرحباً بك في MZActive.",
+      "تم تسجيل حساب رياضي بهذا البريد الإلكتروني. بعد تسجيل الدخول، أكمل ملفك بإضافة الرياضات التي تمارسها وأهدافك التدريبية.",
+      "مساحة الرياضي: https://mzactive.com/dashboard.html#athleteProfilePanel",
+    ],
+  },
+  coach: {
+    subject: "MZActive | استلام طلب التسجيل كمدرب",
+    lines: [
+      "مرحباً بك في MZActive.",
+      "استلمنا طلب التسجيل كمدرب بهذا البريد الإلكتروني. سجّل الدخول، ثم أكمل ملفك بإضافة تخصصاتك ومؤهلاتك وصورتك الشخصية. لا تُفيد هذه الرسالة باعتماد ملفك أو نشره.",
+      "صفحة المدرب: https://mzactive.com/providers.html?edit=1#provider-portal",
+    ],
+  },
+  pacer: {
+    subject: "MZActive | استلام طلب التسجيل كمرافق جري",
+    lines: [
+      "مرحباً بك في MZActive.",
+      "استلمنا طلب التسجيل كمرافق جري بهذا البريد الإلكتروني. سجّل الدخول وأكمل ملفك بإضافة نبذة عنك والمسافات التي ترافق العدّائين فيها وأوقات توفّرك. لا تُفيد هذه الرسالة باعتماد ملفك أو تفعيل الحجوزات.",
+      "مساحة مرافق الجري: https://mzactive.com/pacer-dashboard.html",
+    ],
+  },
+};
+
+// Absent means public rollout. A set but invalid address deliberately matches nobody.
+function signupOnboardingCanary(env) {
+  return env.SIGNUP_ONBOARDING_TEST_EMAIL === undefined ? null : (emailValue(env.SIGNUP_ONBOARDING_TEST_EMAIL) || "");
+}
+
+function signupOnboardingOutbox(env, userId, kind, now, legacyPacer = false, coachProfileId = null) {
+  const canary = signupOnboardingCanary(env);
+  const copy = SIGNUP_ONBOARDING_COPY[kind];
+  const key = SIGNUP_ONBOARDING_PREFIX + kind + "/" + userId;
+  const lines = legacyPacer ? [...copy.lines.slice(0, -1), "صفحة ملف مرافق الجري: https://mzactive.com/providers.html?edit=1#provider-portal"] : copy.lines;
+  const body = [...lines, "إذا لم تطلب هذا التسجيل، يمكنك تجاهل هذه الرسالة.", "فريق MZActive"].join("\n\n");
+  return { key, statement: env.DB.prepare(`INSERT OR IGNORE INTO coach_notification_outbox
+    (id,event_key,recipient,subject,body,status,created_at)
+    SELECT ?,?,u.email,?,?,'pending',? FROM users u
+    WHERE u.id=? AND u.role='provider' AND COALESCE(u.account_status,'active')='active'
+      AND NOT EXISTS(SELECT 1 FROM user_notification_preferences prefs WHERE prefs.user_id=u.id AND prefs.email_enabled=0)
+      AND (? IS NULL OR LOWER(u.email)=?)
+      AND (? IS NULL OR EXISTS(SELECT 1 FROM provider_profiles p
+        WHERE p.id=? AND p.user_id=u.id AND p.provider_type='coach' AND p.submission_state='draft'))`)
+    .bind(randomId(), key, copy.subject, body, now, userId, canary, canary, coachProfileId, coachProfileId) };
+}
+
+async function sendSignupOnboardingRow(env, row) {
+  if (!row || row.status !== "pending" || !emailDeliveryConfigured(env)) return;
+  if (Date.now() - Date.parse(row.created_at) >= SIGNUP_EMAIL_RETRY_MS) return;
+  const canary = signupOnboardingCanary(env);
+  if (canary !== null && canary !== emailValue(row.recipient)) return;
+  const userId = row.event_key.split("/").at(-1);
+  const user = await env.DB.prepare(`SELECT u.email FROM users u
+    WHERE u.id=? AND u.role='provider' AND COALESCE(u.account_status,'active')='active'
+      AND NOT EXISTS(SELECT 1 FROM user_notification_preferences p WHERE p.user_id=u.id AND p.email_enabled=0)`)
+    .bind(userId).first();
+  if (!user || emailValue(user.email) !== row.recipient) {
+    await env.DB.prepare("UPDATE coach_notification_outbox SET status='failed',error='recipient_unavailable' WHERE id=? AND status='pending'").bind(row.id).run();
+    return;
+  }
+  // Retries use the original payload and Resend key, only within its 24h window.
+  const result = await sendManagementEmail(env, row.recipient, row.subject, row.body, row.event_key);
+  if (result.ok) {
+    await env.DB.prepare("UPDATE coach_notification_outbox SET status='sent',provider_id=?,sent_at=?,error=NULL WHERE id=? AND status='pending'")
+      .bind(result.provider_id || "", new Date().toISOString(), row.id).run();
+  } else {
+    await env.DB.prepare("UPDATE coach_notification_outbox SET error=? WHERE id=? AND status='pending'")
+      .bind(result.error || "email_delivery_failed", row.id).run();
+  }
+}
+
+async function kickSignupOnboardingEmail(env, key, ctx) {
+  const pending = (async () => {
+    const row = await env.DB.prepare("SELECT * FROM coach_notification_outbox WHERE event_key=? AND status='pending'").bind(key).first();
+    await sendSignupOnboardingRow(env, row);
+  })().catch(() => { /* the stored event is eligible for scheduled retry */ });
+  if (ctx?.waitUntil) ctx.waitUntil(pending);
+  else await pending;
+}
+
+async function retrySignupOnboardingEmails(env) {
+  if (env.SIGNUP_ONBOARDING_EMAILS !== "true") return;
+  const now = Date.now(), oldest = new Date(now - SIGNUP_EMAIL_RETRY_MS).toISOString();
+  await env.DB.prepare(`UPDATE coach_notification_outbox SET status='failed',error='welcome_retry_window_expired'
+    WHERE event_key LIKE 'momo-signup-profile/%' AND status='pending' AND created_at<=?`).bind(oldest).run();
+  if (!emailDeliveryConfigured(env)) return;
+  const due = new Date(now - 2 * 60_000).toISOString();
+  const rows = await env.DB.prepare(`SELECT * FROM coach_notification_outbox
+    WHERE event_key LIKE 'momo-signup-profile/%' AND status='pending' AND created_at>? AND created_at<=?
+    ORDER BY created_at LIMIT 25`).bind(oldest, due).all();
+  for (const row of rows.results || []) await sendSignupOnboardingRow(env, row);
+}
+
 async function queueCoachEmail(env, { eventKey, to, subject, body, momoReminder = false }) {
   if (!emailDeliveryConfigured(env) || !to) return { ok: false, error: "email_unavailable" };
   const recipient = await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(to.toLowerCase()).first();
@@ -1975,6 +2093,7 @@ async function prepareMomoCoachDrafts(env, scheduledTime) {
 // A saved private draft, hidden account or moderation hold always takes priority.
 const MOMO_PUBLICATION_ELIGIBILITY = `
   p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
+  AND (p.retains_athlete_workspace=0 OR p.status='approved')
   AND p.submission_state='submitted' AND COALESCE(p.review_note,'')=''
   AND trim(p.display_name) NOT IN ('','Coach profile') AND p.profile_photo_bytes IS NOT NULL
   AND (SELECT COUNT(DISTINCT value) FROM json_each(CASE WHEN json_valid(p.public_fields_json) THEN p.public_fields_json ELSE '[]' END)
@@ -2200,7 +2319,8 @@ async function sendMomoProfileReminders(env, scheduledTime) {
       AND (m.user_id IS NULL OR trim(COALESCE(m.display_name,''))='' OR trim(COALESCE(m.goals,''))=''
         OR CASE WHEN json_valid(m.sports_json) THEN COALESCE(json_array_length(m.sports_json),0) ELSE 0 END=0)
   ), eligible AS (
-    SELECT i.*,MAX(i.created_at,COALESCE(i.last_contacted_at,i.created_at),
+    SELECT i.*,EXISTS(SELECT 1 FROM coach_notification_outbox s WHERE s.event_key='momo-signup-profile/'||i.kind||'/'||i.id AND s.status='sent') AS signup_welcomed,
+      MAX(i.created_at,COALESCE(i.last_contacted_at,i.created_at),
       COALESCE((SELECT MAX(o.created_at) FROM coach_notification_outbox o WHERE o.recipient=i.email
         AND instr(o.event_key,'momo-profile:'||i.kind||':'||i.id||':')=1),i.created_at)) AS last_touch
     FROM incomplete i JOIN users u ON u.id=i.id
@@ -2216,7 +2336,7 @@ async function sendMomoProfileReminders(env, scheduledTime) {
     const subject = coach ? "MZActive | Complete your coach profile · أكمل ملفك التدريبي"
       : pacer ? "MZActive | Complete your Pacer profile · أكمل ملف مرافق الجري" : "MZActive | Complete your athlete profile · أكمل ملفك الرياضي";
     const firstName = text(row.display_name, 80).trim().split(/\s+/)[0] || "";
-    const welcome = row.last_touch === row.created_at;
+    const welcome = !row.signup_welcomed && row.last_touch === row.created_at;
     const greeting = firstName && !["coach", "pacer", "athlete"].includes(firstName.toLowerCase()) ? `, ${firstName}` : "";
     const body = [
       ...(welcome ? [`Welcome to the MZActive family${greeting}!`, "أهلاً بك في عائلة MZActive!"] : []),
@@ -3083,9 +3203,37 @@ async function manageGallery(slot, request, env) {
   return reply(request, env, { status: selfService ? p.status : "pending_review", updated_at: now });
 }
 
+// Existing athletes may start a private coach profile after shared sign-in.
+async function startCoachApplication(request, env, user, ctx) {
+  if (user.role !== "provider" || (await managementAccess(env, user)).management.enabled) {
+    return reply(request, env, { error: "forbidden" }, 403);
+  }
+  if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
+  const body = await readJson(request);
+  const name = text(body?.display_name, 100);
+  if (!name || body.consent !== true) return reply(request, env, { error: "invalid_registration" }, 400);
+  if (!await rateLimit(request, env, "coach-application", 10)) return reply(request, env, { error: "rate_limited" }, 429);
+  const now = new Date().toISOString(), profileId = randomId();
+  const draft = env.DB.prepare(`INSERT INTO provider_profiles
+    (id,user_id,provider_type,display_name,country,city,specialties_json,languages_json,bio,experience_years,
+     indicative_rate_qar,whatsapp_number,whatsapp_public,social_links_json,status,submission_state,updated_at,created_at,retains_athlete_workspace)
+    SELECT ?,u.id,'coach',?,'Qatar','','[]','[]','Profile awaiting completion by the provider.',0,
+      NULL,NULL,0,'[]','pending','draft',?,?,1
+    FROM users u WHERE u.id=? AND u.role='provider'
+      AND (u.account_status IS NULL OR u.account_status='active')
+      AND NOT EXISTS(SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)
+      AND NOT EXISTS(SELECT 1 FROM pacer_profiles p WHERE p.user_id=u.id)`)
+    .bind(profileId, name, now, now, user.id);
+  const welcome = env.SIGNUP_ONBOARDING_EMAILS === "true" && signupOnboardingOutbox(env, user.id, "coach", now, false, profileId);
+  const [result] = await env.DB.batch([draft, ...(welcome ? [welcome.statement] : [])]);
+  if (!result.meta?.changes) return reply(request, env, { error: "coach_application_unavailable" }, 409);
+  if (welcome) await kickSignupOnboardingEmail(env, welcome.key, ctx);
+  return reply(request, env, { status: "pending", submission_state: "draft" }, 201);
+}
+
 async function saveProfile(request, env, user) {
   if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
-  const existing = await env.DB.prepare(`SELECT status,review_note,program_durations_json,provider_type,qualifications,services_json, profile_photo_bytes IS NOT NULL AS has_photo,
+  const existing = await env.DB.prepare(`SELECT status,review_note,program_durations_json,provider_type,qualifications,services_json,retains_athlete_workspace, profile_photo_bytes IS NOT NULL AS has_photo,
     certificate_name,certificate_issuer,certificate_number,license_number,license_issuer,license_country,license_expires_on,license_status,
     submission_state,submitted_at,pacer_details_json,updated_at
     FROM provider_profiles WHERE user_id=?`).bind(user.id).first();
@@ -3097,7 +3245,8 @@ async function saveProfile(request, env, user) {
   const submissionState = savingDraft ? "draft" : "submitted";
   const submittedAt = savingDraft ? (existing?.submitted_at || null) : (existing?.submitted_at || new Date().toISOString());
   const type = professionalType(body?.provider_type);
-  const selfPublish = body?.action === "publish" && ["coach", "bodybuilding_coach", "physiotherapist", "sports_massage_therapist"].includes(type);
+  const needsManualApproval = existing?.retains_athlete_workspace === 1 && (existing.status !== "approved" || existing.provider_type !== type);
+  const selfPublish = !needsManualApproval && body?.action === "publish" && ["coach", "bodybuilding_coach", "physiotherapist", "sports_massage_therapist"].includes(type);
   if (selfPublish && (!existing?.has_photo || !cleanPublicFields(body.public_fields || DEFAULT_PUBLIC_FIELDS).includes("profile_photo"))) {
     return reply(request, env, { error: "profile_photo_required" }, 422);
   }
@@ -3148,7 +3297,7 @@ async function saveProfile(request, env, user) {
   const typeChanged = Boolean(existing && existing.provider_type && existing.provider_type !== type);
   const licensedNeedsReview = LICENSED_PROVIDER_TYPES.includes(type) && existing?.license_status !== "verified";
   const reReview = Boolean(existing && (credentialsChanged || typeChanged || licensedNeedsReview || pacerDetailsChanged));
-  const autoApproveCoach = env.MOMO_AUTO_APPROVE_COACHES === "true"
+  const autoApproveCoach = !needsManualApproval && env.MOMO_AUTO_APPROVE_COACHES === "true"
     && !savingDraft && existing?.status === "pending" && existing.provider_type === type
     && ["coach", "bodybuilding_coach"].includes(type)
     && existing.has_photo && publicFields.includes("profile_photo")
@@ -3262,8 +3411,8 @@ async function isApprovedCoach(env, user) {
 
 async function isMemberAccount(env, user) {
   if (user.role !== "provider") return false;
-  const profile = await env.DB.prepare("SELECT id FROM provider_profiles WHERE user_id=?").bind(user.id).first();
-  return !profile;
+  const profile = await env.DB.prepare("SELECT id,retains_athlete_workspace FROM provider_profiles WHERE user_id=?").bind(user.id).first();
+  return !profile || profile.retains_athlete_workspace === 1;
 }
 
 async function hasManagementPermission(env, user, code) {
@@ -3500,13 +3649,14 @@ async function managementAccess(env, user) {
   } else if (await isApprovedCoach(env, user)) {
     accountType = "provider";
     dashboardPath = "/dashboard.html";
-  } else if (user.role === "provider" && !await isMemberAccount(env, user)) {
+  } else if (user.role === "provider" && await env.DB.prepare("SELECT id FROM provider_profiles WHERE user_id=?").bind(user.id).first()) {
     accountType = "provider";
     dashboardPath = "/providers.html";
   }
   return {
     user: { id: user.id, email: user.email, role: user.role },
     account_type: accountType,
+    can_use_athlete_workspace: accountType === "member" || (accountType === "provider" && await isMemberAccount(env, user)),
     super_admin: superAdmin,
     account_status: user.account_status || "active",
     dashboard_path: dashboardPath,
@@ -3519,6 +3669,7 @@ async function managementAccess(env, user) {
 
 async function dashboardOverview(request, env, user) {
   let teams, dashboardRole, coaches = [];
+  const athleteRequested = new URL(request.url).searchParams.get("workspace") === "athlete";
   if (isSuperAdmin(user)) {
     dashboardRole = "admin";
     const rows = await env.DB.prepare(`SELECT t.id,t.name,t.join_code,t.created_at,p.display_name AS coach_name,COUNT(m.user_id) AS member_count
@@ -3529,7 +3680,7 @@ async function dashboardOverview(request, env, user) {
     const coachRows = await env.DB.prepare(`SELECT u.id AS user_id,p.display_name FROM provider_profiles p
       JOIN users u ON u.id=p.user_id WHERE p.status='approved' ORDER BY p.display_name LIMIT 200`).all();
     coaches = coachRows.results || [];
-  } else if (await isApprovedCoach(env, user)) {
+  } else if (!athleteRequested && await isApprovedCoach(env, user)) {
     dashboardRole = "provider";
     const rows = await env.DB.prepare(`SELECT t.id,t.name,t.join_code,t.created_at,COUNT(m.user_id) AS member_count
       FROM training_teams t LEFT JOIN training_team_members m ON m.team_id=t.id
@@ -6365,13 +6516,13 @@ export default {
     if (request.method === "GET" && publicCardPhotoMatch) return publicCoachCardPhoto(publicCardPhotoMatch[1], request, env);
     const publicPhotoMatch = /^\/api\/providers\/([\w-]{36})\/photo$/.exec(url.pathname);
     if (request.method === "GET" && publicPhotoMatch) return publicProfilePhoto(publicPhotoMatch[1], request, env);
-    if (request.method === "POST" && url.pathname === "/api/auth/register") return register(request, env);
+    if (request.method === "POST" && url.pathname === "/api/auth/register") return register(request, env, ctx);
     if (request.method === "GET" && url.pathname === "/api/pacers") return publicPacers(url, request, env);
     const pacerMatch = /^\/api\/pacers\/([\w-]{1,60})$/.exec(url.pathname);
     if (request.method === "GET" && pacerMatch) return publicPacers(url, request, env, pacerMatch[1]);
     const pacerPhotoMatch = /^\/api\/pacers\/([\w-]{1,60})\/photo$/.exec(url.pathname);
     if (request.method === "GET" && pacerPhotoMatch) return pacerPhoto(request, env, pacerPhotoMatch[1]);
-    if (request.method === "POST" && url.pathname === "/api/pacer/register") return pacerRegister(request, env);
+    if (request.method === "POST" && url.pathname === "/api/pacer/register") return pacerRegister(request, env, ctx);
     if (url.pathname === "/api/pacer/profile" && ["GET","PUT"].includes(request.method)) return ownerPacer(request, env);
     if (url.pathname === "/api/pacer/profile/photo" && ["PUT","DELETE"].includes(request.method)) return pacerPhotoUpload(request, env);
     const ownerGalleryMatch = /^\/api\/pacer\/profile\/gallery(?:\/([1-6]))?$/.exec(url.pathname);
@@ -6433,6 +6584,11 @@ export default {
         .bind(status, new Date().toISOString(), ownerContactState[1], user.id).run();
       return result.meta?.changes ? reply(request, env, { updated: true, status }) : reply(request, env, { error: "contact_not_found" }, 404);
     }
+    if (request.method === "POST" && url.pathname === "/api/me/coach-application") {
+      const user = await currentUser(request, env);
+      if (!user) return reply(request, env, { error: "unauthorized" }, 401);
+      return startCoachApplication(request, env, user, ctx);
+    }
     if ((request.method === "GET" || request.method === "PUT") && url.pathname === "/api/me/profile") {
       const user = await currentUser(request, env);
       if (!user) return reply(request, env, { error: "unauthorized" }, 401);
@@ -6473,6 +6629,7 @@ export default {
     try { await deliverCommunityEventAlerts(env, communityEventAlertApi); } catch { /* never block other scheduled tasks */ }
     // Failed welcome deliveries retry safely; approval itself is never retried.
     try { await retryCoachWelcomeEmails(env); } catch { /* never block the scheduled analysis */ }
+    try { await retrySignupOnboardingEmails(env); } catch { /* never block the scheduled analysis */ }
     try { await prepareMomoCoachDrafts(env, event.scheduledTime || Date.now()); }
     catch (error) { console.error("ISAK automatic drafts:", error.message); }
     try { await publishMomoCoachProfiles(env, event.scheduledTime || Date.now()); }
@@ -6501,5 +6658,5 @@ export default {
   },
 };
 
-export { hashPassword, verifyPassword, emailValue, readJson, cleanList, clampInt, clampNullableInt, normalizeWhatsApp, cleanSocialLinks, cleanProfilePhotoUrl, cleanGarminPublicUrl, professionalType, professionalLabel, profilePhotoType };
+export { hashPassword, verifyPassword, emailValue, readJson, cleanList, clampInt, clampNullableInt, normalizeWhatsApp, cleanSocialLinks, cleanProfilePhotoUrl, cleanGarminPublicUrl, professionalType, professionalLabel, profilePhotoType, retrySignupOnboardingEmails };
 
