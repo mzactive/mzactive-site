@@ -160,3 +160,31 @@ test('staff-created draft does not enqueue a coach welcome or retroactively enro
   assert.equal(outbox().length,0);
   assert.equal(transport.attempts.length,0);
 }));
+
+test('owner-address canary keeps other registrations working without queueing mail and is fail-closed',async()=>withFixture(async({env,outbox,transport})=>{
+  env.SIGNUP_ONBOARDING_TEST_EMAIL=' Owner+Smoke@Example.Test ';
+  await post(env,'auth/register',{...fixtures,email:'outside@example.test',account_type:'member'},201);
+  await post(env,'auth/register',{...fixtures,email:'owner+smoke@example.test',provider_type:'coach'},201);
+  assert.equal(outbox().length,1);
+  assert.deepEqual(transport.attempts[0].body.to,['owner+smoke@example.test']);
+  env.SIGNUP_ONBOARDING_TEST_EMAIL='invalid address';
+  await post(env,'pacer/register',{...fixtures,email:'pacer@example.test'},201);
+  assert.equal(outbox().length,1);
+  assert.equal(transport.attempts.length,1);
+}));
+
+test('canary also holds deliveries already queued for anyone else until unrestricted rollout',async()=>withFixture(async({env,db,outbox,transport})=>{
+  transport.fail=true;
+  await post(env,'auth/register',{...fixtures,email:'prior@example.test',account_type:'member'},201);
+  const [row]=outbox();
+  db.prepare('UPDATE coach_notification_outbox SET created_at=? WHERE id=?').run(new Date(Date.now()-180000).toISOString(),row.id);
+  transport.fail=false;
+  env.SIGNUP_ONBOARDING_TEST_EMAIL='owner@example.test';
+  await retrySignupOnboardingEmails(env);
+  assert.equal(transport.attempts.length,1);
+  assert.equal(outbox()[0].status,'pending');
+  delete env.SIGNUP_ONBOARDING_TEST_EMAIL;
+  await retrySignupOnboardingEmails(env);
+  assert.equal(transport.attempts.length,2);
+  assert.equal(outbox()[0].status,'sent');
+}));
