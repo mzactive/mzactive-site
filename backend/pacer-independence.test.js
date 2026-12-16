@@ -26,6 +26,11 @@ function makeEnv() {
           run() { return { meta: stmt.run(...params) }; },
         };
       },
+      batch(statements) {
+        db.exec('BEGIN');
+        try { const results=statements.map(statement=>statement.run()); db.exec('COMMIT'); return results; }
+        catch (error) { db.exec('ROLLBACK'); throw error; }
+      },
     },
   };
   return { db, env };
