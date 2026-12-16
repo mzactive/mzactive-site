@@ -1975,6 +1975,7 @@ async function prepareMomoCoachDrafts(env, scheduledTime) {
 // A saved private draft, hidden account or moderation hold always takes priority.
 const MOMO_PUBLICATION_ELIGIBILITY = `
   p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
+  AND (p.retains_athlete_workspace=0 OR p.status='approved')
   AND p.submission_state='submitted' AND COALESCE(p.review_note,'')=''
   AND trim(p.display_name) NOT IN ('','Coach profile') AND p.profile_photo_bytes IS NOT NULL
   AND (SELECT COUNT(DISTINCT value) FROM json_each(CASE WHEN json_valid(p.public_fields_json) THEN p.public_fields_json ELSE '[]' END)
