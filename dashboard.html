@@ -208,6 +208,16 @@
           </nav>
           <p id="athleteProfileStatus" class="muted" role="status" aria-live="polite"></p>
         </section>
+        <details id="coachApplication" class="panel">
+          <summary data-en="Become a coach with this account" data-ar="انضم كمدرب بنفس الحساب">Become a coach with this account</summary>
+          <form id="coachApplicationForm" class="form-grid">
+            <p data-en="Use your current email and password. Your coach profile starts as a private draft, and your sign-in will open the coach profile editor." data-ar="استخدم بريدك وكلمة مرورك الحاليين. يبدأ ملفك كمدرب كمسودة خاصة، وبعد تسجيل الدخول ستفتح صفحة تعديل ملف المدرب.">Use your current email and password. Your coach profile starts as a private draft, and your sign-in will open the coach profile editor.</p>
+            <div class="field"><label for="coachApplicationName" data-en="Coach display name" data-ar="اسم المدرب الظاهر">Coach display name</label><input id="coachApplicationName" name="display_name" maxlength="100" autocomplete="name" required></div>
+            <label><input name="consent" type="checkbox" required> <span data-en="I agree to start a coach profile on this account." data-ar="أوافق على بدء ملف مدرب في هذا الحساب.">I agree to start a coach profile on this account.</span></label>
+            <button type="submit" data-en="Start coach profile" data-ar="ابدأ ملف المدرب">Start coach profile</button>
+            <p id="coachApplicationNotice" role="status" aria-live="polite"></p>
+          </form>
+        </details>
         <div id="athleteAboutPanel" data-athlete-panel="about" hidden><div class="panel form-grid"><h3 data-en="About you" data-ar="نبذة عنك">About you</h3><p><strong data-en="Sports" data-ar="الرياضات">Sports</strong>: <span id="athleteAboutSports"></span></p><p><strong data-en="Experience level" data-ar="مستوى الخبرة">Experience level</strong>: <span id="athleteAboutLevel"></span></p><p><strong data-en="Privacy" data-ar="الخصوصية">Privacy</strong>: <span id="athleteAboutShare"></span></p></div></div>
         <div id="athleteProgramsPanel" data-athlete-panel="programs"><form id="joinTeamForm" class="panel form-row"><div class="field"><label for="joinCode" data-en="Team code" data-ar="رمز الفريق">Team code</label><input id="joinCode" name="join_code" maxlength="24" autocomplete="off" required></div><div class="field"><label for="joinName" data-en="Name shown to your team" data-ar="الاسم الظاهر للفريق">Name shown to your team</label><input id="joinName" name="display_name" maxlength="80" required></div><button data-en="Join team" data-ar="انضم للفريق">Join team</button></form><div id="athleteProgramHistory"></div><div id="memberTeams" class="cards"></div></div>
         <div id="athleteCommunityPanel" data-athlete-panel="community" hidden><div class="panel"><h3 data-en="Your sports community" data-ar="مجتمعك الرياضي">Your sports community</h3><p class="muted" data-en="Share your journey, join groups and follow challenges with other athletes." data-ar="شارك رحلتك وانضم إلى المجموعات والتحديات مع رياضيين آخرين.">Share your journey, join groups and follow challenges with other athletes.</p><a class="btn" href="community.html" data-en="Open community ↗" data-ar="افتح المجتمع ↗">Open community ↗</a></div></div>
@@ -365,6 +375,23 @@
       finally{loginBusy=false;submit.disabled=false}
     });
 
+    $('coachApplicationForm').addEventListener('submit',async event=>{
+      event.preventDefault();const form=event.currentTarget, submit=form.querySelector('button[type="submit"]');
+      if(submit.disabled)return;
+      const session=token();if(!session)return;
+      submit.disabled=true;$('coachApplicationNotice').textContent='';
+      try{
+        const fields=new FormData(form);
+        await api('/api/me/coach-application',{method:'POST',body:JSON.stringify({display_name:fields.get('display_name'),consent:fields.get('consent')==='on'})});
+        if(token()===session)location.assign('/providers.html?edit=1#provider-portal');
+      }catch(error){
+        if(token()!==session)return;
+        $('coachApplicationNotice').textContent=error.message==='coach_application_unavailable'
+          ? (lang==='ar'?'تعذر إضافة ملف مدرب. إن كان لديك ملف مدرب أو مرافق، افتح صفحتك الحالية من القائمة.':'A coach profile could not be added. If you already have a coach or pacer profile, open it from your account menu.')
+          : (lang==='ar'?'تعذر بدء ملف المدرب. حاول مجدداً.':'Could not start your coach profile. Try again.');
+      }finally{submit.disabled=false}
+    });
+
     $('registerForm').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);try{const response=await fetch(API+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({account_type:'member',display_name:form.get('display_name'),email:form.get('email'),password:form.get('password'),consent:form.get('consent')==='on'})}),data=await response.json();if(!response.ok)throw Error(data.error||w().failed);window.MZActiveAuth.store(data);if(new URLSearchParams(location.search).get('next')==='/community.html'){await start();return}window.MZActiveAccountMenu?.refresh();currentName=form.get('display_name');await loadDashboard()}catch(error){if(error.message==='account_already_exists_or_storage_error'){
       $('loginEmail').value=String(form.get('email')||'').trim();
       $('memberPassword').value='';$('loginPassword').value='';
@@ -463,6 +490,9 @@
         if(next==='/ai-coach.html'){location.replace(next);return}
         if(await openCoachStudio(access))return;
         window.MZActiveAccountMenu?.refresh();await loadDashboard();
+        if(access.account_type==='member'&&['/providers.html','/coach-profile-builder.html'].includes(next)){
+          const application=$('coachApplication');application.open=true;application.scrollIntoView({block:'start'});
+        }
       }catch(error){
         if(error.status===401){clearCurrentSession(current);setSignedIn(false);notice(lang==='ar'?'انتهت صلاحية جلستك. سجّل الدخول.':'Your session expired. Please sign in.')}
         else{checkingSession(true);notice('')}
