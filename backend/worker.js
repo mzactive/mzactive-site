@@ -1696,7 +1696,13 @@ const SIGNUP_ONBOARDING_COPY = {
   },
 };
 
+// Absent means public rollout. A set but invalid address deliberately matches nobody.
+function signupOnboardingCanary(env) {
+  return env.SIGNUP_ONBOARDING_TEST_EMAIL === undefined ? null : (emailValue(env.SIGNUP_ONBOARDING_TEST_EMAIL) || "");
+}
+
 function signupOnboardingOutbox(env, userId, kind, now, legacyPacer = false, coachProfileId = null) {
+  const canary = signupOnboardingCanary(env);
   const copy = SIGNUP_ONBOARDING_COPY[kind];
   const key = SIGNUP_ONBOARDING_PREFIX + kind + "/" + userId;
   const lines = legacyPacer ? [...copy.lines.slice(0, -1), "صفحة ملف مرافق الجري: https://mzactive.com/providers.html?edit=1#provider-portal"] : copy.lines;
@@ -1706,14 +1712,17 @@ function signupOnboardingOutbox(env, userId, kind, now, legacyPacer = false, coa
     SELECT ?,?,u.email,?,?,'pending',? FROM users u
     WHERE u.id=? AND u.role='provider' AND COALESCE(u.account_status,'active')='active'
       AND NOT EXISTS(SELECT 1 FROM user_notification_preferences prefs WHERE prefs.user_id=u.id AND prefs.email_enabled=0)
+      AND (? IS NULL OR LOWER(u.email)=?)
       AND (? IS NULL OR EXISTS(SELECT 1 FROM provider_profiles p
         WHERE p.id=? AND p.user_id=u.id AND p.provider_type='coach' AND p.submission_state='draft'))`)
-    .bind(randomId(), key, copy.subject, body, now, userId, coachProfileId, coachProfileId) };
+    .bind(randomId(), key, copy.subject, body, now, userId, canary, canary, coachProfileId, coachProfileId) };
 }
 
 async function sendSignupOnboardingRow(env, row) {
   if (!row || row.status !== "pending" || !emailDeliveryConfigured(env)) return;
   if (Date.now() - Date.parse(row.created_at) >= SIGNUP_EMAIL_RETRY_MS) return;
+  const canary = signupOnboardingCanary(env);
+  if (canary !== null && canary !== emailValue(row.recipient)) return;
   const userId = row.event_key.split("/").at(-1);
   const user = await env.DB.prepare(`SELECT u.email FROM users u
     WHERE u.id=? AND u.role='provider' AND COALESCE(u.account_status,'active')='active'
