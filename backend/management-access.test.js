@@ -186,9 +186,11 @@ test('shared athlete identity gets a private coach draft without losing athlete 
     assert.equal((await call(env,'dashboard?workspace=athlete','GET',undefined,member.token)).role,'member');
     assert.equal((await call(env,'dashboard','GET',undefined,member.token)).role,'member');
     db.prepare("UPDATE provider_profiles SET profile_photo_bytes=? WHERE id=?").run(Buffer.from('fixture-photo'), draft.id);
-    const submission = await call(env,'me/profile','PUT',{provider_type:'coach',display_name:'Fixture Coach',action:'publish',bio:'Fixture bio',program_durations:[1],specialties:['running'],public_fields:['profile_photo']},member.token);
+    const submission = await call(env,'me/profile','PUT',{provider_type:'coach',display_name:'Fixture Coach',action:'publish',bio:'Fixture bio',program_durations:[1],specialties:['running'],public_fields:['profile_photo','bio','specialties']},member.token);
     assert.equal(submission.status,'pending_review');
     assert.equal(submission.submission_state,'submitted');
+    db.prepare("UPDATE provider_profiles SET updated_at='2020-01-01T00:00:00.000Z' WHERE id=?").run(draft.id);
+    assert.equal((await call(env,'admin/momo-publication','POST',{},admin.token)).published,0);
     // Simulate staff approval without sending approval email or altering real accounts.
     db.prepare("UPDATE provider_profiles SET status='approved' WHERE id=?").run(draft.id);
     assert.equal((await call(env,'dashboard','GET',undefined,member.token)).role,'provider');
