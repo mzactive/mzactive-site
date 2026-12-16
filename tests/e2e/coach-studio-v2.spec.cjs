@@ -297,3 +297,43 @@ test('Arabic Isak starter is editable and a storage failure keeps the editor ope
  expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);
  assertOfflineSafe(mock);
 });
+
+test('Coach Studio shares the selected training week as a real PDF without a delivery request',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.length===1&&files[0].type==='application/pdf'});
+  Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{
+   const f=data.files[0], buf=await f.arrayBuffer(), text=new TextDecoder().decode(buf);
+   window.shareEvidence={keys:Object.keys(data),name:f.name,type:f.type,pdf:text.startsWith('%PDF-1.4'),closed:text.trimEnd().endsWith('%%EOF'),size:f.size};
+  }});
+ });
+ const mock=await open(page);
+ await expect(page.locator('#studio')).toBeVisible();
+ await expect(page.getByRole('button',{name:'WhatsApp PDF',exact:true})).toHaveCount(0);
+ await choose(page,'conn-b');
+ await expect(page.getByRole('button',{name:'WhatsApp PDF',exact:true})).toBeDisabled();
+ await choose(page);await create(page);
+ await page.getByRole('button',{name:'WhatsApp PDF',exact:true}).click();
+ const d=page.locator('#dialog');
+ await expect(d.getByText(/Alex Runner/)).toBeVisible();
+ await expect(d.getByLabel('Include')).toHaveValue('published');
+ await d.getByLabel('Include').selectOption('draft');
+ await d.getByRole('button',{name:'Share PDF via WhatsApp'}).click();
+ await expect(d.getByRole('status')).toContainText('cannot confirm delivery');
+ const sent=await page.evaluate(()=>window.shareEvidence);
+ expect(sent).toEqual({keys:['files'],name:expect.stringMatching(/^MZA-Training-Week-\d{4}-\d\d-\d\d\.pdf$/),type:'application/pdf',pdf:true,closed:true,size:expect.any(Number)});
+ expect(sent.size).toBeGreaterThan(3000);
+ expect(mock.calls.filter(c=>c.method==='POST'&&(/\/send/.test(c.path)||c.path==='/api/dashboard/programs'))).toHaveLength(0);
+ assertOfflineSafe(mock);
+});
+test('unsupported share uses a downloadable Arabic PDF rather than opening a text chat',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false}));
+ const mock=await open(page);await choose(page);await page.locator('#lang').click();
+ await page.getByRole('button',{name:'ملف PDF للواتساب'}).click();
+ const d=page.locator('#dialog');
+ await expect(d.getByRole('button',{name:'مشاركة PDF عبر واتساب'})).toBeDisabled();
+ await expect(d.getByRole('status')).toContainText('مشاركة الملفات غير متاحة');
+ const [downloaded]=await Promise.all([page.waitForEvent('download'),d.getByRole('button',{name:'تنزيل PDF'}).click()]);
+ expect(downloaded.suggestedFilename()).toMatch(/\.pdf$/);
+ await expect(d.getByRole('status')).toContainText('أرفقه كمستند');
+ assertOfflineSafe(mock);
+});
