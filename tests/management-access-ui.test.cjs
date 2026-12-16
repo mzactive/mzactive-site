@@ -66,7 +66,8 @@ test('centralized sign-in always follows the backend destination, never a chosen
   assert.match(read('assets/js/admin.js'), /window\.MZActiveAuth\.store\(d\)/);
   assert.match(read('dashboard.html'), /window\.MZActiveAuth\.store\(data\)/);
   assert.match(read('dashboard.html'), /window\.MZActiveAuth\.destination\(access\)/);
-  assert.match(read('dashboard.html'), /access\.account_type==='member'&&window\.MZActiveAuth\.isWorkoutId\(workout\)/);
+  assert.match(read('dashboard.html'), /const canUseAthlete=access\.account_type==='member'\|\|access\.can_use_athlete_workspace===true;/);
+  assert.match(read('dashboard.html'), /canUseAthlete&&window\.MZActiveAuth\.isWorkoutId\(workout\)/);
   assert.match(read('providers.html'), /window\.MZActiveAuth\.store\(data\)/);
   assert.match(read('providers.html'), /window\.MZActiveAuth\.destination\(access\)/);
 });
