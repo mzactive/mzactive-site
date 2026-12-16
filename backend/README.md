@@ -61,13 +61,13 @@ and analytics snapshots. Add the cron trigger in the deployment configuration, n
 
 The repository includes `wrangler.preview.toml` and `wrangler.production.toml`. Both hourly cron
 configs call the Worker scheduled export. Preview writes remain disabled in the Preview config.
-Production configuration contains the live D1 binding ID as reference only; `npm run preflight -- production`
-hard-blocks deployment until an owner explicitly reviews and enables it. Do not deploy from this branch.
+Production configuration pins the reviewed live Worker and D1 binding. `npm run preflight -- production`
+blocks by default and passes only for an explicitly authorized, clean checkout at the exact approved full Git SHA.
 
 - Run `npm run preflight -- preview` after setting a dedicated Preview D1 database ID.
 - Run `npm run preview:local` for an authenticated-free local preview.
 - Run `npm run deploy:preview` only after Cloudflare credentials and the Preview database are configured.
-- `npm run deploy:production` intentionally blocks deployment and requires explicit owner approval.
+- `npm run deploy:production` is preflight only. After owner approval, set `MZACTIVE_PRODUCTION_RELEASE=approved` and `MZACTIVE_PRODUCTION_COMMIT` to the exact approved full SHA for that invocation. Do not use a rolling branch name or auto-compute approval from an arbitrary checkout. Follow [the staged release checklist](SIGNUP_ONBOARDING_ROLLOUT.md); this command never migrates or deploys.
 
 The D1 primary is in APAC with read replication disabled. It is not hosted in Qatar. Booking handoff details are also sent to WhatsApp/Meta after the booking is saved.
 
