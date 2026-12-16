@@ -19,6 +19,7 @@ test('an existing athlete email can register a separate Pacer profile and open i
       },
       'POST /api/auth/login': json({ token: 'fixture-member-token', account_type: 'member', dashboard_path: '/dashboard.html' }),
       'GET /api/pacer/profile': json({ profile }),
+      'GET /api/pacer/profile/gallery': json({ photos: [] }),
     },
   });
 
@@ -41,6 +42,7 @@ test('the Pacer entry uses the owned pending profile even when the primary accou
   const mock = await installApiMock(page, { overrides: {
     'GET /api/me/access': json({ account_type: 'member', dashboard_path: '/dashboard.html' }),
     'GET /api/pacer/profile': json({ profile }),
+    'GET /api/pacer/profile/gallery': json({ photos: [] }),
   } });
   await page.goto(entry);
   await expect(page).toHaveURL(/\/pacer-dashboard\.html$/);

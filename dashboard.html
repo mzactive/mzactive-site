@@ -208,6 +208,17 @@
           </nav>
           <p id="athleteProfileStatus" class="muted" role="status" aria-live="polite"></p>
         </section>
+        <p id="coachWorkspaceLink" hidden><a class="btn secondary" href="/dashboard.html" data-en="Switch to coach workspace" data-ar="انتقل إلى مساحة المدرب">Switch to coach workspace</a></p>
+        <details id="coachApplication" class="panel">
+          <summary data-en="Become a coach with this account" data-ar="انضم كمدرب بنفس الحساب">Become a coach with this account</summary>
+          <form id="coachApplicationForm" class="form-grid">
+            <p data-en="Use your current email and password. Your coach profile starts as a private draft. You can return to your athlete workspace at any time." data-ar="استخدم بريدك وكلمة مرورك الحاليين. يبدأ ملفك كمدرب كمسودة خاصة. يمكنك العودة إلى مساحة الرياضي في أي وقت.">Use your current email and password. Your coach profile starts as a private draft, and your sign-in will open the coach profile editor.</p>
+            <div class="field"><label for="coachApplicationName" data-en="Coach display name" data-ar="اسم المدرب الظاهر">Coach display name</label><input id="coachApplicationName" name="display_name" maxlength="100" autocomplete="name" required></div>
+            <label><input name="consent" type="checkbox" required> <span data-en="I agree to start a coach profile on this account." data-ar="أوافق على بدء ملف مدرب في هذا الحساب.">I agree to start a coach profile on this account.</span></label>
+            <button type="submit" data-en="Start coach profile" data-ar="ابدأ ملف المدرب">Start coach profile</button>
+            <p id="coachApplicationNotice" role="status" aria-live="polite"></p>
+          </form>
+        </details>
         <div id="athleteAboutPanel" data-athlete-panel="about" hidden><div class="panel form-grid"><h3 data-en="About you" data-ar="نبذة عنك">About you</h3><p><strong data-en="Sports" data-ar="الرياضات">Sports</strong>: <span id="athleteAboutSports"></span></p><p><strong data-en="Experience level" data-ar="مستوى الخبرة">Experience level</strong>: <span id="athleteAboutLevel"></span></p><p><strong data-en="Privacy" data-ar="الخصوصية">Privacy</strong>: <span id="athleteAboutShare"></span></p></div></div>
         <div id="athleteProgramsPanel" data-athlete-panel="programs"><form id="joinTeamForm" class="panel form-row"><div class="field"><label for="joinCode" data-en="Team code" data-ar="رمز الفريق">Team code</label><input id="joinCode" name="join_code" maxlength="24" autocomplete="off" required></div><div class="field"><label for="joinName" data-en="Name shown to your team" data-ar="الاسم الظاهر للفريق">Name shown to your team</label><input id="joinName" name="display_name" maxlength="80" required></div><button data-en="Join team" data-ar="انضم للفريق">Join team</button></form><div id="athleteProgramHistory"></div><div id="memberTeams" class="cards"></div></div>
         <div id="athleteCommunityPanel" data-athlete-panel="community" hidden><div class="panel"><h3 data-en="Your sports community" data-ar="مجتمعك الرياضي">Your sports community</h3><p class="muted" data-en="Share your journey, join groups and follow challenges with other athletes." data-ar="شارك رحلتك وانضم إلى المجموعات والتحديات مع رياضيين آخرين.">Share your journey, join groups and follow challenges with other athletes.</p><a class="btn" href="community.html" data-en="Open community ↗" data-ar="افتح المجتمع ↗">Open community ↗</a></div></div>
@@ -292,7 +303,8 @@
         actions.append(reuse,resend);week.append(actions);
       }athlete.append(week)}details.append(athlete)}host.append(details)}
     document.addEventListener('mzactive:athlete-log-updated',event=>{if(event.detail?.role==='member')renderProgramHistory(event.detail.programs||[],false)});
-    async function loadDashboard(){notice(w().pleaseWait);const data=await api('/api/dashboard');window.mzStudioDashboard=data;document.body.classList.toggle('athlete-workspace',data.role==='member');setSignedIn(true);const admin=data.role==='admin',coach=data.role==='provider';$('coachPanel').classList.toggle('hidden',!coach&&!admin);$('memberPanel').classList.toggle('hidden',data.role!=='member');$('roleLabel').textContent=admin?w().admin:coach?w().coach:w().member;$('welcome').textContent=admin?w().adminWelcome:coach?w().coachWelcome:w().memberWelcome;$('teamsHeading').textContent=admin?w().allTeams:w().coachTeamsTitle||'Your teams';$('coachProfilePanel').classList.toggle('hidden',admin);$('myProfilePanel').classList.toggle('hidden',!coach);$('whatsappTrainingForm').classList.toggle('hidden',admin);$('writeProgramJump').classList.toggle('hidden',!coach);$('editCoachProfile').classList.toggle('hidden',!coach);$('coachBlogDetails').classList.toggle('hidden',!coach);$('coachAiPanel').classList.toggle('hidden',!coach);$('coachBlogForm').classList.toggle('hidden',!coach);$('coachAssignment').classList.toggle('hidden',!admin);$('teamCoach').required=admin;$('teamHelp').textContent=admin?w().adminTeamHelp:w().coachTeamHelp;if(admin){const select=$('teamCoach');select.replaceChildren();for(const person of data.coaches||[]){const option=document.createElement('option');option.value=person.user_id;option.textContent=person.display_name;select.append(option)}$('createTeamForm').querySelector('button').disabled=!(data.coaches||[]).length}if(coach){populateProgramTargets(data.teams);renderProgramHistory(data.programs||[],true)}if(data.role==='member')renderProgramHistory(data.programs||[],false);const target=$(coach||admin?'coachTeams':'memberTeams');target.replaceChildren();for(const team of data.teams||[])target.append(coach||admin?renderCoachTeam(team):renderMemberTeam(team));if((coach||admin)&&!(data.teams||[]).length)target.append(node('div','empty',admin?w().noAdminTeams:w().createTeam));if(data.role==='member'&&!(data.teams||[]).length)target.append(node('div','empty',w().noTeams));if(coach){await loadCoachProfileLink();await loadCoachBlogPosts()}notice('');document.dispatchEvent(new CustomEvent('mzactive:dashboard-loaded',{detail:data}));return data}
+    async function loadDashboard(){notice(w().pleaseWait);const workspace=new URLSearchParams(location.search).get('workspace')==='athlete'?'?workspace=athlete':'';
+      const data=await api('/api/dashboard'+workspace);window.mzStudioDashboard=data;document.body.classList.toggle('athlete-workspace',data.role==='member');setSignedIn(true);const admin=data.role==='admin',coach=data.role==='provider';$('coachPanel').classList.toggle('hidden',!coach&&!admin);$('memberPanel').classList.toggle('hidden',data.role!=='member');$('roleLabel').textContent=admin?w().admin:coach?w().coach:w().member;$('welcome').textContent=admin?w().adminWelcome:coach?w().coachWelcome:w().memberWelcome;$('teamsHeading').textContent=admin?w().allTeams:w().coachTeamsTitle||'Your teams';$('coachProfilePanel').classList.toggle('hidden',admin);$('myProfilePanel').classList.toggle('hidden',!coach);$('whatsappTrainingForm').classList.toggle('hidden',admin);$('writeProgramJump').classList.toggle('hidden',!coach);$('editCoachProfile').classList.toggle('hidden',!coach);$('coachBlogDetails').classList.toggle('hidden',!coach);$('coachAiPanel').classList.toggle('hidden',!coach);$('coachBlogForm').classList.toggle('hidden',!coach);$('coachAssignment').classList.toggle('hidden',!admin);$('teamCoach').required=admin;$('teamHelp').textContent=admin?w().adminTeamHelp:w().coachTeamHelp;if(admin){const select=$('teamCoach');select.replaceChildren();for(const person of data.coaches||[]){const option=document.createElement('option');option.value=person.user_id;option.textContent=person.display_name;select.append(option)}$('createTeamForm').querySelector('button').disabled=!(data.coaches||[]).length}if(coach){populateProgramTargets(data.teams);renderProgramHistory(data.programs||[],true)}if(data.role==='member')renderProgramHistory(data.programs||[],false);const target=$(coach||admin?'coachTeams':'memberTeams');target.replaceChildren();for(const team of data.teams||[])target.append(coach||admin?renderCoachTeam(team):renderMemberTeam(team));if((coach||admin)&&!(data.teams||[]).length)target.append(node('div','empty',admin?w().noAdminTeams:w().createTeam));if(data.role==='member'&&!(data.teams||[]).length)target.append(node('div','empty',w().noTeams));if(coach){await loadCoachProfileLink();await loadCoachBlogPosts()}notice('');document.dispatchEvent(new CustomEvent('mzactive:dashboard-loaded',{detail:data}));return data}
     function renderProgramProgress(team,coach){
       const root=node('section','program-progress');root.append(node('h4','subhead',w().programTitle));
       const programs=[...(team.programs||[])].sort((a,b)=>a.week_start.localeCompare(b.week_start));
@@ -363,6 +375,23 @@
         await start();
       }catch(error){if(['account_unavailable','provider_removed_by_owner'].includes(error.message)){notice(lang==='ar'?'لا يمكن فتح هذا الحساب حالياً. تواصل مع إدارة MZActive للمساعدة.':'This account is currently unavailable. Contact MZActive support for help.');return}notice(error.message==='invalid_credentials'?(lang==='ar'?'بيانات الدخول غير صحيحة.':'Email or password is incorrect.'):error.message)}
       finally{loginBusy=false;submit.disabled=false}
+    });
+
+    $('coachApplicationForm').addEventListener('submit',async event=>{
+      event.preventDefault();const form=event.currentTarget, submit=form.querySelector('button[type="submit"]');
+      if(submit.disabled)return;
+      const session=token();if(!session)return;
+      submit.disabled=true;$('coachApplicationNotice').textContent='';
+      try{
+        const fields=new FormData(form);
+        await api('/api/me/coach-application',{method:'POST',body:JSON.stringify({display_name:fields.get('display_name'),consent:fields.get('consent')==='on'})});
+        if(token()===session)location.assign('/providers.html?edit=1#provider-portal');
+      }catch(error){
+        if(token()!==session)return;
+        $('coachApplicationNotice').textContent=error.message==='coach_application_unavailable'
+          ? (lang==='ar'?'تعذر إضافة ملف مدرب. إن كان لديك ملف مدرب أو مرافق، افتح صفحتك الحالية من القائمة.':'A coach profile could not be added. If you already have a coach or pacer profile, open it from your account menu.')
+          : (lang==='ar'?'تعذر بدء ملف المدرب. حاول مجدداً.':'Could not start your coach profile. Try again.');
+      }finally{submit.disabled=false}
     });
 
     $('registerForm').addEventListener('submit',async event=>{event.preventDefault();const form=new FormData(event.currentTarget);try{const response=await fetch(API+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({account_type:'member',display_name:form.get('display_name'),email:form.get('email'),password:form.get('password'),consent:form.get('consent')==='on'})}),data=await response.json();if(!response.ok)throw Error(data.error||w().failed);window.MZActiveAuth.store(data);if(new URLSearchParams(location.search).get('next')==='/community.html'){await start();return}window.MZActiveAccountMenu?.refresh();currentName=form.get('display_name');await loadDashboard()}catch(error){if(error.message==='account_already_exists_or_storage_error'){
@@ -455,14 +484,21 @@
         const params=new URLSearchParams(location.search), workout=params.get('workout'), program=params.get('program');
         if(params.get('next')==='/coach-profile-builder.html'&&access.account_type==='provider'){location.replace('/coach-profile-builder.html');return}
         if(params.get('next')==='/providers.html'&&access.account_type==='provider'){location.replace(params.get('momo')==='onboarding'?'/providers.html?edit=1&momo=onboarding#provider-portal':'/providers.html?edit=1#provider-portal');return}
-        if(destination!=='/dashboard.html'){location.replace(destination);return}
-        if(access.account_type==='member'&&window.MZActiveAuth.isWorkoutId(workout)){location.replace('/athlete-studio.html?workout='+encodeURIComponent(workout));return}
-        if(access.account_type==='member'&&params.get('legacy')!=='1'&&window.MZActiveAuth.isWorkoutId(program)&&['#loginForm','#athleteProgramHistory',''].includes(location.hash)){location.replace('/athlete-studio.html?program='+encodeURIComponent(program));return}
+        const canUseAthlete=access.account_type==='member'||access.can_use_athlete_workspace===true;
+        const athleteRequested=params.get('workspace')==='athlete'&&canUseAthlete;
+        if(canUseAthlete&&window.MZActiveAuth.isWorkoutId(workout)){location.replace('/athlete-studio.html?workout='+encodeURIComponent(workout));return}
+        if(canUseAthlete&&params.get('legacy')!=='1'&&window.MZActiveAuth.isWorkoutId(program)&&['#loginForm','#athleteProgramHistory',''].includes(location.hash)){location.replace('/athlete-studio.html?program='+encodeURIComponent(program));return}
         const next=params.get('next');
         if(next==='/community.html'&&access.account_type==='member'){location.replace(next);return}
+        if(destination!=='/dashboard.html'&&!athleteRequested){location.replace(destination);return}
         if(next==='/ai-coach.html'){location.replace(next);return}
-        if(await openCoachStudio(access))return;
+        if(!athleteRequested&&await openCoachStudio(access))return;
+        $('coachWorkspaceLink').hidden=!(athleteRequested&&access.account_type==='provider');
+        $('coachApplication').hidden=access.account_type!=='member';
         window.MZActiveAccountMenu?.refresh();await loadDashboard();
+        if(access.account_type==='member'&&['/providers.html','/coach-profile-builder.html'].includes(next)){
+          const application=$('coachApplication');application.open=true;application.scrollIntoView({block:'start'});
+        }
       }catch(error){
         if(error.status===401){clearCurrentSession(current);setSignedIn(false);notice(lang==='ar'?'انتهت صلاحية جلستك. سجّل الدخول.':'Your session expired. Please sign in.')}
         else{checkingSession(true);notice('')}

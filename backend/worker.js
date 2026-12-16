@@ -1975,6 +1975,7 @@ async function prepareMomoCoachDrafts(env, scheduledTime) {
 // A saved private draft, hidden account or moderation hold always takes priority.
 const MOMO_PUBLICATION_ELIGIBILITY = `
   p.provider_type IN ('coach','bodybuilding_coach') AND p.status IN ('pending','approved')
+  AND (p.retains_athlete_workspace=0 OR p.status='approved')
   AND p.submission_state='submitted' AND COALESCE(p.review_note,'')=''
   AND trim(p.display_name) NOT IN ('','Coach profile') AND p.profile_photo_bytes IS NOT NULL
   AND (SELECT COUNT(DISTINCT value) FROM json_each(CASE WHEN json_valid(p.public_fields_json) THEN p.public_fields_json ELSE '[]' END)
@@ -3083,9 +3084,33 @@ async function manageGallery(slot, request, env) {
   return reply(request, env, { status: selfService ? p.status : "pending_review", updated_at: now });
 }
 
+// Existing athletes may start a private coach profile after shared sign-in.
+async function startCoachApplication(request, env, user) {
+  if (user.role !== "provider" || (await managementAccess(env, user)).management.enabled) {
+    return reply(request, env, { error: "forbidden" }, 403);
+  }
+  if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
+  const body = await readJson(request);
+  const name = text(body?.display_name, 100);
+  if (!name || body.consent !== true) return reply(request, env, { error: "invalid_registration" }, 400);
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare(`INSERT INTO provider_profiles
+    (id,user_id,provider_type,display_name,country,city,specialties_json,languages_json,bio,experience_years,
+     indicative_rate_qar,whatsapp_number,whatsapp_public,social_links_json,status,submission_state,updated_at,created_at,retains_athlete_workspace)
+    SELECT ?,u.id,'coach',?,'Qatar','','[]','[]','Profile awaiting completion by the provider.',0,
+      NULL,NULL,0,'[]','pending','draft',?,?,1
+    FROM users u WHERE u.id=? AND u.role='provider'
+      AND (u.account_status IS NULL OR u.account_status='active')
+      AND NOT EXISTS(SELECT 1 FROM provider_profiles p WHERE p.user_id=u.id)
+      AND NOT EXISTS(SELECT 1 FROM pacer_profiles p WHERE p.user_id=u.id)`)
+    .bind(randomId(), name, now, now, user.id).run();
+  if (!result.meta?.changes) return reply(request, env, { error: "coach_application_unavailable" }, 409);
+  return reply(request, env, { status: "pending", submission_state: "draft" }, 201);
+}
+
 async function saveProfile(request, env, user) {
   if (!await collectionEnabled(env)) return reply(request, env, { error: "intake_paused" }, 503);
-  const existing = await env.DB.prepare(`SELECT status,review_note,program_durations_json,provider_type,qualifications,services_json, profile_photo_bytes IS NOT NULL AS has_photo,
+  const existing = await env.DB.prepare(`SELECT status,review_note,program_durations_json,provider_type,qualifications,services_json,retains_athlete_workspace, profile_photo_bytes IS NOT NULL AS has_photo,
     certificate_name,certificate_issuer,certificate_number,license_number,license_issuer,license_country,license_expires_on,license_status,
     submission_state,submitted_at,pacer_details_json,updated_at
     FROM provider_profiles WHERE user_id=?`).bind(user.id).first();
@@ -3097,7 +3122,8 @@ async function saveProfile(request, env, user) {
   const submissionState = savingDraft ? "draft" : "submitted";
   const submittedAt = savingDraft ? (existing?.submitted_at || null) : (existing?.submitted_at || new Date().toISOString());
   const type = professionalType(body?.provider_type);
-  const selfPublish = body?.action === "publish" && ["coach", "bodybuilding_coach", "physiotherapist", "sports_massage_therapist"].includes(type);
+  const needsManualApproval = existing?.retains_athlete_workspace === 1 && (existing.status !== "approved" || existing.provider_type !== type);
+  const selfPublish = !needsManualApproval && body?.action === "publish" && ["coach", "bodybuilding_coach", "physiotherapist", "sports_massage_therapist"].includes(type);
   if (selfPublish && (!existing?.has_photo || !cleanPublicFields(body.public_fields || DEFAULT_PUBLIC_FIELDS).includes("profile_photo"))) {
     return reply(request, env, { error: "profile_photo_required" }, 422);
   }
@@ -3148,7 +3174,7 @@ async function saveProfile(request, env, user) {
   const typeChanged = Boolean(existing && existing.provider_type && existing.provider_type !== type);
   const licensedNeedsReview = LICENSED_PROVIDER_TYPES.includes(type) && existing?.license_status !== "verified";
   const reReview = Boolean(existing && (credentialsChanged || typeChanged || licensedNeedsReview || pacerDetailsChanged));
-  const autoApproveCoach = env.MOMO_AUTO_APPROVE_COACHES === "true"
+  const autoApproveCoach = !needsManualApproval && env.MOMO_AUTO_APPROVE_COACHES === "true"
     && !savingDraft && existing?.status === "pending" && existing.provider_type === type
     && ["coach", "bodybuilding_coach"].includes(type)
     && existing.has_photo && publicFields.includes("profile_photo")
@@ -3262,8 +3288,8 @@ async function isApprovedCoach(env, user) {
 
 async function isMemberAccount(env, user) {
   if (user.role !== "provider") return false;
-  const profile = await env.DB.prepare("SELECT id FROM provider_profiles WHERE user_id=?").bind(user.id).first();
-  return !profile;
+  const profile = await env.DB.prepare("SELECT id,retains_athlete_workspace FROM provider_profiles WHERE user_id=?").bind(user.id).first();
+  return !profile || profile.retains_athlete_workspace === 1;
 }
 
 async function hasManagementPermission(env, user, code) {
@@ -3500,13 +3526,14 @@ async function managementAccess(env, user) {
   } else if (await isApprovedCoach(env, user)) {
     accountType = "provider";
     dashboardPath = "/dashboard.html";
-  } else if (user.role === "provider" && !await isMemberAccount(env, user)) {
+  } else if (user.role === "provider" && await env.DB.prepare("SELECT id FROM provider_profiles WHERE user_id=?").bind(user.id).first()) {
     accountType = "provider";
     dashboardPath = "/providers.html";
   }
   return {
     user: { id: user.id, email: user.email, role: user.role },
     account_type: accountType,
+    can_use_athlete_workspace: accountType === "member" || (accountType === "provider" && await isMemberAccount(env, user)),
     super_admin: superAdmin,
     account_status: user.account_status || "active",
     dashboard_path: dashboardPath,
@@ -3519,6 +3546,7 @@ async function managementAccess(env, user) {
 
 async function dashboardOverview(request, env, user) {
   let teams, dashboardRole, coaches = [];
+  const athleteRequested = new URL(request.url).searchParams.get("workspace") === "athlete";
   if (isSuperAdmin(user)) {
     dashboardRole = "admin";
     const rows = await env.DB.prepare(`SELECT t.id,t.name,t.join_code,t.created_at,p.display_name AS coach_name,COUNT(m.user_id) AS member_count
@@ -3529,7 +3557,7 @@ async function dashboardOverview(request, env, user) {
     const coachRows = await env.DB.prepare(`SELECT u.id AS user_id,p.display_name FROM provider_profiles p
       JOIN users u ON u.id=p.user_id WHERE p.status='approved' ORDER BY p.display_name LIMIT 200`).all();
     coaches = coachRows.results || [];
-  } else if (await isApprovedCoach(env, user)) {
+  } else if (!athleteRequested && await isApprovedCoach(env, user)) {
     dashboardRole = "provider";
     const rows = await env.DB.prepare(`SELECT t.id,t.name,t.join_code,t.created_at,COUNT(m.user_id) AS member_count
       FROM training_teams t LEFT JOIN training_team_members m ON m.team_id=t.id
@@ -6432,6 +6460,11 @@ export default {
         AND coach_profile_id IN (SELECT id FROM provider_profiles WHERE user_id=?)`)
         .bind(status, new Date().toISOString(), ownerContactState[1], user.id).run();
       return result.meta?.changes ? reply(request, env, { updated: true, status }) : reply(request, env, { error: "contact_not_found" }, 404);
+    }
+    if (request.method === "POST" && url.pathname === "/api/me/coach-application") {
+      const user = await currentUser(request, env);
+      if (!user) return reply(request, env, { error: "unauthorized" }, 401);
+      return startCoachApplication(request, env, user);
     }
     if ((request.method === "GET" || request.method === "PUT") && url.pathname === "/api/me/profile") {
       const user = await currentUser(request, env);
