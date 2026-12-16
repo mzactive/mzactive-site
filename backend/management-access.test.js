@@ -159,3 +159,41 @@ test('management grants are explicit, scoped and cannot be self-assigned', async
     db.close();
   }
 });
+
+
+test('shared athlete identity gets a private coach draft without losing athlete access or acquiring approval', async () => {
+  const { db, env } = makeEnv();
+  try {
+    env.MOMO_AUTO_APPROVE_COACHES = 'true';
+    const { member, admin, coach } = await accounts(env);
+    const request = { display_name: 'Fixture Coach', consent: true, email: 'ignored@example.test', status: 'approved' };
+    await call(env, 'me/coach-application', 'POST', request, undefined, 401);
+    await call(env, 'me/coach-application', 'POST', request, admin.token, 403);
+    await call(env, 'me/coach-application', 'POST', request, coach.token, 409);
+    await call(env, 'me/coach-application', 'POST', {...request,consent:false}, member.token, 400);
+    await call(env, 'me/coach-application', 'POST', request, member.token, 201);
+    await call(env, 'me/coach-application', 'POST', request, member.token, 409);
+    const draft = db.prepare('SELECT id,status,submission_state,retains_athlete_workspace FROM provider_profiles WHERE user_id=?').get(member.user.id);
+    assert.equal(draft.status,'pending');
+    assert.equal(draft.submission_state,'draft');
+    assert.equal(draft.retains_athlete_workspace,1);
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM users').get().count,3);
+    const access = await call(env, 'me/access', 'GET', undefined, member.token);
+    assert.equal(access.user.id,member.user.id);
+    assert.equal(access.account_type,'provider');
+    assert.equal(access.dashboard_path,'/providers.html');
+    assert.equal(access.can_use_athlete_workspace,true);
+    assert.equal((await call(env,'dashboard?workspace=athlete','GET',undefined,member.token)).role,'member');
+    assert.equal((await call(env,'dashboard','GET',undefined,member.token)).role,'member');
+    db.prepare("UPDATE provider_profiles SET profile_photo_bytes=? WHERE id=?").run(Buffer.from('fixture-photo'), draft.id);
+    const submission = await call(env,'me/profile','PUT',{provider_type:'coach',display_name:'Fixture Coach',action:'publish',bio:'Fixture bio',program_durations:[1],specialties:['running'],public_fields:['profile_photo']},member.token);
+    assert.equal(submission.status,'pending_review');
+    assert.equal(submission.submission_state,'submitted');
+    // Simulate staff approval without sending approval email or altering real accounts.
+    db.prepare("UPDATE provider_profiles SET status='approved' WHERE id=?").run(draft.id);
+    assert.equal((await call(env,'dashboard','GET',undefined,member.token)).role,'provider');
+    assert.equal((await call(env,'dashboard?workspace=athlete','GET',undefined,member.token)).role,'member');
+    const signedIn = await call(env,'auth/login','POST',{email:'member@example.test',password});
+    assert.equal(signedIn.user.id,member.user.id);
+  } finally { db.close(); }
+});
