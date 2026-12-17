@@ -634,7 +634,7 @@ function openWeekPdf(a){
   prepare();
  };}
  if(version.options.length>1)d.append(field(T('Include','المحتوى'),version));
- d.append(count,info,controls,status,historyStatus,contactArea);version.onchange=prepare;
+ d.append(count,info,controls,status,historyStatus);if(!a)d.append(contactArea);version.onchange=prepare;
  openDialog(d);prepare();
 }
 function openDraftDayAction(id){
