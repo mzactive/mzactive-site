@@ -333,7 +333,7 @@ test('unsupported share uses a downloadable Arabic PDF rather than opening a tex
  await expect(d.getByRole('status')).toContainText('مشاركة الملفات غير متاحة');
  const [downloaded]=await Promise.all([page.waitForEvent('download'),d.getByRole('button',{name:'تنزيل PDF'}).click()]);
  expect(downloaded.suggestedFilename()).toMatch(/\.pdf$/);
- await expect(d.getByRole('status')).toContainText('أرفقه كمستند');
+ await expect(d.getByRole('status')).toContainText('أرفق ملف PDF كمستند');
  assertOfflineSafe(mock);
 });
 
