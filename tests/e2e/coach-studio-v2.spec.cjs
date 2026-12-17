@@ -297,7 +297,6 @@ test('Arabic Isak starter is editable and a storage failure keeps the editor ope
  expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);
  assertOfflineSafe(mock);
 });
-
 test('Coach Studio shares the selected training week as a real PDF without a delivery request',async({page})=>{
  await page.addInitScript(()=>{
   Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.length===1&&files[0].type==='application/pdf'});
@@ -335,5 +334,24 @@ test('unsupported share uses a downloadable Arabic PDF rather than opening a tex
  const [downloaded]=await Promise.all([page.waitForEvent('download'),d.getByRole('button',{name:'تنزيل PDF'}).click()]);
  expect(downloaded.suggestedFilename()).toMatch(/\.pdf$/);
  await expect(d.getByRole('status')).toContainText('أرفقه كمستند');
+ assertOfflineSafe(mock);
+});
+
+test('Private Planning sends a PDF to an athlete without any MZActive account or connection',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.length===1&&files[0].type==='application/pdf'});
+  Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.privatePdf={type:data.files[0].type,keys:Object.keys(data),signature:await data.files[0].slice(0,8).text()};}});
+ });
+ const mock=await open(page,{athleteConnections:[]});
+ await expect(page.locator('#athleteSelect option')).toHaveCount(1);
+ await create(page);
+ await page.getByRole('button',{name:'WhatsApp PDF',exact:true}).click();
+ const d=page.locator('#dialog');
+ await expect(d.getByText(/recipient does not need an MZActive account/i)).toBeVisible();
+ await d.getByLabel('Athlete name (optional)').fill('Private client (synthetic)');
+ await d.getByRole('button',{name:'Share PDF via WhatsApp'}).click();
+ await expect(d.getByRole('status')).toContainText('cannot confirm delivery');
+ expect(await page.evaluate(()=>window.privatePdf)).toEqual({type:'application/pdf',keys:['files'],signature:'%PDF-1.4'});
+ expect(mock.calls.filter(c=>c.method==='POST'&&c.path.startsWith('/api/dashboard/programs'))).toHaveLength(0);
  assertOfflineSafe(mock);
 });
