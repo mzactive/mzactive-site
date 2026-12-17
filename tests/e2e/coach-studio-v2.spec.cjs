@@ -355,3 +355,76 @@ test('Private Planning sends a PDF to an athlete without any MZActive account or
  expect(mock.calls.filter(c=>c.method==='POST'&&c.path.startsWith('/api/dashboard/programs'))).toHaveLength(0);
  assertOfflineSafe(mock);
 });
+
+test('PDF history preserves exact private-plan bytes, keeps changed versions, and isolates coach accounts',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+  Object.defineProperty(navigator,'share',{configurable:true,value:async ({files})=>{
+   window.shareHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await files[0].arrayBuffer()))];
+  }});
+ });
+ const mock=await open(page,{athleteConnections:[]});
+ await expect(page.locator('#athleteSelect option')).toHaveCount(1);
+ const d=page.locator('#dialog'), history=page.getByRole('button',{name:'PDF history',exact:true});
+ const close=()=>d.getByRole('button',{name:'Close',exact:true}).click();
+ const name=()=>d.getByLabel('Athlete name (optional)').fill('Private client');
+ const pdf=()=>page.getByRole('button',{name:'WhatsApp PDF',exact:true}).click();
+ await create(page);await pdf();await name();
+ await d.getByRole('button',{name:'Save a copy',exact:true}).click();
+ await expect(d.getByText('Exact copy saved in PDF history on this device.')).toBeVisible();
+ await d.getByRole('button',{name:'Share PDF via WhatsApp'}).click();
+ await expect(d.getByRole('status')).toContainText('cannot confirm delivery');
+ await expect.poll(()=>page.evaluate(async()=> (await window.MZACoachPdfHistory.list('e2e-coach'))[0]?.sharedAt||0)).toBeGreaterThan(0);
+ const shareHash=await page.evaluate(()=>window.shareHash);
+ await close();await history.click();
+ await expect(d.getByRole('heading',{name:'Private client'})).toHaveCount(1);
+ await expect(d.getByText('Send not confirmed')).toBeVisible();
+ await expect(d.getByText(/Handed to share menu/)).toBeVisible();
+ await d.getByRole('button',{name:'Mark as sent',exact:true}).click();
+ await expect(d.getByText(/Coach-marked sent/)).toBeVisible();
+ await page.reload();await history.click();
+ await expect(d.getByText(/Coach-marked sent/)).toBeVisible();
+ const replay=await page.evaluate(async()=>{
+  const [row]=await window.MZACoachPdfHistory.list('e2e-coach');
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',await row.pdf.arrayBuffer()))];
+ });
+ expect(replay).toEqual(shareHash);
+ const [download]=await Promise.all([page.waitForEvent('download'),d.getByRole('button',{name:'Download exact PDF'}).click()]);
+ expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+ await expect(d.getByText(/Download started/)).toBeVisible();
+ await d.getByRole('button',{name:'Undo sent mark'}).click();
+ await expect(d.getByText('Send not confirmed')).toBeVisible();
+ await close();
+ const day2=page.locator('#calendarGrid .day').nth(1);
+ await day2.getByRole('button',{name:'+ Workout',exact:true}).click();
+ await d.getByLabel('Coach instructions').fill('Easy recovery spin with a longer warmup');
+ await d.getByRole('button',{name:'Save workout'}).click();
+ await expect(d).toBeHidden();
+ await pdf();await name();
+ await d.getByRole('button',{name:'Save a copy',exact:true}).click();
+ await expect(d.getByText('Exact copy saved in PDF history on this device.')).toBeVisible();
+ await close();await history.click();
+ await expect(d.getByRole('heading',{name:'Private client'})).toHaveCount(2);
+ expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);assertOfflineSafe(mock);
+ const other=await open(page,{athleteConnections:[],overrides:{'GET /api/me/access':json({account_type:'provider',user:{id:'e2e-coach-2'}})}});
+ await history.click();
+ await expect(d.getByText('No PDF copies saved on this device yet.')).toBeVisible();
+ await expect(d.getByRole('heading',{name:'Private client'})).toHaveCount(0);
+ expect(other.calls.filter(c=>c.method!=='GET')).toHaveLength(0);assertOfflineSafe(other);
+});
+
+test('PDF history failure does not block downloading the private PDF',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(indexedDB,'open',{value:()=>{throw Error('denied');}});
+  Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+ });
+ const mock=await open(page,{athleteConnections:[]});
+ await expect(page.locator('#athleteSelect option')).toHaveCount(1);
+ await create(page);
+ await page.getByRole('button',{name:'WhatsApp PDF',exact:true}).click();
+ const d=page.locator('#dialog');
+ const [download]=await Promise.all([page.waitForEvent('download'),d.getByRole('button',{name:'Download PDF',exact:true}).click()]);
+ expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+ await expect(d.getByText(/could not save a history copy/)).toBeVisible();
+ expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);assertOfflineSafe(mock);
+});
