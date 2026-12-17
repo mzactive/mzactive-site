@@ -426,7 +426,7 @@ function openPdfHistory(){
  const region=node('div'), status=node('p',undefined,'muted');status.setAttribute('role','status');
  const active=()=>valid()&&owner===identity&&session===auth&&d.open&&region.isConnected;
  const local=T('Saved only in this browser for this coach. Clearing browser data can erase these copies. MZActive cannot verify WhatsApp sends or delivery.','تُحفظ النسخ لهذا المدرب في هذا المتصفح فقط. قد يؤدي مسح بيانات المتصفح إلى فقدانها. لا تتحقق MZActive من الإرسال أو التسليم عبر واتساب.');
- const when=t=>new Intl.DateTimeFormat(T('en-GB','ar-QA'),{dateStyle:'medium',timeStyle:'short'}).format(t);
+ const when=t=>new Intl.DateTimeFormat(T('en-GB','ar-QA'),{dateStyle:'medium',timeStyle:'medium'}).format(t);
  const unavailable=()=>{if(active())status.textContent=T('PDF history is unavailable in this browser.','سجل ملفات PDF غير متاح في هذا المتصفح.');};
  let updating=false;
  async function update(action){
@@ -449,7 +449,7 @@ function openPdfHistory(){
     row.downloadedAt?T('Download started','بدأ التنزيل')+' · '+when(row.downloadedAt):'',
     row.sentAt?T('Coach-marked sent','سجّل المدرب أنه أرسل الملف')+' · '+when(row.sentAt):T('Send not confirmed','لم يتم تأكيد الإرسال')
    ].filter(Boolean);
-   card.append(node('h3',title),node('p',row.week+' — '+shift(row.week,6)+' · '+(row.version==='draft'?T('Draft week','مسودة الأسبوع'):T('Published workouts','الحصص المنشورة'))));
+   card.append(node('h3',title),node('p',row.week+' — '+shift(row.week,6)+' · '+(row.version==='draft'?T('Draft week','مسودة الأسبوع'):T('Published workouts','الحصص المنشورة'))+' · '+T('Copy','النسخة')+' '+row.id.slice(0,8)));
    for(const item of actionStatus)card.append(node('p',item,'muted'));
    actions.append(btn(T('Download exact PDF','تنزيل ملف PDF نفسه'),()=>{
     if(!active())return;
