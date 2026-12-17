@@ -430,6 +430,7 @@ test('PDF history failure does not block downloading the private PDF',async({pag
 });
 
 test('private PDF opens selected saved WhatsApp contact by name without sending anything',async({page})=>{
+ const testNumber='12025550125', expectedChat='https://wa.me/'+testNumber;
  await page.addInitScript(()=>{
   Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
   window.open=(url,target)=>{
@@ -463,7 +464,7 @@ test('private PDF opens selected saved WhatsApp contact by name without sending 
  await expect(d.getByLabel('Athlete name (optional)')).toHaveValue('Renamed training contact');
  const [download]=await Promise.all([page.waitForEvent('download'),send.click()]);
  expect(download.suggestedFilename()).not.toContain('12025550125');
- expect(await page.evaluate(()=>window.openedChat)).toEqual({url:'about:blank',target:'_blank',chat:'https://wa.me/12025550125'});
+ expect(await page.evaluate(()=>window.openedChat)).toEqual({url:'about:blank',target:'_blank',chat:expectedChat});
  await expect(d.getByText(/Attach the PDF as a document and press Send/)).toBeVisible();
  await expect.poll(()=>page.evaluate(async()=> (await window.MZACoachPdfHistory.list('e2e-coach'))[0]?.downloadedAt||0)).toBeGreaterThan(0);
  expect(await page.evaluate(async()=>{
@@ -473,7 +474,7 @@ test('private PDF opens selected saved WhatsApp contact by name without sending 
  await page.evaluate(()=>window.open=()=>null);
  const [fallbackDownload]=await Promise.all([page.waitForEvent('download'),send.click()]);
  expect(fallbackDownload.suggestedFilename()).toMatch(/pdf$/);
- await expect(d.getByRole('link',{name:'Open the WhatsApp chat'})).toHaveAttribute('href','https://wa.me/12025550125');
+ await expect(d.getByRole('link',{name:'Open the WhatsApp chat'})).toHaveAttribute('href',expectedChat);
  await phone.fill('+12025550126');
  await expect(d.getByRole('link',{name:'Open the WhatsApp chat'})).toBeHidden();
  await saved.selectOption('+12025550125');
