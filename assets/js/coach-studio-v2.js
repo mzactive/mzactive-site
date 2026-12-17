@@ -416,7 +416,7 @@ for(const s of rows.filter(s=>s.date===date)){const p=parse(s),card=btn('',()=>v
 for(const s of d.sessions.filter(s=>s.date===date)){const card=btn('',()=>editWorkout(date,s),'workout');card.append(node('small',T(...(sports[s.sport]||sports.other))),node('b',s.title),node('small',workoutMeasure(s.km,s.minutes),'workout-measure'),node('small',T('Draft','مسودة')+' · '+(s.exercises||[]).length+' '+T('exercises','تمارين')));const group=node('div',undefined,'draft-workout');group.append(card);if(!d.pending){const quick=btn(T('Move / copy','نقل / نسخ'),()=>openDraftDayAction(s.id),'add');quick.setAttribute('aria-label',T('Move / copy: ','نقل / نسخ: ')+s.title);group.append(quick)}col.append(group)}
 const add=btn(T('+ Workout','+ حصة'),()=>editWorkout(date),'add');add.disabled=!!d.pending;const from=btn(T('From library','من المكتبة'),()=>openLibrary(date),'add');from.disabled=!!d.pending;col.append(add,from);if(clipboard&&!d.pending){const paste=btn(T('Paste','لصق'),()=>{if(d.sessions.length>=35){notice(T('Maximum 35 workouts per week.','الحد الأقصى 35 حصة أسبوعياً.'),true);return}d.sessions.push({...structuredClone(clipboard),id:crypto.randomUUID(),date});persist();render()},'add');col.append(paste)}grid.append(col)}
 host.append(grid);const legend=node('div',undefined,'legend');for(const [c,l] of [['',T('Draft','مسودة')],['published',T('Published','منشورة')],['complete',T('Completed','مكتملة')]]){const x=node('span');x.append(node('i',undefined,'dot '+c),document.createTextNode(l));legend.append(x)}host.append(legend);
-const actions=node('div',undefined,'controls');const library=btn(T('Add from library','أضف من المكتبة'),()=>openLibrary(week));library.disabled=!!d.pending;actions.append(library);const save=btn(T('Save week as template','حفظ الأسبوع كقالب'),()=>saveTemplate());save.disabled=!d.sessions.length||!!d.pending;const publish=btn(d.pending?T('Retry publishing','إعادة محاولة النشر'):T('Send to my athlete','إرسال إلى رياضيّي'),()=>publishDialog(),'primary');publish.disabled=!d.sessions.length||!a;const repeat=btn(T('Repeat draft week','تكرار مسودة الأسبوع'),repeatDraftWeek);repeat.disabled=!d.sessions.length||!!d.pending;actions.append(repeat,save);if(a)actions.append(publish);else{const send=btn(T('Send to my athlete','إرسال إلى رياضيّي'),()=>chooseProgramRecipient(d.sessions),'primary');send.disabled=!d.sessions.length||!connections.length;actions.append(send)}if(a||d.sessions.length){const pdf=btn(T('WhatsApp PDF','ملف PDF للواتساب'),()=>openWeekPdf(a));pdf.disabled=!(d.sessions.length||rows.some(s=>s.date>=week&&s.date<=shift(week,6)));actions.append(pdf)}actions.append(btn(T('PDF history','سجل ملفات PDF'),openPdfHistory));host.append(actions);
+const actions=node('div',undefined,'controls');const library=btn(T('Add from library','أضف من المكتبة'),()=>openLibrary(week));library.disabled=!!d.pending;actions.append(library);const save=btn(T('Save week as template','حفظ الأسبوع كقالب'),()=>saveTemplate());save.disabled=!d.sessions.length||!!d.pending;const publish=btn(d.pending?T('Retry publishing','إعادة محاولة النشر'):T('Send to my athlete','إرسال إلى رياضيّي'),()=>publishDialog(),'primary');publish.disabled=!d.sessions.length||!a;const repeat=btn(T('Repeat draft week','تكرار مسودة الأسبوع'),repeatDraftWeek);repeat.disabled=!d.sessions.length||!!d.pending;actions.append(repeat,save);if(a)actions.append(publish);else{const send=btn(T('Send to my athlete','إرسال إلى رياضيّي'),()=>chooseProgramRecipient(d.sessions),'primary');send.disabled=!d.sessions.length||!connections.length;actions.append(send)}if(a||d.sessions.length){const pdf=btn(T('WhatsApp PDF','ملف PDF للواتساب'),()=>openWeekPdf(a),!a?'primary':undefined);pdf.disabled=!(d.sessions.length||rows.some(s=>s.date>=week&&s.date<=shift(week,6)));actions.prepend(pdf)}actions.append(btn(T('PDF history','سجل ملفات PDF'),openPdfHistory));host.append(actions);
 if(d.pending)host.append(node('p',T('This draft was saved on the server but publishing did not complete. Retry; editing is locked to avoid duplicate programs.','حُفظت المسودة في الخادم لكن لم يكتمل النشر. أعد المحاولة؛ التعديل مقفل لتجنب التكرار.'),'info'));
 }
 function openPdfHistory(){
@@ -469,7 +469,7 @@ function openPdfHistory(){
 function openWeekPdf(a){
  if(!valid()||busy||libraryBusy||(athlete()?.id||'')!==(a?.id||''))return;
  const pdf=window.MZACoachWeekPdf, context=key(), start=week, end=shift(start,6), currentDraft=ownDraft().slice(), live=(a?published(a):[]).filter(w=>w.date>=start&&w.date<=end);
- const d=titleDialog(T('Training week PDF','ملف PDF لأسبوع التدريب')), recipient=input('text'), name=a?.athlete_name||T('Athlete','الرياضي');
+ const d=titleDialog(a?T('Training week PDF','ملف PDF لأسبوع التدريب'):T('Weekly PDF on WhatsApp','ملف الأسبوع عبر واتساب')), recipient=input('text'), name=a?.athlete_name||T('Athlete','الرياضي');
  const identity=owner, auth=session;
  const active=()=>valid()&&owner===identity&&session===auth&&status.isConnected&&d.open&&key()===context&&(athlete()?.id||'')===(a?.id||'');
  recipient.maxLength=80;
@@ -545,9 +545,10 @@ function openWeekPdf(a){
   const next=rows.filter(item=>item.phone!==number);
   if(next.length>=100){contactStatus.textContent=T('Remove a saved contact before adding another.','احذف جهة اتصال محفوظة قبل إضافة أخرى.');return;}
   if(!storeContacts([...next,{phone:number,label}])){
-   contactStatus.textContent=T('This browser could not save the contact. You can still open the chat.','تعذّر حفظ جهة الاتصال في هذا المتصفح. لا يزال بإمكانك فتح المحادثة.');return;
+   contactStatus.textContent=T('This browser could not save the contact. Use More PDF options to download the file.','تعذّر حفظ جهة الاتصال. استخدم خيارات PDF إضافية لتنزيل الملف.');return;
   }
   phone.value=number;labelField.value=label;refreshContacts(number);if(!a){recipient.value=label;prepare();}clearLink();
+  contactEditor.open=false;
   contactStatus.textContent=existing?T('Saved contact updated.','حُدّثت جهة الاتصال المحفوظة.'):T('Contact saved on this browser.','حُفظت جهة الاتصال في هذا المتصفح.');
  });
  const removeContact=btn(T('Remove saved contact','حذف جهة الاتصال المحفوظة'),()=>{
@@ -555,11 +556,11 @@ function openWeekPdf(a){
   if(!storeContacts(contacts().filter(item=>item.phone!==saved.value))){
    contactStatus.textContent=T('Could not remove the saved contact.','تعذّر حذف جهة الاتصال المحفوظة.');return;
   }
-  labelField.value=phone.value='';refreshContacts();syncContact();contactStatus.textContent=T('Saved contact removed.','حُذفت جهة الاتصال المحفوظة.');
+  labelField.value=phone.value=recipient.value='';refreshContacts();contactEditor.open=!contacts().length;prepare();contactStatus.textContent=T('Saved contact removed.','حُذفت جهة الاتصال المحفوظة.');
  });
- const downloadChat=btn(T('Download PDF & open WhatsApp chat','تنزيل PDF وفتح محادثة واتساب'),()=>{
+ const downloadChat=btn(T('Open WhatsApp & download PDF','فتح واتساب وتنزيل PDF'),()=>{
   const number=normalize(phone.value);
-  if(!active()||!file||!number)return;
+  if(!active()||!file||!number||saved.value!==number)return;
   clearLink();
   const url='https://wa.me/'+number.slice(1);
   try{
@@ -577,25 +578,35 @@ function openWeekPdf(a){
    fallback.href=url;fallback.hidden=false;
    contactStatus.textContent=T('Download started. Open the chat using the link below, attach the PDF as a document, then press Send.','بدأ التنزيل. افتح المحادثة من الرابط أدناه، وأرفق ملف PDF كمستند ثم اضغط إرسال.');
   }
- });
- function syncContact(){clearLink();downloadChat.disabled=!file||!normalize(phone.value);}
+ },'primary');
+ function syncContact(){
+  clearLink();const selectedContact=contacts().find(item=>item.phone===saved.value&&item.phone===normalize(phone.value));
+  downloadChat.disabled=!file||!selectedContact;
+  recipientCheck.textContent=selectedContact?T('To: ','إلى: ')+selectedContact.label+' · '+selectedContact.phone:'';
+ }
  saved.onchange=()=>{
   const chosen=contacts().find(item=>item.phone===saved.value);
   phone.value=chosen?.phone||'';labelField.value=chosen?.label||'';
   refreshContacts(chosen?.phone||'');
-  if(!a&&chosen){recipient.value=chosen.label;prepare();}
+  if(!a){recipient.value=chosen?.label||'';if(chosen)contactEditor.open=false;prepare();}
   contactStatus.textContent='';syncContact();
  };
  phone.oninput=()=>{
   if(saved.value&&saved.value!==normalize(phone.value))refreshContacts();
   contactStatus.textContent='';syncContact();
  };
- const contactArea=node('details'), contactButtons=node('div',undefined,'controls');contactArea.open=true;
- contactButtons.append(saveContact,removeContact,downloadChat);
- contactArea.append(node('summary',T('Open a specific WhatsApp chat','فتح محادثة واتساب محددة')),
-  node('p',T('Saved contacts stay in this browser for this coach. This option downloads the file and opens the chosen chat. Attach and send it in WhatsApp. The Share PDF button above does not use this number.','تبقى جهات الاتصال المحفوظة لهذا المدرب في هذا المتصفح. ينزّل هذا الخيار الملف ويفتح المحادثة المختارة. أرفق الملف وأرسله في واتساب. لا يستخدم زر مشاركة PDF أعلاه هذا الرقم.'),'info'),
-  field(T('Saved WhatsApp contacts','جهات اتصال واتساب المحفوظة'),saved),field(T('WhatsApp phone number','رقم هاتف واتساب'),phone),field(T('Athlete contact name','اسم الرياضي لدى جهة الاتصال'),labelField),
-  contactButtons,contactStatus,fallback);
+ const contactArea=node('div'), contactEditor=node('details'), contactButtons=node('div',undefined,'controls');
+ const recipientCheck=node('p',undefined,'muted');recipientCheck.setAttribute('aria-live','polite');
+ contactEditor.open=!contacts().length;
+ contactButtons.append(saveContact,removeContact);
+ contactEditor.append(node('summary',T('Add or edit an athlete','إضافة رياضي أو تعديله')),
+  node('p',T('Contacts are saved in this browser only. No athlete account needed.','تُحفظ جهات الاتصال في هذا المتصفح فقط. لا يحتاج الرياضي إلى حساب.'),'muted'),
+  field(T('Athlete contact name','اسم الرياضي لدى جهة الاتصال'),labelField),
+  field(T('WhatsApp phone number','رقم هاتف واتساب'),phone),contactButtons);
+ contactArea.append(field(T('Saved WhatsApp contacts','جهات اتصال واتساب المحفوظة'),saved),recipientCheck,contactEditor,
+  node('div',undefined,'controls'),node('p',T('In WhatsApp, attach the downloaded PDF as a document, then press Send. Nothing is sent automatically.','في واتساب، أرفق ملف PDF الذي نزّلته كمستند، ثم اضغط إرسال. لا يُرسل شيء تلقائياً.'),'info'),
+  contactStatus,fallback);
+ contactArea.querySelector(':scope > .controls').append(downloadChat);
  refreshContacts();syncContact();
  function prepare(){
   file=null;snapshot=null;syncContact();canShare=false;share.disabled=download.disabled=saveCopy.disabled=true;historyStatus.textContent='';
@@ -625,7 +636,7 @@ function openWeekPdf(a){
   }catch{status.textContent=T('Could not prepare this week’s PDF.','تعذّر تجهيز ملف PDF لهذا الأسبوع.');}
  }
  d.append(node('p',(a?name+' · ':'')+start+' — '+end));
- if(!a){d.append(field(T('Athlete name (optional)','اسم الرياضي (اختياري)'),recipient));recipient.onchange=()=>{
+ if(!a){recipient.onchange=()=>{
   const chosen=contacts().find(item=>item.phone===saved.value);
   if(chosen&&chosen.label!==recipient.value.trim()){
    phone.value=labelField.value='';refreshContacts();
@@ -634,7 +645,15 @@ function openWeekPdf(a){
   prepare();
  };}
  if(version.options.length>1)d.append(field(T('Include','المحتوى'),version));
- d.append(count,info,controls,status,historyStatus);if(!a)d.append(contactArea);version.onchange=prepare;
+ d.append(count);
+ if(a)d.append(info,controls,status,historyStatus);
+ else{
+  const more=node('details');
+  more.append(node('summary',T('More PDF options','خيارات PDF إضافية')),field(T('Athlete name (optional)','اسم الرياضي (اختياري)'),recipient),
+   info,controls,status,btn(T('PDF history','سجل ملفات PDF'),openPdfHistory));
+  d.append(contactArea,historyStatus,more);
+ }
+ version.onchange=prepare;
  openDialog(d);prepare();
 }
 function openDraftDayAction(id){
