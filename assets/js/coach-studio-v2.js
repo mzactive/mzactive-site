@@ -508,8 +508,97 @@ function openWeekPdf(a){
   }finally{sharing=false;share.disabled=!file||!canShare;version.disabled=false;recipient.disabled=false;}
  },'primary');
  controls.append(share,download,saveCopy);
+ const contactKey='mza-studio-whatsapp-contacts:'+identity;
+ const normalize=value=>{
+  const phone=value.trim().replace(/[\s().-]/g,'');
+  return /^\+[1-9]\d{7,14}$/.test(phone)?phone:'';
+ };
+ const saved=node('select'), phone=input('tel'), labelField=input('text'), contactStatus=node('p',undefined,'muted');
+ phone.maxLength=32;phone.autocomplete='off';phone.dir='ltr';phone.placeholder='+974 0000 0000';
+ labelField.maxLength=80;labelField.autocomplete='off';contactStatus.setAttribute('aria-live','polite');
+ const fallback=node('a',T('Open the WhatsApp chat','فتح محادثة واتساب'));fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.hidden=true;
+ const clearLink=()=>{fallback.hidden=true;fallback.removeAttribute('href');};
+ const phoneInvalid=()=>T('Enter the international number starting with + and the country code.','أدخل الرقم بالصيغة الدولية، بدءاً بـ + ثم رمز الدولة.');
+ function contacts(){
+  const rows=read(localStorage,contactKey,[]);
+  return Array.isArray(rows)?rows.filter(r=>typeof r?.phone==='string'&&normalize(r.phone)===r.phone&&typeof r?.label==='string'):[];
+ }
+ function refreshContacts(selectedPhone=''){
+  saved.replaceChildren(new Option(T('Choose a saved contact','اختر جهة اتصال محفوظة'),''));
+  for(const row of contacts().slice().sort((a,b)=>a.label.localeCompare(b.label)))saved.append(new Option((row.label||T('Unnamed contact','جهة اتصال بلا اسم'))+' · •••• '+row.phone.slice(-4),row.phone));
+  saved.value=selectedPhone;
+  removeContact.disabled=!saved.value;
+  saveContact.textContent=saved.value?T('Update athlete contact','تحديث بيانات التواصل مع الرياضي'):T('Add athlete','إضافة رياضي');
+ }
+ function storeContacts(rows){
+  try{localStorage.setItem(contactKey,JSON.stringify(rows));return true;}catch{return false;}
+ }
+ const saveContact=btn(T('Add athlete','إضافة رياضي'),()=>{
+  if(!active())return;
+  const number=normalize(phone.value);
+  if(!number){contactStatus.textContent=phoneInvalid();phone.focus();return;}
+  const rows=contacts(), existing=rows.find(item=>item.phone===number);
+  const label=labelField.value.trim()||(!a?recipient.value.trim():'');
+  if(!label||label.replace(/\D/g,'').length>=7){
+   contactStatus.textContent=T('Enter a name, not a phone number, for the athlete.','أدخل اسم الرياضي، لا رقم الهاتف.');labelField.focus();return;
+  }
+  const next=rows.filter(item=>item.phone!==number);
+  if(next.length>=100){contactStatus.textContent=T('Remove a saved contact before adding another.','احذف جهة اتصال محفوظة قبل إضافة أخرى.');return;}
+  if(!storeContacts([...next,{phone:number,label}])){
+   contactStatus.textContent=T('This browser could not save the contact. You can still open the chat.','تعذّر حفظ جهة الاتصال في هذا المتصفح. لا يزال بإمكانك فتح المحادثة.');return;
+  }
+  phone.value=number;labelField.value=label;refreshContacts(number);if(!a){recipient.value=label;prepare();}clearLink();
+  contactStatus.textContent=existing?T('Saved contact updated.','حُدّثت جهة الاتصال المحفوظة.'):T('Contact saved on this browser.','حُفظت جهة الاتصال في هذا المتصفح.');
+ });
+ const removeContact=btn(T('Remove saved contact','حذف جهة الاتصال المحفوظة'),()=>{
+  if(!active()||!saved.value)return;
+  if(!storeContacts(contacts().filter(item=>item.phone!==saved.value))){
+   contactStatus.textContent=T('Could not remove the saved contact.','تعذّر حذف جهة الاتصال المحفوظة.');return;
+  }
+  labelField.value=phone.value='';refreshContacts();syncContact();contactStatus.textContent=T('Saved contact removed.','حُذفت جهة الاتصال المحفوظة.');
+ });
+ const downloadChat=btn(T('Download PDF & open WhatsApp chat','تنزيل PDF وفتح محادثة واتساب'),()=>{
+  const number=normalize(phone.value);
+  if(!active()||!file||!number)return;
+  clearLink();
+  const url='https://wa.me/'+number.slice(1);
+  try{
+   pdf.download(file);void keep(snapshot,'download');
+  }catch{
+   contactStatus.textContent=T('The PDF could not be downloaded. The chat was not opened.','تعذّر تنزيل ملف PDF. لم تُفتح المحادثة.');return;
+  }
+  try{
+   const chat=window.open('about:blank','_blank');
+   if(!chat)throw Error('popup_blocked');
+   chat.opener=null;
+   chat.location.replace(url);
+   contactStatus.textContent=T('Download started and the WhatsApp chat was requested. Attach the PDF as a document and press Send.','بدأ التنزيل وطُلب فتح محادثة واتساب. أرفق ملف PDF كمستند ثم اضغط إرسال.');
+  }catch{
+   fallback.href=url;fallback.hidden=false;
+   contactStatus.textContent=T('Download started. Open the chat using the link below, attach the PDF as a document, then press Send.','بدأ التنزيل. افتح المحادثة من الرابط أدناه، وأرفق ملف PDF كمستند ثم اضغط إرسال.');
+  }
+ });
+ function syncContact(){clearLink();downloadChat.disabled=!file||!normalize(phone.value);}
+ saved.onchange=()=>{
+  const chosen=contacts().find(item=>item.phone===saved.value);
+  phone.value=chosen?.phone||'';labelField.value=chosen?.label||'';
+  refreshContacts(chosen?.phone||'');
+  if(!a&&chosen){recipient.value=chosen.label;prepare();}
+  contactStatus.textContent='';syncContact();
+ };
+ phone.oninput=()=>{
+  if(saved.value&&saved.value!==normalize(phone.value))refreshContacts();
+  contactStatus.textContent='';syncContact();
+ };
+ const contactArea=node('details'), contactButtons=node('div',undefined,'controls');contactArea.open=true;
+ contactButtons.append(saveContact,removeContact,downloadChat);
+ contactArea.append(node('summary',T('Open a specific WhatsApp chat','فتح محادثة واتساب محددة')),
+  node('p',T('Saved contacts stay in this browser for this coach. This option downloads the file and opens the chosen chat. Attach and send it in WhatsApp. The Share PDF button above does not use this number.','تبقى جهات الاتصال المحفوظة لهذا المدرب في هذا المتصفح. ينزّل هذا الخيار الملف ويفتح المحادثة المختارة. أرفق الملف وأرسله في واتساب. لا يستخدم زر مشاركة PDF أعلاه هذا الرقم.'),'info'),
+  field(T('Saved WhatsApp contacts','جهات اتصال واتساب المحفوظة'),saved),field(T('WhatsApp phone number','رقم هاتف واتساب'),phone),field(T('Athlete contact name','اسم الرياضي لدى جهة الاتصال'),labelField),
+  contactButtons,contactStatus,fallback);
+ refreshContacts();syncContact();
  function prepare(){
-  file=null;snapshot=null;canShare=false;share.disabled=download.disabled=saveCopy.disabled=true;historyStatus.textContent='';
+  file=null;snapshot=null;syncContact();canShare=false;share.disabled=download.disabled=saveCopy.disabled=true;historyStatus.textContent='';
   const chosen=version.value==='draft'?currentDraft:live;
   const rows=[...chosen].sort((a,b)=>a.date.localeCompare(b.date));
   const byDay=new Map();
@@ -529,16 +618,23 @@ function openWeekPdf(a){
     meta:[(a||recipient.value.trim())?T('Athlete: ','الرياضي: ')+(a?name:recipient.value.trim()):'',myProfile?.display_name?T('Coach: ','المدرب: ')+myProfile.display_name:'',start+' → '+end+' · '+version.selectedOptions[0].text],
     sections,filename:'MZA-Training-Week-'+start+'.pdf'});
    snapshot={file,recipient:label,week:start,version:version.value};
-   download.disabled=saveCopy.disabled=false;
+   download.disabled=saveCopy.disabled=false;syncContact();
    try{canShare=typeof navigator.share==='function'&&navigator.canShare?.({files:[file]})===true;}catch{}
    share.disabled=!canShare;
    status.textContent=canShare?'':T('File sharing is unavailable in this browser. Download the PDF and attach it in WhatsApp.','مشاركة الملفات غير متاحة في هذا المتصفح. نزّل ملف PDF وأرفقه في واتساب.');
   }catch{status.textContent=T('Could not prepare this week’s PDF.','تعذّر تجهيز ملف PDF لهذا الأسبوع.');}
  }
  d.append(node('p',(a?name+' · ':'')+start+' — '+end));
- if(!a){d.append(field(T('Athlete name (optional)','اسم الرياضي (اختياري)'),recipient));recipient.onchange=prepare;}
+ if(!a){d.append(field(T('Athlete name (optional)','اسم الرياضي (اختياري)'),recipient));recipient.onchange=()=>{
+  const chosen=contacts().find(item=>item.phone===saved.value);
+  if(chosen&&chosen.label!==recipient.value.trim()){
+   phone.value=labelField.value='';refreshContacts();
+   contactStatus.textContent=T('The PDF name changed. Choose the WhatsApp contact again to confirm.','تغيّر الاسم على ملف PDF. اختر جهة اتصال واتساب مرة أخرى للتأكيد.');
+  }
+  prepare();
+ };}
  if(version.options.length>1)d.append(field(T('Include','المحتوى'),version));
- d.append(count,info,controls,status,historyStatus);version.onchange=prepare;
+ d.append(count,info,controls,status,historyStatus);if(!a)d.append(contactArea);version.onchange=prepare;
  openDialog(d);prepare();
 }
 function openDraftDayAction(id){

@@ -428,3 +428,58 @@ test('PDF history failure does not block downloading the private PDF',async({pag
  await expect(d.getByText(/could not save a history copy/)).toBeVisible();
  expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);assertOfflineSafe(mock);
 });
+
+test('private PDF opens selected saved WhatsApp contact by name without sending anything',async({page})=>{
+ const testNumber='12025550125', expectedChat='https://wa.me/'+testNumber;
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+  window.open=(url,target)=>{
+   window.openedChat={url,target};
+   return {opener:window,location:{replace:url=>{window.openedChat.chat=url;}}};
+  };
+ });
+ const mock=await open(page,{athleteConnections:[]});
+ await expect(page.locator('#athleteSelect option')).toHaveCount(1);
+ const d=page.locator('#dialog');
+ const pdf=()=>page.getByRole('button',{name:'WhatsApp PDF',exact:true}).click();
+ const phone=d.getByLabel('WhatsApp phone number'), saved=d.getByLabel('Saved WhatsApp contacts');
+ const label=d.getByLabel('Athlete contact name');
+ const save=d.getByRole('button',{name:'Add athlete',exact:true});
+ const send=d.getByRole('button',{name:'Download PDF & open WhatsApp chat'});
+ await create(page);await pdf();
+ await expect(send).toBeDisabled();
+ await phone.fill('202 555 0125');await save.click();
+ await expect(d.getByText(/international number starting with/)).toBeVisible();
+ await phone.fill('+1 (202) 555-0125');await label.fill('Synthetic training contact');await save.click();
+ await expect(d.getByText('Contact saved on this browser.')).toBeVisible();
+ await expect(saved).toHaveValue('+12025550125');
+ await label.fill('Renamed training contact');await d.getByRole('button',{name:'Update athlete contact'}).click();
+ await expect(saved.locator('option')).toHaveCount(2);
+ await expect(saved.locator('option').last()).toHaveText(/Renamed training contact.*0125/);
+ await page.reload();await pdf();
+ await expect(saved).toHaveValue('');
+ await expect(phone).toHaveValue('');
+ await expect(send).toBeDisabled();
+ await saved.selectOption('+12025550125');
+ await expect(d.getByLabel('Athlete name (optional)')).toHaveValue('Renamed training contact');
+ const [download]=await Promise.all([page.waitForEvent('download'),send.click()]);
+ expect(download.suggestedFilename()).not.toContain('12025550125');
+ expect(await page.evaluate(()=>window.openedChat)).toEqual({url:'about:blank',target:'_blank',chat:expectedChat});
+ await expect(d.getByText(/Attach the PDF as a document and press Send/)).toBeVisible();
+ await expect.poll(()=>page.evaluate(async()=> (await window.MZACoachPdfHistory.list('e2e-coach'))[0]?.downloadedAt||0)).toBeGreaterThan(0);
+ expect(await page.evaluate(async()=>{
+  const [row]=await window.MZACoachPdfHistory.list('e2e-coach');
+  return [row.recipient,row.sentAt||null,JSON.stringify(row).includes('12025550125')];
+ })).toEqual(['Renamed training contact',null,false]);
+ await page.evaluate(()=>window.open=()=>null);
+ const [fallbackDownload]=await Promise.all([page.waitForEvent('download'),send.click()]);
+ expect(fallbackDownload.suggestedFilename()).toMatch(/pdf$/);
+ await expect(d.getByRole('link',{name:'Open the WhatsApp chat'})).toHaveAttribute('href',expectedChat);
+ await phone.fill('+12025550126');
+ await expect(d.getByRole('link',{name:'Open the WhatsApp chat'})).toBeHidden();
+ await saved.selectOption('+12025550125');
+ await d.getByRole('button',{name:'Remove saved contact'}).click();
+ await expect(saved.locator('option')).toHaveCount(1);
+ await expect(send).toBeDisabled();
+ expect(mock.calls.filter(c=>c.method!=='GET')).toHaveLength(0);assertOfflineSafe(mock);
+});
