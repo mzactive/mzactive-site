@@ -1,0 +1,25 @@
+name: MZA Quality Monitor
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for page in / /run-iq.html /community.html /pacer.html; do
+            if curl --fail --silent --show-error --location --max-time 25 --retry 1 "https://mzactive.com${page}" -o /dev/null; then
+              echo "PASS ${page}" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "FAIL ${page}" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          done
+          exit "${failed:-0}"
