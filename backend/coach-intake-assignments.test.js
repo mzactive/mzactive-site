@@ -40,13 +40,15 @@ test("migration atomically persists direct coach assignment, ignores drafts, no 
  f.insert("rollback");f.d.exec("ROLLBACK");
  assert.equal(f.d.prepare("SELECT source FROM coach_intake_assignments WHERE user_id='rollback'").get(),undefined);
 });
-test("migration has no backfill; old draft submits once after activation",async()=>{
+test("migration replay is idempotent, has no backfill, and an old draft submits once",async()=>{
  const f=fixture(owner,false);
  f.insert("old");f.insert("unfinished","coach","draft");
  f.d.exec(migration);
  assert.equal(f.d.prepare("SELECT count(*) AS n FROM coach_intake_assignments").get().n,0);
  f.submit("unfinished");
+ f.d.exec(migration);f.submit("unfinished");
  assert.equal(f.d.prepare("SELECT count(*) AS n FROM coach_intake_assignments").get().n,1);
+ assert.equal(f.d.prepare("SELECT count(*) AS n FROM sqlite_schema WHERE type=\'trigger\' AND name LIKE \'coach_intake_after_%\'").get().n,2);
 });
 test("actual Worker owner-only GET; no names or identifiers, confirms stored state only",async()=>{
  for(const u of [{role:"provider",is_super_admin:1},{role:"admin"},{role:"admin",is_super_admin:0}])assert.equal((await fixture(u).req()).status,403);
@@ -66,7 +68,6 @@ test("actual Worker owner-only GET; no names or identifiers, confirms stored sta
 test("actual new coach registration commits a profile defaulted to submitted and one assignment",async()=>{
  const f=fixture();
  f.d.exec(`
- ALTER TABLE users ADD email_dummy TEXT;
  ALTER TABLE users ADD password_hash TEXT;
  ALTER TABLE users ADD role TEXT;
  ALTER TABLE users ADD is_super_admin INTEGER;
