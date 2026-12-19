@@ -83,7 +83,7 @@
       t("No connected tasks.", "لا توجد مهام مرتبطة."), [],t("Ghanem","غانم"));
   }
 
-  function mountDesk(root, api, language, { maxWait=30000, interval=1000 }={}) {
+  function mountDesk(root, api, language, { maxWait=30000, interval=1000, voice=false }={}) {
     const t=(en,ar)=>language==="ar"?ar:en;
     const el=(tag,content)=>{const n=document.createElement(tag);if(content)n.textContent=content;return n;};
     const panel=el("section");panel.className="command-panel";
@@ -169,7 +169,8 @@
     run.onclick=()=>start(true);
     check.onclick=()=>start();
     start();
-    return stop;
+    const stopVoice=voice?window.MZAOfficeNoraVoice?.mount(panel,api,language):null;
+    return ()=>{stopVoice?.();stop();};
   }
   window.MZAOfficeSummary = Object.freeze({render,mountDesk});
 })();
