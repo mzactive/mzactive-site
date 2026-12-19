@@ -35,7 +35,7 @@
     const resetRequest=()=>{clearTimeout(timeout);pending?.abort();pending=null;button.disabled=false;};
     function emit(phase, nativeEvent){
       root.dispatchEvent(new CustomEvent(EVENT,{detail:{
-        speaker:"nora",phase,locale,
+        speaker:"nora",phase,locale,source:phase==="cancel-request"?"app":"browser",
         reducedMotion:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true,
         charIndex:Number.isInteger(nativeEvent?.charIndex)?nativeEvent.charIndex:null,
         charLength:Number.isInteger(nativeEvent?.charLength)?nativeEvent.charLength:null,
@@ -48,7 +48,7 @@
       if(!current)return;
       current=null;
       try{synth.cancel();}catch{ /* cancellation is best effort with the native engine */ }
-      stop.hidden=true;emit("cancel");
+      stop.hidden=true;emit("cancel-request");
     }
     function offerReplay(message){
       status.textContent=message;
@@ -71,11 +71,12 @@
       const u=new window.SpeechSynthesisUtterance(confirmed.text);
       current=u;u.voice=voice;u.lang=voice.lang;
       stop.hidden=false;
-      u.onstart=()=>{if(current!==u||disposed)return;status.textContent=t("Nora is reading the result.","نورا تقرأ النتيجة.");emit("start");};
+      u.onstart=e=>{if(current!==u||disposed)return;replay.hidden=true;status.textContent=t("Nora is reading the result.","نورا تقرأ النتيجة.");emit("start",e);};
       u.onboundary=e=>{if(current===u&&!disposed)emit("boundary",e);};
-      u.onend=()=>{if(current!==u||disposed)return;current=null;stop.hidden=true;status.textContent="";emit("end");};
+      u.onend=e=>{if(current!==u||disposed)return;current=null;stop.hidden=true;status.textContent="";emit("end",e);};
       u.onerror=()=>{if(current!==u||disposed)return;current=null;stop.hidden=true;emit("error");
         offerReplay(t("Audio did not play. Read the result or try Play.","لم يُشغّل الصوت. اقرأ النتيجة أو اضغط تشغيل."));};
+      replay.hidden=false;
       try{synth.speak(u);}catch{u.onerror();}
     }
     async function ask(){
