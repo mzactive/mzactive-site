@@ -115,3 +115,27 @@ test("actual new coach registration commits a profile defaulted to submitted and
  f.d.prepare("UPDATE provider_profiles SET submission_state='submitted',submitted_at=?").run(new Date().toISOString());
  assert.equal(f.d.prepare("SELECT count(*) AS n FROM coach_intake_assignments").get().n,1);
 });
+
+test("actual existing-account profile save routes only first completed application, not draft saves or repeats",async()=>{
+ const athlete={id:"existing-athlete",role:"provider",is_super_admin:0,account_status:"active"};
+ const f=fixture(athlete);f.insert(athlete.id,"coach","draft");
+ for(const col of ["review_note","program_durations_json","qualifications","services_json","profile_photo_bytes","certificate_name","certificate_issuer","certificate_number","license_number","license_issuer","license_country","license_expires_on","license_status","pacer_details_json","updated_at","country","city","specialties_json","languages_json","bio","experience_years","indicative_rate_qar","whatsapp_number","whatsapp_public","social_links_json","public_fields_json","coaching_mode","license_review_note"]) f.d.exec("ALTER TABLE provider_profiles ADD "+col+" TEXT");
+ f.d.exec("ALTER TABLE provider_profiles ADD retains_athlete_workspace INTEGER DEFAULT 1");
+ const env={MOMO_AUTO_APPROVE_COACHES:"true",DATA_COLLECTION_ENABLED:"true",DB:{prepare(sql){
+  let args=[];return {bind(...v){args=v;return this;},async first(){return sql.includes("FROM sessions s")?athlete:f.d.prepare(sql).get(...args);},
+   async run(){return {meta:{changes:f.d.prepare(sql).run(...args).changes}};}};
+ }}};
+ const save=(action)=>Worker.fetch(new Request("https://example.invalid/api/me/profile",{
+  method:"PUT",headers:{Authorization:"Bearer synthetic-athlete-coach-intake-0001","Content-Type":"application/json"},
+  body:JSON.stringify({provider_type:"coach",display_name:"Synthetic Coach",program_durations:[1],action}),
+ }),env,{});
+ let response=await save("draft");
+ assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
+ assert.equal(f.d.prepare("SELECT count(*) AS n FROM coach_intake_assignments").get().n,0);
+ response=await save("submit");
+ assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
+ assert.equal((await response.json()).status,"pending_review");
+ assert.equal(f.d.prepare("SELECT source FROM coach_intake_assignments").get().source,"coach_application");
+ await save("submit");
+ assert.equal(f.d.prepare("SELECT count(*) AS n FROM coach_intake_assignments").get().n,1);
+});
