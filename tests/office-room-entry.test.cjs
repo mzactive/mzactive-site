@@ -83,3 +83,13 @@ test("room has no visible idle dot or desk border; labels remain available by mo
  assert.match(css,/\.office-room-pin:focus-visible \.office-room-tip/);
  assert.match(read("admin.html"),/admin-office-room\.css\?v=20261219-hover-only/);
 });
+
+
+test("signed-in Dock room fills its window without permanent account chrome",()=>{
+ const css=read("assets/css/admin-office-room.css");
+ assert.match(css,/html\[data-office-dock\] body:has\(\.office-room-stage\) > header \{[\s\S]*?position:fixed;[\s\S]*?opacity:0/);
+ assert.match(css,/> header:is\(:hover,:focus-within,:active\) \{\s*opacity:1/);
+ assert.match(css,/\.office-room-stage \{ height:100dvh; display:grid; place-items:center; \}/);
+ assert.match(css,/width:max\(100%,calc\(100dvh \* 1\.59879\)\)/);
+ assert.match(read("admin.html"),/admin-office-room\.css\?v=20261219-immersive1/);
+});
