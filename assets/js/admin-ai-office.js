@@ -41,8 +41,8 @@
     const s = data?.isak;
     const run = s?.analysis?.latest, report = s?.report?.latest;
     root.append(el("p", t(
-      "A read-only company overview. Opening it does not run Isak, send email, or make changes.",
-      "نظرة عامة على الشركة للقراءة فقط. فتحها لا يشغّل إيساك ولا يرسل بريداً ولا يجري أي تغييرات."
+      "Opening this office does not start a task, send email, or change company records.",
+      "فتح المكتب لا يبدأ مهمة ولا يرسل بريداً ولا يغيّر سجلات الشركة."
     )));
     root.append(el("p", t("Snapshot time (Doha): ", "وقت اللقطة (الدوحة): ") + time(data?.generated_at)));
     section(root, t("Isak · management overview", "إيساك · نظرة إدارية"),
@@ -72,6 +72,97 @@
       [t("Assessment starts", "مرات بدء التقييم"), count(data?.product?.starts_30d)],
       [t("Assessment completions", "مرات إكمال التقييم"), count(data?.product?.completed_30d)],
     ]);
+    section(departments, t("Coach Success", "مسؤول المدربين"),
+      t("No connected tasks.", "لا توجد مهام مرتبطة."), []);
   }
-  window.MZAOfficeSummary = Object.freeze({render});
+
+  function mountDesk(root, api, language, { maxWait=30000, interval=1000 }={}) {
+    const t=(en,ar)=>language==="ar"?ar:en;
+    const el=(tag,content)=>{const n=document.createElement(tag);if(content)n.textContent=content;return n;};
+    const panel=el("section");panel.className="command-panel";
+    const status=el("p");status.setAttribute("role","status");
+    const result=el("p");
+    const run=el("button",t("Ask Isak: Review operations","اطلب من إيساك: مراجعة العمليات"));
+    const check=el("button",t("Check task status","تحقّق من حالة المهمة"));
+    run.type=check.type="button";
+    panel.append(el("h3",t("Isak → Operations","إيساك ← العمليات")),
+      el("p",t("One read-only check of open bookings and pending profile reviews. Sends no messages.",
+        "مراجعة للقراءة فقط لطلبات الحجز المفتوحة والملفات بانتظار المراجعة. لا ترسل رسائل.")),run,check,status,result);
+    root.prepend(panel);
+    const preset="isak.operations_review.v1", path="admin/office-desk";
+    const counts=new Intl.NumberFormat(language==="ar"?"ar-QA":"en-GB");
+    const valid=n=>Number.isSafeInteger(n)&&n>=0;
+    let controller=null, timer=null, deadline=null, disposed=false, postUncertain=false, mustSeeTask=false;
+    const controls=(canRun,canCheck)=>{run.disabled=!canRun;check.disabled=!canCheck;};
+    const clear=()=>{clearTimeout(timer);clearTimeout(deadline);controller?.abort();controller=null;};
+    const stop=()=>{disposed=true;clear();controls(false,false);result.textContent="";};
+    const current=c=>!disposed&&controller===c&&!c.signal.aborted;
+    function start(send=false){
+      if(disposed||controller||send&&run.disabled)return;
+      clear();
+      const c=new AbortController();controller=c;
+      controls(false,false);
+      status.textContent=send?t("Submitting request…","جارٍ تقديم الطلب…"):t("Checking status…","جارٍ التحقق من الحالة…");
+      if(send){postUncertain=true;mustSeeTask=true;result.textContent="";}
+      deadline=setTimeout(()=>{
+        if(!current(c))return;
+        clear();controls(false,true);
+        status.textContent=t("Status not confirmed. Check again without sending another request.",
+          "لم تتأكد حالة المهمة. تحقّق مجدداً من دون إرسال طلب آخر.");
+      },maxWait);
+      function fail(error){
+        if(!current(c))return;
+        clear();
+        if(["unauthorized","forbidden"].includes(error?.message)){
+          stop();status.textContent=t("Office access ended.","انتهت صلاحية الوصول إلى المكتب.");return;
+        }
+        controls(false,true);
+        status.textContent=t("Status unavailable. Check again without resending.",
+          "حالة المهمة غير متاحة. تحقّق مجدداً من دون إعادة الإرسال.");
+      }
+      async function poll(){
+        try{
+          const payload=await api(path,{signal:c.signal});
+          if(!current(c))return;
+          const task=payload?.task;
+          if(!task){
+            clear();controls(!postUncertain&&!mustSeeTask,true);result.textContent="";
+            status.textContent=mustSeeTask?t("Request status not confirmed.","لم تتأكد حالة الطلب."):t("No recorded task yet.","لا توجد مهمة مسجّلة بعد.");return;
+          }
+          if(task.preset!==preset)throw Error("unexpected_desk");
+          const active=["queued","running"].includes(task.status);
+          const labels={queued:t("Queued","في قائمة الانتظار"),running:t("Running","قيد التنفيذ"),
+            completed:t("Completed","مكتملة"),blocked:t("Blocked","تعذّر التنفيذ")};
+          if(!Object.hasOwn(labels,task.status))throw Error("unexpected_status");
+          status.textContent=labels[task.status];
+          const {open_booking_requests:bookings,pending_administrator_reviews:reviews}=task.result||{};
+          result.textContent=task.status==="completed"
+            ? valid(bookings)&&valid(reviews)
+              ? t("Open bookings: ","طلبات الحجز المفتوحة: ")+counts.format(bookings)+" · "+t("Pending profile reviews: ","الملفات بانتظار المراجعة: ")+counts.format(reviews)
+              : t("Results unavailable.","النتائج غير متاحة.")
+            : "";
+          if(active){postUncertain=false;timer=setTimeout(poll,interval);}
+          else {clear();controls(!postUncertain,true);}
+        }catch(error){fail(error);}
+      }
+      if(!send){void poll();return;}
+      (async()=>{
+        try{
+          await api(path,{method:"POST",body:{preset},signal:c.signal});
+          if(!current(c))return;
+          postUncertain=false;
+        }catch(error){
+          if(!current(c))return;
+          if(error?.message!=="review_already_active_or_recent"){fail(error);return;}
+          postUncertain=false;
+        }
+        if(current(c))void poll();
+      })();
+    }
+    run.onclick=()=>start(true);
+    check.onclick=()=>start();
+    start();
+    return stop;
+  }
+  window.MZAOfficeSummary = Object.freeze({render,mountDesk});
 })();
