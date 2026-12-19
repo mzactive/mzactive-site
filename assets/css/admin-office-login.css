@@ -1,0 +1,54 @@
+/* The signed-in workspace and ordinary /admin.html do not match this mode. */
+html[data-office-dock] body:has(#login:not([hidden])) {
+  background: #092e35;
+  color: #f0f5f3;
+}
+html[data-office-dock] body:has(#login:not([hidden])) > :is(header,footer),
+html[data-office-dock] #login:not([hidden]) :is(.premium-auth__head,.premium-auth__intro) {
+  display: none;
+}
+html[data-office-dock] body:has(#login:not([hidden])) main {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  margin: 0;
+}
+html[data-office-dock] body:has(#login:not([hidden])) main > h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 5vw, 2rem);
+  color: #f0f5f3;
+}
+html[data-office-dock] body:has(#login:not([hidden])) #notice {
+  max-width: 360px;
+  margin: 8px auto 0;
+}
+html[data-office-dock] body:has(#login:not([hidden])) #notice:empty { margin: 0; }
+html[data-office-dock] body #login.panel:not([hidden]) {
+  width: min(360px, 100%);
+  gap: 12px;
+  margin: 14px auto 0;
+  padding: 20px !important;
+  border-radius: 14px !important;
+  background: #12393d !important;
+}
+html[data-office-dock] #login:not([hidden]) h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+html[data-office-dock] #login:not([hidden]) :is(#forgotPasswordOpen,#officeLoginLanguage):not([hidden]) {
+  justify-self: center;
+  text-align: center;
+  margin: 0;
+  padding-block: 4px;
+  font-size: .85rem;
+}
+html[data-office-dock] #login:not([hidden]) :is(input,button):focus-visible {
+  outline: 2px solid #e8cd94;
+  outline-offset: 3px;
+}

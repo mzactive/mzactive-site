@@ -1,7 +1,7 @@
 {
   "id": "/admin.html?app=office",
-  "name": "MZActive AI Office",
-  "short_name": "MZA Office",
+  "name": "MZ AI Office",
+  "short_name": "MZ AI Office",
   "description": "Private MZActive owner desk",
   "start_url": "/admin.html?app=office",
   "scope": "/admin.html",
