@@ -28,7 +28,7 @@ function envFor(user=admin,{productUnavailable=false, noIsakRecords=false}={}){
           if(sql.includes('FROM booking_requests'))return {open_requests:0,requests_30d:3,...extra};
           if(sql.includes('FROM provider_profiles WHERE status'))return {submitted_profiles_pending:2,admin_emails_pending:0,admin_emails_failed:1,...extra};
           if(sql.includes('FROM run_iq_events')){if(productUnavailable)throw Error(privateValue);return {starts_30d:9,completed_30d:7,...extra};}
-          if(sql.includes('FROM owner_agent_tasks'))return noIsakRecords?null:{status:'completed',created_at:when,...extra};
+          if(sql.includes('FROM owner_agent_tasks'))return noIsakRecords?{created_at:null,waiting_approval:0}:{agent_type:'operations',status:'completed',created_at:when,waiting_approval:4,...extra};
           if(sql.includes('FROM ai_brain_reports'))return noIsakRecords?null:{report_date:'2026-12-18',created_at:when,email_status:'sent',...extra};
           throw Error('unexpected SELECT');
         },
@@ -64,7 +64,7 @@ test('HTTP route blocks mutations even for super-admin and returns aggregates on
   assert.deepEqual(body.sales,{open_requests:0,requests_30d:3});
   assert.deepEqual(body.operations,{submitted_profiles_pending:2,admin_emails_pending:0,admin_emails_failed:1});
   assert.deepEqual(body.product,{starts_30d:9,completed_30d:7});
-  assert.deepEqual(body.isak,{analysis:{latest:{at:when,status:'completed'}},report:{latest:{date:'2026-12-18',at:when,email_status:'sent'}},email_configured:true});
+  assert.deepEqual(body.isak,{analysis:{latest:{desk:'operations',at:when,status:'completed'},waiting_approval:4},report:{latest:{date:'2026-12-18',at:when,email_status:'sent'}},email_configured:true});
   assert.equal(JSON.stringify(body).includes(privateValue),false);
   assert.equal(JSON.stringify(body).includes('email_from'),false);
   assert.equal(r.queries.length,10,'five summary SELECTs per authorized GET only');
@@ -75,7 +75,7 @@ test('one unavailable source is not zero; missing Isak records are distinguished
   const body=await got.json();
   assert.equal(body.product,null);
   assert.equal(body.sales.open_requests,0);
-  assert.deepEqual(body.isak.analysis,{latest:null});
+  assert.deepEqual(body.isak.analysis,{latest:null,waiting_approval:0});
   assert.deepEqual(body.isak.report,{latest:null});
   assert.equal(JSON.stringify(body).includes(privateValue),false);
 });
