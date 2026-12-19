@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nora: local animation proof</title>
+<style>body{font:16px system-ui;margin:2rem auto;max-width:56rem;padding:0 1rem;background:#102b2f;color:#fff}model-viewer{height:55vh;width:100%;background:#23474c}button{margin:.4em;padding:.7em}</style>
+<h1>Nora: skeletal animation proof</h1><p>Synthetic replay only. No signed-in session, real operations, live agent, or production connection. Low-poly test model, not final art.</p>
+<p id="status" role="status">Waiting for local viewer and rig…</p>
+<model-viewer id="rig" alt="Low-poly rigged human used for a local technical demonstration" camera-controls camera-orbit="45deg 75deg auto" interaction-prompt="none"></model-viewer>
+<div id="controls"></div><p>Working plays the rig’s authored Working clip. Done returns to Idle. No walk, sit, stand, handoff or laptop interaction is implemented.</p>
+<script type="module">
+import {apply,IDLE,WORK} from "./state.mjs";
+const rig=document.querySelector("#rig"),controls=document.querySelector("#controls"),status=document.querySelector("#status");
+const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+let payload={task:null}, ready=false;
+const now="2026-12-19T08:00:00.000Z", later="2026-12-19T08:00:01.000Z", end="2026-12-19T08:00:02.000Z";
+function choose(state){
+  payload={task:state==="idle"?null:{preset:"isak.operations_review.v1",status:state,
+    queued_at:now,started_at:state==="queued"?null:later,finished_at:["completed","blocked"].includes(state)?end:null}};
+  refresh();
+}
+function refresh(){if(ready){status.textContent="Synthetic fixture: "+apply(rig,payload,reduce.matches);}}
+for(const state of ["idle","queued","running","completed","blocked"]){
+  const button=document.createElement("button");button.textContent=state;button.disabled=true;button.onclick=()=>choose(state);controls.append(button);
+}
+rig.addEventListener("error",()=>{ready=false;status.textContent="Local rig failed to load. See README.";for(const b of controls.children)b.disabled=true;});
+rig.addEventListener("load",()=>{
+  ready=[IDLE,WORK].every(name=>rig.availableAnimations.includes(name));
+  if(!ready){status.textContent="Expected licensed Idle and Working clips were not found.";return;}
+  for(const b of controls.children)b.disabled=false;refresh();
+});
+reduce.addEventListener("change",refresh);
+try{
+  await import("./node_modules/@google/model-viewer/dist/model-viewer.min.js");
+  rig.src="./human.glb";
+}catch{status.textContent="Local viewer dependency missing or unavailable. See README.";}
+</script>
