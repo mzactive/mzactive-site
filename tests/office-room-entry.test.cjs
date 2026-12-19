@@ -73,3 +73,13 @@ test("Arabic controls remain semantic; failed artwork does not invent a room or 
  assert.deepEqual(r.calls,[]);
  r.dispose();
 });
+
+
+test("room has no visible idle dot or desk border; labels remain available by mouse and keyboard",()=>{
+ const css=read("assets/css/admin-office-room.css");
+ assert.doesNotMatch(css,/\.office-room-pin::before/);
+ assert.doesNotMatch(css,/border-color:\s*#e8c88c/);
+ assert.match(css,/\.office-room-pin:hover \.office-room-tip/);
+ assert.match(css,/\.office-room-pin:focus-visible \.office-room-tip/);
+ assert.match(read("admin.html"),/admin-office-room\.css\?v=20261219-hover-only/);
+});
