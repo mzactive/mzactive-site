@@ -1150,6 +1150,34 @@
     if(grid.childElementCount)section.append(grid);
     if(section.childElementCount)root.append(section);
   }
+  function addCoachDecisionShadow(panel){
+    const details=node('details'), status=node('p'),list=node('ul');
+    let loading=false;
+    details.append(node('summary',t('Coach applications: decisions and next steps','طلبات المدربين: القرارات والخطوات التالية')),status,list);
+    status.setAttribute('role','status');panel.append(details);
+    const stages={
+      approved:t('Approved in the profile record; no publication claim','مقبول في سجل الملف؛ لا يعني تأكيد النشر'),
+      rejected:t('Rejected in the profile record','مرفوض في سجل الملف'),
+      manual_review:t('Athlete to coach: human review required','التحويل من رياضي إلى مدرب: يلزم قرار بشري'),
+      policy_disabled:t('Scheduled auto-approval disabled','الموافقة التلقائية المجدولة معطّلة'),
+      requirements_unmet:t('Check profile requirements, privacy settings, or opt-out','راجع شروط الملف وإعدادات الخصوصية أو إيقاف الموافقة التلقائية'),
+      quiet_period:t('Wait for 48 hours after the last profile update','انتظر ٤٨ ساعة بعد آخر تحديث للملف'),
+      bio_review:t('Check biography readiness','تحقّق من جاهزية النبذة'),
+      eligible_next_cycle:t('Meets current scheduled criteria; not yet approved','يستوفي الشروط المجدولة حالياً؛ لم يُوافق عليه بعد')
+    };
+    details.ontoggle=async()=>{
+      if(!details.open||loading||!managementIsAdmin)return;
+      loading=true;list.replaceChildren();status.textContent=t('Checking committed records…','جارٍ التحقق من السجلات المحفوظة…');
+      try{
+        const result=await api('admin/owner-coach-decision-shadow');
+        if(!details.isConnected||!details.open||!managementIsAdmin)return;
+        status.textContent=t('Last 30 days of submissions. Read-only; no new approvals or messages.','طلبات آخر ٣٠ يوماً. للقراءة فقط، دون موافقات أو رسائل جديدة.');
+        for(const [key,label] of Object.entries(stages))if(Number.isSafeInteger(result.counts?.[key])&&result.counts[key]>=0)
+          list.append(node('li',label+': '+result.counts[key]));
+      }catch{if(details.isConnected)status.textContent=t('Coach decision status unavailable.','حالة قرارات المدربين غير متاحة.');}
+      finally{loading=false;}
+    };
+  }
   function renderOwnerRegistrationNotices(root){
     if(!managementIsAdmin)return;
     const panel=node('section',null,'command-panel'),status=node('p',t('Loading…','جارٍ التحميل…')),list=node('ul');
@@ -1175,6 +1203,7 @@
     mark.disabled=true;
     panel.append(node('h3',t('Isak · Registration notices','إيساك · إشعارات التسجيل')),
       node('p',t('Last 30 days. In-site history does not depend on email.','آخر ٣٠ يوماً. سجل الموقع لا يعتمد على البريد.')),status,list,mark);root.append(panel);
+    addCoachDecisionShadow(panel);
     const render=payload=>{
       if(!panel.isConnected||!managementIsAdmin)return;
       list.replaceChildren();
