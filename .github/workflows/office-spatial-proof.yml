@@ -1,0 +1,25 @@
+name: Isolated Office walkthrough browser proof
+on:
+  push:
+    branches: [dot/office-spatial-navigation-spike]
+    paths: ['spikes/office-walkthrough/**', '.github/workflows/office-spatial-proof.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test walking navigation and actual WebGL rendering
+        working-directory: spikes/office-walkthrough
+        run: |
+          export CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM"
+          node --test navigation.test.mjs
+          node browser-smoke.mjs
