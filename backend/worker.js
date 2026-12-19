@@ -4530,6 +4530,24 @@ function accountForViewer(row, user) {
   };
 }
 
+async function ownerCoachIntake(request, env, user) {
+  const respond=(body,status=200)=>{
+    const r=reply(request,env,body,status);r.headers.set("Cache-Control","no-store");return r;
+  };
+  if(!isSuperAdmin(user))return respond({error:"forbidden"},403);
+  if(request.method!=="GET")return respond({error:"method_not_allowed"},405);
+  try{
+    const rows=(await env.DB.prepare(`SELECT a.source,a.status,a.assigned_at,p.status AS profile_decision,
+      COUNT(*) OVER() AS total FROM coach_intake_assignments a
+      JOIN provider_profiles p ON p.id=a.profile_id
+      JOIN users u ON u.id=a.user_id
+      WHERE a.desk='coaches' AND a.assignee='ghanem' AND COALESCE(u.account_status,'active')<>'deleted'
+      ORDER BY a.assigned_at DESC,a.user_id DESC LIMIT 30`).all()).results||[];
+    return respond({desk:"coaches",assignee:"ghanem",total:Number(rows[0]?.total||0),
+      assignments:rows.map(({source,status,assigned_at,profile_decision})=>({source,status,assigned_at,profile_decision}))});
+  }catch{return respond({error:"coach_intake_unavailable"},503);}
+}
+
 async function adminApplications(request, env, user) {
   const requestUrl = new URL(request.url);
   const path = requestUrl.pathname;
@@ -6616,6 +6634,7 @@ export default {
     if (url.pathname.startsWith("/api/admin/")) {
       const user = await currentUser(request, env);
       if (!user) return reply(request, env, { error: "unauthorized" }, 401);
+      if (url.pathname === "/api/admin/coach-intake-assignments") return ownerCoachIntake(request, env, user);
       return adminApplications(request, env, user);
     }
     if (url.pathname.startsWith("/api/dashboard")) {
