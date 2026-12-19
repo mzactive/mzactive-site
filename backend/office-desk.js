@@ -2,7 +2,7 @@
 const PRESET = "isak.operations_review.v1";
 const TITLE = "Isak operations review";
 const STALE = 5 * 60 * 1000;
-const ELIGIBLE = "agent_type='operations' AND source='manual' AND title=? AND input_json=?";
+const ELIGIBLE = "agent_type='operations' AND source IN ('manual','scheduled') AND title=? AND input_json=?";
 function bindings() { return [TITLE, JSON.stringify({ preset: PRESET })]; }
 function changes(result) { return result?.meta?.changes === 1; }
 
@@ -15,7 +15,7 @@ export async function officeDeskApi(request, env, user, reply, context) {
   if (!user || user.role !== "admin" || user.is_super_admin !== 1) return response({ error: "forbidden" }, 403);
   try {
     if (request.method === "GET") {
-      const row = await env.DB.prepare(`SELECT status,created_at,started_at,completed_at,output_json FROM owner_agent_tasks
+      const row = await env.DB.prepare(`SELECT source,status,created_at,started_at,completed_at,output_json FROM owner_agent_tasks
         WHERE ${ELIGIBLE} ORDER BY created_at DESC,id DESC LIMIT 1`).bind(...bindings()).first();
       if (!row) return response({ task: null });
       let result = null;
@@ -30,7 +30,7 @@ export async function officeDeskApi(request, env, user, reply, context) {
         } catch { /* malformed is unavailable, not zero */ }
       }
       return response({ task: { preset: PRESET, status: row.status === "failed" ? "blocked" : row.status,
-        queued_at: row.created_at, started_at: row.started_at, finished_at: row.completed_at, result } });
+        trigger: row.source === 'scheduled' ? 'automatic' : 'manual', queued_at: row.created_at, started_at: row.started_at, finished_at: row.completed_at, result } });
     }
     if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
     // No arbitrary prompt, options or actions accepted.
@@ -77,4 +77,34 @@ export async function runQueuedOfficeDesk(env, now = Date.now()) {
     WHERE id=? AND ${ELIGIBLE} AND status='running' AND started_at=?`)
     .bind(output ? "completed" : "failed", output, output ? null : "aggregate_unavailable", finished, queued.id, ...bindings(), started).run();
   return changes(saved);
+}
+
+// Cloudflare already ticks hourly. One Doha slot per day, with two catch-up
+// ticks for a missed start or temporarily busy desk. No API/UI is involved.
+const DOHA_SLOT = new Intl.DateTimeFormat("en-GB", {
+  timeZone:"Asia/Qatar", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", hourCycle:"h23",
+});
+
+export async function runScheduledOfficeDesk(env, scheduledTime, now = Date.now()) {
+  let enqueued = false, processed = false;
+  try {
+    if (env.OFFICE_NORA_DAILY_REVIEW === "true" && Number.isFinite(scheduledTime)
+      && scheduledTime <= now && now-scheduledTime < 3*3600000) {
+      const parts=Object.fromEntries(DOHA_SLOT.formatToParts(new Date(now)).map(({type,value})=>[type,value]));
+      if (["07","08","09"].includes(parts.hour)) {
+        const day=parts.year+"-"+parts.month+"-"+parts.day;
+        const key="office-nora-operations:"+day;
+        const write=await env.DB.prepare(`INSERT INTO owner_agent_tasks(id,agent_type,source,title,status,approval_status,input_json,created_at)
+          SELECT ?,'operations','scheduled',?,'queued','not_required',?,? WHERE NOT EXISTS (
+            SELECT 1 FROM owner_agent_tasks WHERE ${ELIGIBLE} AND (status='queued' OR (status='running' AND started_at>=?))
+          ) ON CONFLICT(id) DO NOTHING`).bind(key,...bindings(),new Date(now).toISOString(),...bindings(),new Date(now-STALE).toISOString()).run();
+        enqueued=changes(write);
+      }
+    }
+  } finally {
+    // Preserve the original recovery of manual tasks whether schedule is on,
+    // off, outside its window, or the enqueue query failed.
+    processed=await runQueuedOfficeDesk(env,now);
+  }
+  return {enqueued,processed};
 }
