@@ -107,3 +107,7 @@ html[data-office-dock] body:has(.office-room-stage) :is(main,#workspace,.portal-
 html[data-office-dock] body:has(.office-room-stage) > header:not(:hover):not(:focus-within) .bar > * {
   pointer-events:none;
 }
+
+.office-room-panel .office-nora-voice { border-top:1px solid #40626a; margin-block-start:1rem; padding-block-start:.75rem; }
+.office-room-panel .office-nora-voice button { margin-inline-end:.4rem; }
+.office-room-panel .office-nora-voice button[hidden],.office-room-panel .office-nora-voice p:empty{display:none;}
