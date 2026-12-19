@@ -5,6 +5,11 @@
     completed: ["Completed", "مكتمل"], failed: ["Failed", "فشل"],
     disabled: ["Disabled", "معطّل"], sent: ["Accepted by email provider", "قبله مزوّد البريد"],
   };
+  const desks = {
+    operations:["Operations","العمليات"], monitoring:["Monitoring","المراقبة"],
+    analytics:["Analytics","التحليل"], marketing:["Marketing","التسويق"],
+    growth:["Growth","النمو"], community:["Community","المجتمع"], support:["Support","الدعم"],
+  };
   function render(root, data, language) {
     const ar = language === "ar";
     const t = (en, arabic) => ar ? arabic : en;
@@ -15,6 +20,7 @@
     const time = value => typeof value === "string" && Number.isFinite(Date.parse(value)) ? fmt.format(new Date(value)) : unavailable;
     const count = value => Number.isSafeInteger(value) && value >= 0 ? nf.format(value) : unavailable;
     const status = value => Object.hasOwn(messages,value) ? t(...messages[value]) : unavailable;
+    const desk = value => Object.hasOwn(desks,value) ? t(...desks[value]) : unavailable;
     const el = (tag, text, cls) => {
       const n = document.createElement(tag);
       if (text != null) n.textContent = text;
@@ -42,7 +48,8 @@
     section(root, t("Isak · management overview", "إيساك · نظرة إدارية"),
       t("Recorded activity from existing Isak services. This does not represent a live staff of AI workers.",
         "نشاط مسجّل من خدمات إيساك الحالية. لا تمثل هذه البيانات فريق وكلاء يعمل الآن."), [
-      [t("Latest scheduled analysis", "أحدث تحليل مجدول"), run ? status(run.status) + " · " + time(run.at) : s?.analysis ? noRecord : unavailable],
+      [t("Last recorded scheduled analysis", "آخر تحليل مجدول مسجّل"), run ? desk(run.desk) + " · " + status(run.status) + " · " + time(run.at) : s?.analysis ? noRecord : unavailable],
+      [t("Completed analysis drafts awaiting approval", "مسودات التحليل المكتملة بانتظار الموافقة"), count(s?.analysis?.waiting_approval)],
       [t("Latest daily report", "آخر تقرير يومي"), report ? time(report.at) : s?.report ? noRecord : unavailable],
       [t("Latest report email", "بريد آخر تقرير"), report ? status(report.email_status) : s?.report ? noRecord : unavailable],
       [t("Admin email service", "خدمة بريد الإدارة"), s?.email_configured === true ? t("Configured", "مهيّأة") : s?.email_configured === false ? t("Not configured", "غير مهيّأة") : unavailable],
