@@ -1,0 +1,65 @@
+/* The Dock's authenticated canvas; normal management UI and signed-out login are unchanged. */
+html[data-office-dock] body:has(.office-room-stage) { background: #071d22; }
+html[data-office-dock] body:has(.office-room-stage) > main { width: 100%; max-width: none; padding: 0; }
+html[data-office-dock] body:has(.office-room-stage) :is(main > h1,.portal-topbar,.portal-sidebar,#changePasswordPanel,#mobileNavToggle,#sidebarScrim) { display:none; }
+html[data-office-dock] body:has(.office-room-stage) .portal-shell { display:block; margin:0; }
+html[data-office-dock] body:has(.office-room-stage) .portal-main { min-width:0; }
+html[data-office-dock] body:has(.office-room-stage) > footer { display:none; }
+.office-room-stage { position:relative; margin-inline:auto; padding:clamp(5px,1vw,12px); color:#f6f4e9; }
+.office-room-canvas {
+  position:relative;
+  width:min(100%,calc((100dvh - 72px) * 1.599));
+  aspect-ratio:1586/992;
+  margin-inline:auto;
+  border-radius:clamp(9px,1.6vw,20px);
+  background:#0d292d;
+  box-shadow:0 22px 70px #0006;
+  isolation:isolate;
+}
+.office-room-photo { display:block; width:100%; height:auto; border-radius:inherit; }
+.office-room-art-missing { display:none; }
+.office-room-error { padding:1rem; text-align:center; }
+.office-room-pin {
+  position:absolute;
+  top:var(--pin-y); left:var(--pin-x);
+  transform:translate(-50%,-50%);
+  width:var(--pin-w); height:var(--pin-h);
+  min-width:26px; min-height:26px;
+  margin:0; padding:0;
+  border:1px solid transparent !important; border-radius:12px;
+  background:transparent !important;
+  color:#f6f4e9;
+}
+.office-room-pin::before {
+  content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:9px; height:9px; box-sizing:content-box; border:1px solid #153133; border-radius:50%;
+  background:#efcf8b; box-shadow:0 0 0 4px #092e35b0,0 3px 7px #0008;
+}
+.office-room-pin:hover,.office-room-pin:focus-visible,.office-room-pin[aria-expanded="true"] { border-color:#e8c88c !important; z-index:2; }
+.office-room-pin:focus-visible { outline:2px solid #ffda8a; outline-offset:2px; }
+.office-room-tip {
+  display:none; position:absolute; left:50%; bottom:calc(50% + 12px);
+  transform:translateX(-50%); padding:4px 8px; white-space:nowrap;
+  border-radius:6px; background:#061e24; color:#fff4d9; font-size:.78rem; font-weight:700;
+}
+.office-room-pin:hover .office-room-tip,.office-room-pin:focus-visible .office-room-tip,
+.office-room-pin[aria-expanded="true"] .office-room-tip { display:block; }
+.office-room-panel {
+  position:absolute; z-index:5; inset-block-start:1rem; inset-inline-end:1rem;
+  width:min(27rem,calc(100% - 2rem)); max-height:calc(100dvh - 6.5rem); overflow:auto;
+  padding:1rem; border:1px solid #bd9b65; border-radius:15px; background:#0b292e;
+  box-shadow:0 15px 42px #0009; color:#f6f4e9;
+}
+.office-room-panel[hidden],.office-room-error[hidden] { display:none; }
+.office-room-panel-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.office-room-panel-head h2 { margin-block:.2rem; color:#fff0ce; }
+.office-room-close { padding:.45rem .6rem; font-size:.78rem; }
+.office-room-panel-content .command-panel,.office-room-panel-content .overview-grid { margin-block:.5rem; }
+.office-room-panel-content .overview-grid { display:block; }
+.office-room-counts { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.45rem 1rem; }
+.office-room-counts dd { margin:0; }
+@media(max-width:45rem){
+  .office-room-canvas { width:100%; }
+  .office-room-panel { position:relative; inset:auto; margin:.6rem auto 0; max-height:none; }
+  .office-room-tip { font-size:.68rem; padding-inline:5px; }
+}
