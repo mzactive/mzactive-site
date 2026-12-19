@@ -27,7 +27,7 @@
       if (cls) n.className = cls;
       return n;
     };
-    function section(parent, title, explainer, rows) {
+    function section(parent, title, explainer, rows, persona) {
       const block = el("section", null, "command-panel");
       block.append(el("h3", title), el("p", explainer));
       const list = el("dl", null, "ai-list");
@@ -36,7 +36,14 @@
         row.append(el("dt", label), el("dd", value));
         list.append(row);
       }
-      block.append(list); parent.append(block);
+      block.append(list);
+      if (persona) {
+        const detail = el("details");
+        detail.append(el("summary", t("Desk details", "تفاصيل المكتب")),
+          el("p", persona + " · " + t("Display name only", "اسم للعرض فقط")));
+        block.append(detail);
+      }
+      parent.append(block);
     }
     const s = data?.isak;
     const run = s?.analysis?.latest, report = s?.report?.latest;
@@ -60,20 +67,20 @@
       t("Booking interest only; these are not sales or revenue.", "مؤشرات الاهتمام بالحجز فقط، وليست مبيعات أو إيرادات."), [
       [t("Open booking requests", "طلبات الحجز المفتوحة"), count(data?.sales?.open_requests)],
       [t("Booking requests in the last 30 days", "طلبات الحجز في آخر ٣٠ يوماً"), count(data?.sales?.requests_30d)],
-    ]);
+    ],t("Sara","سارة"));
     section(departments, t("Operations", "العمليات"),
       t("Current queue counts from existing platform records.", "أعداد الحالات القائمة من سجلات المنصة الحالية."), [
       [t("Submitted profiles pending review", "الملفات المقدّمة بانتظار المراجعة"), count(data?.operations?.submitted_profiles_pending)],
       [t("Admin emails pending", "رسائل الإدارة قيد الانتظار"), count(data?.operations?.admin_emails_pending)],
       [t("Admin emails failed", "رسائل الإدارة التي فشل إرسالها"), count(data?.operations?.admin_emails_failed)],
-    ]);
+    ],t("Nora","نورا"));
     section(departments, t("Product", "المنتج"),
       t("Run IQ events in the last 30 days, not unique people.", "أحداث Run IQ في آخر ٣٠ يوماً، وليست أعداد أشخاص فريدين."), [
       [t("Assessment starts", "مرات بدء التقييم"), count(data?.product?.starts_30d)],
       [t("Assessment completions", "مرات إكمال التقييم"), count(data?.product?.completed_30d)],
-    ]);
+    ],t("Mika","ميكا"));
     section(departments, t("Coach Success", "مسؤول المدربين"),
-      t("No connected tasks.", "لا توجد مهام مرتبطة."), []);
+      t("No connected tasks.", "لا توجد مهام مرتبطة."), [],t("Ghanem","غانم"));
   }
 
   function mountDesk(root, api, language, { maxWait=30000, interval=1000 }={}) {
