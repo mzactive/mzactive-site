@@ -52,16 +52,37 @@
       selected=id;buttons.get(id).setAttribute("aria-expanded","true");
       heading.textContent=label;panel.hidden=false;heading.focus();
       if(id==="nora"){cancelDesk=officeSummary.mountDesk(content,api,language);return;}
-      if(id==="ghanem"){fixedMessage("No connected Coaches data is available in this room.","لا تتوفر بيانات مرتبطة بمكتب المدربين في هذه الغرفة.");return;}
       if(id==="meeting"){fixedMessage("No connected meeting record.","لا يوجد سجل اجتماع مرتبط.");return;}
       const current=new AbortController();abort=current;
       const pending=el("p",t("Checking recorded information…","جارٍ التحقق من البيانات المسجّلة…"));
       pending.setAttribute("role","status");content.append(pending);
       try{
-        const summary=await api("admin/office-summary",{signal:current.signal});
+        const summary=await api(id==="ghanem"?"admin/coach-intake-assignments":"admin/office-summary",{signal:current.signal});
         if(disposed||current.signal.aborted||selected!==id)return;
         content.replaceChildren();
         if(id==="isak")officeSummary.render(content,summary,language);
+        if(id==="ghanem"){
+          if(summary?.desk!=="coaches"||summary?.assignee!=="ghanem"||!Number.isSafeInteger(summary.total)||summary.total<0||!Array.isArray(summary.assignments))throw Error("unexpected_desk");
+          countRows([[t("Recorded assignments","المهام المسندة المسجّلة"),summary.total]]);
+          if(summary.total===0){fixedMessage("No assignments recorded yet.","لا توجد مهام مسندة مسجّلة بعد.");return;}
+          fixedMessage("New coach signups and first submitted applications are routed directly here. Assignment does not approve or publish a profile.","تُسند تسجيلات المدربين الجديدة وأول الطلبات المقدّمة إلى هنا مباشرة. لا يعني الإسناد الموافقة على الملف أو نشره.");
+          const rows=el("ul",null,"office-room-coach-assignments");
+          const fmt=new Intl.DateTimeFormat(language==="ar"?"ar-QA":"en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Qatar"});
+          const decisions={
+            pending:t("Profile review pending","مراجعة الملف قيد الانتظار"),
+            approved:t("Profile marked approved","الملف معتمد في السجل"),
+            rejected:t("Profile marked rejected","الملف مرفوض في السجل")
+          };
+          for(const record of summary.assignments.slice(0,30)){
+            const date=Date.parse(record?.assigned_at);
+            if(!Number.isFinite(date)||record.status!=="queued"||!["coach_signup","coach_application"].includes(record.source))continue;
+            const source=record.source==="coach_signup"?t("Coach signup","تسجيل مدرب"):t("First submitted application","أول طلب مقدّم");
+            const decision=Object.hasOwn(decisions,record.profile_decision)?decisions[record.profile_decision]:t("Profile decision unavailable","حالة قرار الملف غير متاحة");
+            rows.append(el("li",[source,t("Queued for Ghanem","مُسند لغانم وقيد الانتظار"),decision,fmt.format(new Date(date))].join(" · ")));
+          }
+          content.append(rows);
+          return;
+        }
         if(id==="sara"){
           fixedMessage("Booking signals, not sales or revenue.","مؤشرات الحجز، لا مبيعات ولا إيرادات.");
           countRows([[t("Open booking requests","طلبات الحجز المفتوحة"),summary?.sales?.open_requests],
