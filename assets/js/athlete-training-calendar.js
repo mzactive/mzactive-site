@@ -49,7 +49,10 @@ function render(){
  const today=rows.filter(s=>s.date===selected);
  if(!today.length)list.append(el('p',t('No assigned workouts for this day.','لا توجد حصص مخصصة لهذا اليوم.'),'muted'));
  for(const session of today){const d=parse(session.details),card=el('article',undefined,'mza-athlete-workout');const state=el('span',session.completed_at?t('Completed','مكتملة'):t('Planned','مخططة'),session.completed_at?'mza-workout-done':'muted');card.append(el('small',t(...(sports[session.sport_type]||sports.other))),el('h4',d.title||t('Workout','حصة')),state);const meta=[d.meta.km?d.meta.km+' km':'',d.meta.minutes?d.meta.minutes+' min':''].filter(Boolean).join(' · ');if(meta)card.append(el('p',meta,'muted'));card.append(button(session.completed_at?t('View / edit log','عرض / تعديل السجل'):t('View workout','عرض الحصة'),()=>openWorkout(session)));list.append(card);}panel.append(list);
- const future=rows.map(s=>s.date).filter(d=>d>=localDate()).sort()[0];if(future&&future!==selected)panel.append(button(t('Next assigned workout','الحصة القادمة'),()=>{selected=future;render();}));
+ // The selected day's workouts are already visible. Navigate forward only, never to a finished workout.
+ const currentDay=localDate();
+ const nextPlanned=rows.filter(s=>!s.completed_at&&s.date>=currentDay&&s.date>selected).map(s=>s.date).sort()[0];
+ if(nextPlanned)panel.append(button(t('Next planned workout','الحصة المخططة التالية'),()=>{selected=nextPlanned;render();}));
 }
 function openWorkout(session){
  if(window.mzStudioDashboard?.role!=='member'||pending)return;dialog.replaceChildren();
