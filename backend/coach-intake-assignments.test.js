@@ -1,0 +1,64 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import Worker from "./worker.js";
+const migration=readFileSync(fileURLToPath(new URL("./migrations/0104_ghanem_coach_intake.sql",import.meta.url)),"utf8");
+const owner={id:"owner",role:"admin",is_super_admin:1};
+const at="2026-12-19T10:00:00.000Z", after="2026-12-19T10:30:00.000Z";
+function fixture(user=owner, install=true){
+ const d=new DatabaseSync(":memory:");
+ d.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,account_status TEXT,email TEXT);
+ CREATE TABLE provider_profiles(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),provider_type TEXT,
+  display_name TEXT,status TEXT,submission_state TEXT NOT NULL DEFAULT 'submitted',submitted_at TEXT,created_at TEXT);`);
+ const insert=(id,type="coach",submission="submitted")=>{
+  d.prepare("INSERT INTO users VALUES(?,'active','private@example.invalid')").run(id);
+  d.prepare("INSERT INTO provider_profiles VALUES(?,?,?,'Private coach','pending',?,NULL,?)").run("profile-"+id,id,type,submission,at);
+ };
+ const submit=(id)=>d.prepare("UPDATE provider_profiles SET submission_state='submitted',submitted_at=? WHERE user_id=?").run(after,id);
+ const env={DB:{prepare(sql){
+  let args=[];return {bind(...v){args=v;return this;},async first(){if(!sql.includes('FROM sessions s'))throw Error("Unexpected read");return user;},async all(){return {results:d.prepare(sql).all(...args)};}};
+ }}};
+ const req=(method="GET",auth=true)=>Worker.fetch(new Request("https://example.invalid/api/admin/coach-intake-assignments",{
+  method,headers:auth?{Authorization:"Bearer synthetic-owner-coach-intake-test-01"}:{}
+ }),env,{});
+ if(install)d.exec(migration);
+ return {d,req,insert,submit};
+}
+test("migration atomically persists direct coach assignment, ignores drafts, no duplicate on edit or later submit",async()=>{
+ const f=fixture();f.insert("new");f.insert("new2","bodybuilding_coach");
+ f.insert("draft","coach","draft");f.insert("pacer","pacer");
+ assert.deepEqual(f.d.prepare("SELECT desk,assignee,source,status FROM coach_intake_assignments WHERE user_id='new'").get(),
+  Object.assign(Object.create(null),{desk:"coaches",assignee:"ghanem",source:"coach_signup",status:"queued"}));
+ assert.equal(f.d.prepare("SELECT count(*) AS n FROM coach_intake_assignments").get().n,2);
+ f.submit("draft");f.submit("draft");f.submit("new");
+ f.d.exec("UPDATE provider_profiles SET display_name='Changed' WHERE user_id='new'");
+ assert.equal(f.d.prepare("SELECT count(*) AS n FROM coach_intake_assignments").get().n,3);
+ assert.equal(f.d.prepare("SELECT source FROM coach_intake_assignments WHERE user_id='draft'").get().source,"coach_application");
+ f.d.exec("BEGIN");
+ f.insert("rollback");f.d.exec("ROLLBACK");
+ assert.equal(f.d.prepare("SELECT source FROM coach_intake_assignments WHERE user_id='rollback'").get(),undefined);
+});
+test("migration has no backfill; old draft submits once after activation",async()=>{
+ const f=fixture(owner,false);
+ f.insert("old");f.insert("unfinished","coach","draft");
+ f.d.exec(migration);
+ assert.equal(f.d.prepare("SELECT count(*) AS n FROM coach_intake_assignments").get().n,0);
+ f.submit("unfinished");
+ assert.equal(f.d.prepare("SELECT count(*) AS n FROM coach_intake_assignments").get().n,1);
+});
+test("actual Worker owner-only GET; no names or identifiers, confirms stored state only",async()=>{
+ for(const u of [{role:"provider",is_super_admin:1},{role:"admin"},{role:"admin",is_super_admin:0}])assert.equal((await fixture(u).req()).status,403);
+ const f=fixture();assert.equal((await f.req("GET",false)).status,401);
+ assert.equal((await f.req("POST")).status,405);
+ f.insert("private-user");f.insert("draft","coach","draft");f.submit("draft");
+ f.d.exec("UPDATE provider_profiles SET status='approved' WHERE user_id='draft'");
+ const r=await f.req();assert.equal(r.status,200);assert.equal(r.headers.get("Cache-Control"),"no-store");
+ const raw=await r.text(),body=JSON.parse(raw);
+ assert.equal(body.assignee,"ghanem");assert.equal(body.total,2);
+ assert.deepEqual(body.assignments[0],{source:"coach_application",status:"queued",assigned_at:after,profile_decision:"approved"});
+ assert.doesNotMatch(raw,/private-user|private@example|Private coach|profile-draft|user_id|profile_id/);
+ f.d.exec("UPDATE users SET account_status='deleted' WHERE id='draft'");
+ assert.equal((await (await f.req()).json()).total,1);
+});
