@@ -1,5 +1,6 @@
 const reportStatuses = new Set(["pending", "sent", "failed", "disabled"]);
 const analysisStatuses = new Set(["pending", "running", "completed", "failed"]);
+const analysisDesks = new Set(["operations", "monitoring", "analytics", "marketing", "growth", "community", "support"]);
 const amount = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
 const state = (value, allowed) => allowed.has(value) ? value : null;
 const isoTime = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value) && Number.isFinite(Date.parse(value)) ? value : null;
@@ -32,8 +33,15 @@ export async function officeSummary(env, emailConfigured, now = Date.now()) {
       return data ? {starts_30d: amount(data.starts_30d), completed_30d: amount(data.completed_30d)} : null;
     }),
     readOnly(async () => {
-      const data = await env.DB.prepare("SELECT status,created_at FROM owner_agent_tasks WHERE source='scheduled' ORDER BY created_at DESC LIMIT 1").first();
-      return {latest: data ? {status: state(data.status,analysisStatuses), at: isoTime(data.created_at)} : null};
+      const data = await env.DB.prepare(`SELECT last.agent_type,last.status,last.created_at,
+        (SELECT COUNT(*) FROM owner_agent_tasks WHERE status='completed' AND approval_status='pending') AS waiting_approval
+        FROM (SELECT 1) seed
+        LEFT JOIN (SELECT agent_type,status,created_at FROM owner_agent_tasks
+          WHERE source='scheduled' ORDER BY created_at DESC LIMIT 1) last ON 1=1`).first();
+      return data ? {
+        latest: data.created_at ? {desk: state(data.agent_type,analysisDesks), status: state(data.status,analysisStatuses), at: isoTime(data.created_at)} : null,
+        waiting_approval: amount(data.waiting_approval),
+      } : null;
     }),
     readOnly(async () => {
       const data = await env.DB.prepare("SELECT report_date,created_at,email_status FROM ai_brain_reports ORDER BY created_at DESC LIMIT 1").first();
