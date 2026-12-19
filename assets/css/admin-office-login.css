@@ -41,14 +41,12 @@ html[data-office-dock] #login:not([hidden]) h2 {
   margin: 0;
   font-size: 1.15rem;
 }
-html[data-office-dock] #login:not([hidden]) .office-login-tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-html[data-office-dock] #login:not([hidden]) .office-login-tools button {
-  text-align: start;
+html[data-office-dock] #login:not([hidden]) :is(#forgotPasswordOpen,#officeLoginLanguage):not([hidden]) {
+  justify-self: center;
+  text-align: center;
+  margin: 0;
+  padding-block: 4px;
+  font-size: .85rem;
 }
 html[data-office-dock] #login:not([hidden]) :is(input,button):focus-visible {
   outline: 2px solid #e8cd94;
