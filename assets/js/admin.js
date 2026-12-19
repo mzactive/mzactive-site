@@ -61,7 +61,7 @@
     catch(e){const err=Error('connection_error');err.detail=method+' '+path;throw err}
     if(signal?.aborted) throw Error('request_cancelled');
     if(r.status===401 && !path.startsWith('auth/'))lock();
-    if(r.status===403 && (path==='admin/office-desk'||(officeApp&&path==='admin/office-summary')))lock();
+    if(r.status===403 && (path==='admin/office-desk'||(officeApp&&['admin/office-summary','admin/coach-intake-assignments'].includes(path))))lock();
     if(!r.ok){
       const d=await r.json().catch(()=>({}));
       const code=typeof d?.error==='string'&&/^[a-z0-9_]+$/.test(d.error)?d.error:r.status>=500?'service_unavailable':'request_failed';
