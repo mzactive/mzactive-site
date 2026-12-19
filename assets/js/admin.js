@@ -3,8 +3,8 @@
   const lang = window.MZActiveLanguage, t = (en,ar) => lang.get()==='ar'?ar:en;
   const key = 'mzactive-provider-session';
   const base = window.MZACTIVE_API_BASE;
-  const tabs = {overview:['Overview','نظرة عامة'],athletes:['Athletes','الرياضيون'],coaches:['Coaches','المدربون'],pacers:['Pacers','المرافقون'],bookings:['Bookings','الحجوزات'],programs:['Training Programs','برامج التدريب'],messages:['Messages','الرسائل'],community:['Community','المجتمع'],articles:['Articles','المقالات'],trash:['Trash','المهملات'],ai:['ISAK','ISAK'],reports:['Reports & Activity','التقارير والنشاط'],settings:['Settings','الإعدادات']};
-  const TAB_PERMISSIONS = {athletes:'management.coaches',coaches:'management.coaches',pacers:'management.coaches',bookings:'management.bookings',programs:'management.coaches',messages:'management.coaches',community:'management.community',articles:'management.articles',trash:'management.view',ai:'management.ai',reports:'management.audit',settings:'super_admin'};
+  const tabs = {overview:['Overview','نظرة عامة'],athletes:['Athletes','الرياضيون'],coaches:['Coaches','المدربون'],pacers:['Pacers','المرافقون'],bookings:['Bookings','الحجوزات'],programs:['Training Programs','برامج التدريب'],messages:['Messages','الرسائل'],community:['Community','المجتمع'],articles:['Articles','المقالات'],trash:['Trash','المهملات'],ai:['ISAK','ISAK'],office:['AI Office','مكتب الذكاء الاصطناعي'],reports:['Reports & Activity','التقارير والنشاط'],settings:['Settings','الإعدادات']};
+  const TAB_PERMISSIONS = {athletes:'management.coaches',coaches:'management.coaches',pacers:'management.coaches',bookings:'management.bookings',programs:'management.coaches',messages:'management.coaches',community:'management.community',articles:'management.articles',trash:'management.view',ai:'management.ai',office:'super_admin',reports:'management.audit',settings:'super_admin'};
   const tabIcons = {overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',athletes:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 11a4 4 0 0 0 0-8 M22 21v-2a4 4 0 0 0-3-4',coaches:'M12 3 2 8l10 5 10-5-10-5 M6 10v6c4 4 8 4 12 0v-6 M22 8v6',pacers:'M3 18h18 M3 12h12 M3 6h6 M17 3l4 3-4 3 M21 6h-7',bookings:'M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2 M7 3v4 M17 3v4 M3 10h18 M8 15l2 2 5-5',programs:'M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h6',messages:'M3 5h18v14H3z M3 5l9 8 9-8',community:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2 M4 5a3 3 0 0 0 0 6 M20 5a3 3 0 0 1 0 6',articles:'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h5',trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',ai:'M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8L12 2z',reports:'M3 3v18h18 M7 16v-4 M12 16V7 M17 16v-7',settings:'M4 7h16 M4 17h16 M8 4v6 M16 14v6'};
   function navIcon(id){const box=node('span',null,'nav-icon');box.setAttribute('aria-hidden','true');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',tabIcons[id]||tabIcons.overview);svg.append(path);box.append(svg);return box}
 
@@ -19,6 +19,7 @@
     community:['Moderate groups, reports, posts, comments and achievements.','مراجعة المجتمعات والبلاغات والمنشورات والتعليقات والإنجازات.'],
     articles:['Publish or return coach-written articles.','نشر مقالات المدربين أو إعادتها للتعديل.'],
     ai:['Review assistive drafts before any decision takes effect.','راجع المسودات المساعدة قبل تنفيذ أي قرار.'],
+    office:['Private, read-only view for super administrators.','عرض خاص للقراءة فقط للمسؤولين الأعلى.'],
     trash:['Recover accounts moved to Trash. No data is permanently erased.','استعادة الحسابات المنقولة إلى المهملات. لا تُحذف البيانات نهائياً.'],
     reports:['Audit trails, authentication events and management decisions.','سجلات التدقيق وأحداث الدخول وقرارات الإدارة.'],
     settings:['Super-admin controls for delegated management permissions.','أدوات المسؤول الأعلى لصلاحيات الإدارة المفوّضة.'],
@@ -46,7 +47,7 @@
   const parse=s=>{try{return JSON.parse(s)}catch{return null}};
   const date=s=>new Date(s).toLocaleString(lang.get()==='ar'?'ar-QA':'en-GB');
   const notice=(s,kind='')=>{$('notice').textContent=s;$('notice').dataset.kind=kind};
-  function lock(){sequence++;if(notificationPoll){clearInterval(notificationPoll);notificationPoll=null}dashboard=null;agentsOverview=null;sessionStorage.removeItem(key);$('workspace').hidden=true;document.body.classList.remove('portal-active');$('out').hidden=true;$('notificationPanel').hidden=true;$('notificationBadge').hidden=true;document.body.classList.remove('notification-open');document.body.style.removeProperty('--notification-push');$('view').replaceChildren();$('login').hidden=false}
+  function lock(){sequence++;managementIsAdmin=false;managementPermissions=[];if(notificationPoll){clearInterval(notificationPoll);notificationPoll=null}dashboard=null;agentsOverview=null;sessionStorage.removeItem(key);$('workspace').hidden=true;document.body.classList.remove('portal-active');$('out').hidden=true;$('notificationPanel').hidden=true;$('notificationBadge').hidden=true;document.body.classList.remove('notification-open');document.body.style.removeProperty('--notification-push');$('view').replaceChildren();$('login').hidden=false}
   async function api(path,{method='GET',body,headers={}}={}){
     const token=sessionStorage.getItem(key);
     if(token)headers.authorization='Bearer '+token;
@@ -358,7 +359,7 @@
   // the overview. It is paused while the tab is hidden and is also called
   // immediately after a management decision.
   async function refreshNotifications(){
-    if(notificationRefreshing||$('workspace').hidden)return;
+    if(tab==='office'||notificationRefreshing||$('workspace').hidden)return;
     notificationRefreshing=true;
     try{
       dashboard=await api('admin/dashboard');
@@ -368,6 +369,12 @@
     }catch{}finally{notificationRefreshing=false}
   }
   function paintNotificationBadges(){
+    $('notificationsOpen').hidden=tab==='office';
+    if(tab==='office'){
+      $('notificationBadge').hidden=true;
+      setNotificationPanel(false);
+      return;
+    }
     const counts=dashboard?.counts||{};
     for(const b of $('nav').querySelectorAll('[data-nav-tab]')){
       const count=Number(counts[b.dataset.navTab]||0);
@@ -384,6 +391,7 @@
   function paintNotificationCenter(){
     const list=$('notificationList');if(!list)return;
     list.replaceChildren();
+    if(tab==='office')return;
     const items=dashboard?.notifications||[];
     if(!items.length){list.append(node('p',t('Nothing needs your attention.','لا شيء يتطلب انتباهك.'),'notification-empty'));return}
     const priority={coaches:0,bookings:1,messages:2,community:3,articles:4};
@@ -1827,6 +1835,11 @@
   }
 
   async function paint(root){
+    if(tab==='office'){
+      if(!managementIsAdmin)return;
+      window.MZAOfficeSummary.render(root,await api('admin/office-summary'),lang.get());
+      return;
+    }
     if(tab==='overview'){
       const data=dashboard||await api('admin/dashboard');dashboard=data;
       const agents=await loadAiOverview();
@@ -1906,10 +1919,14 @@
     const [h,ai]=await Promise.all([api('admin/history'),api('admin/agents')]);const events=[...h.events,...ai.activity].sort((a,b)=>b.created_at.localeCompare(a.created_at));
     group(root,t('Recent decisions and activity','آخر القرارات والأنشطة'),events.slice(0,100),(r,e)=>card(r,e.action?name(e.action):e.entity_type==='provider_profile'?t('Coach profile','ملف المدرب'):e.entity_type==='registration'?t('New registration','تسجيل جديد'):t('Booking','حجز'),[date(e.created_at),e.action?name(e.agent_type):name(e.from_status),e.to_status?name(e.to_status):''].filter(Boolean).join(' · ')));
   }
-  async function render(){const n=++sequence;staticLabels();$('nav').replaceChildren();const available=Object.entries(tabs).filter(([id])=>managementIsAdmin||!TAB_PERMISSIONS[id]||managementPermissions.includes(TAB_PERMISSIONS[id]));if(!available.some(([id])=>id===tab))tab='overview';for(const [id,v] of available){const b=node('button');b.type='button';b.dataset.navTab=id;b.title=t(...v);b.setAttribute('aria-label',t(...v));b.setAttribute('aria-current',id===tab);b.append(navIcon(id),node('span',t(...v),'nav-label'));b.onclick=()=>{closeMobileNav();return go(id)};$('nav').append(b)}paintNotificationBadges();const params=new URLSearchParams();if(tab!=='overview')params.set('tab',tab);if(recordId)params.set('record',recordId);history.replaceState(null,'',location.pathname+(params.toString()?'?'+params:''));$('title').textContent=t(...tabs[tab]);$('portalSubtitle').textContent=t(...(tabSubtitles[tab]||tabSubtitles.overview));$('view').textContent=t('Loading…','جارٍ التحميل…');const root=node('div');try{await paint(root);if(n===sequence){$('view').replaceChildren(root);focusRecord()}}catch(err){if(n===sequence||$('workspace').hidden)notice(errorMessage(err));if(n===sequence)$('view').replaceChildren(retryButton(t('Retry','إعادة المحاولة'),render))}}
+  async function render(){const n=++sequence;staticLabels();$('nav').replaceChildren();const available=Object.entries(tabs).filter(([id])=>managementIsAdmin||(TAB_PERMISSIONS[id]!=='super_admin'&&(!TAB_PERMISSIONS[id]||managementPermissions.includes(TAB_PERMISSIONS[id]))));if(!available.some(([id])=>id===tab))tab='overview';for(const [id,v] of available){const b=node('button');b.type='button';b.dataset.navTab=id;b.title=t(...v);b.setAttribute('aria-label',t(...v));b.setAttribute('aria-current',id===tab);b.append(navIcon(id),node('span',t(...v),'nav-label'));b.onclick=()=>{closeMobileNav();return go(id)};$('nav').append(b)}paintNotificationBadges();const params=new URLSearchParams();if(tab!=='overview')params.set('tab',tab);if(recordId)params.set('record',recordId);history.replaceState(null,'',location.pathname+(params.toString()?'?'+params:''));$('title').textContent=t(...tabs[tab]);$('portalSubtitle').textContent=t(...(tabSubtitles[tab]||tabSubtitles.overview));$('view').textContent=t('Loading…','جارٍ التحميل…');const root=node('div');try{await paint(root);if(n===sequence){$('view').replaceChildren(root);focusRecord()}}catch(err){if(n===sequence||$('workspace').hidden)notice(errorMessage(err));if(n===sequence)$('view').replaceChildren(retryButton(t('Retry','إعادة المحاولة'),render))}}
   async function open(){
     try {
-      const [,access,overview] = await Promise.all([api('admin/history'),api('me/access'),api('admin/dashboard')]);
+      const officeAccess = tab==='office' ? await api('me/access') : null;
+      if(tab==='office' && officeAccess?.super_admin!==true)tab='overview';
+      const [,access,overview] = tab==='office'
+        ? [null,officeAccess,null]
+        : await Promise.all([api('admin/history'),officeAccess||api('me/access'),api('admin/dashboard')]);
       managementPermissions = Array.isArray(access.management?.permissions) ? access.management.permissions : [];
       // Super administrators inherit every management permission on the
       // backend. Promoted limited administrators only see explicit grants.

@@ -1,3 +1,4 @@
+import { officeSummary } from "./office-summary.js";
 import { strengthSetLogApi } from "./strength-set-logs.js";
 import { momoContentDraft } from "./momo-content.js";
 import { handleCommunityEventAlerts, deliverCommunityEventAlerts } from "./community-event-alerts.js";
@@ -6464,6 +6465,15 @@ export default {
     const cors = corsHeaders(request, env);
     if (!cors) return json({ error: "origin_not_allowed" }, 403);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: Object.fromEntries(cors) });
+    // The read-only office is narrower than delegated management. Check the
+    // normal session and super-admin flag before reading aggregate data.
+    if (url.pathname === "/api/admin/office-summary") {
+      const user = await currentUser(request, env);
+      if (!user) return reply(request, env, { error: "unauthorized" }, 401);
+      if (!isSuperAdmin(user)) return reply(request, env, { error: "forbidden" }, 403);
+      if (request.method !== "GET") return reply(request, env, { error: "method_not_allowed" }, 405);
+      return reply(request, env, await officeSummary(env, emailDeliveryConfigured(env)));
+    }
     const eventAlertResponse = await handleCommunityEventAlerts(request, env, url, communityEventAlertApi, ctx);
     if (eventAlertResponse) return eventAlertResponse;
     const invitationResponse = await handleAthleteInvitationApi(request, env, url);
