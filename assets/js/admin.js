@@ -722,6 +722,32 @@
       panel.append(saveButton);
     }catch(error){status.textContent=errorMessage(error);panel.append(button(t('Retry','إعادة المحاولة'),()=>{panel.remove();return renderFeaturedCoachSettings(root)}))}
   }
+  function renderGhanemCoachIntake(root){
+    if(!managementIsAdmin)return;
+    const panel=node('section',null,'command-panel'), live=node('p',t('Loading assignments…','جارٍ تحميل المهام المسندة…')),list=node('ul');
+    live.setAttribute('role','status');
+    panel.append(node('h3',t('Ghanem · Coaches desk','غانم · مكتب المدربين')),
+      node('p',t('New coach intake is assigned here directly. An assignment does not approve or publish a profile.',
+      'تُسند طلبات المدربين الجديدة لهذا المكتب مباشرةً. إسناد المهمة لا يوافق على الملف ولا ينشره.')),live,list);root.append(panel);
+    const read=async()=>{
+      try{
+        const data=await api('admin/coach-intake-assignments');
+        if(!panel.isConnected||!managementIsAdmin||tab!=='coaches')return;
+        list.replaceChildren();
+        live.textContent=data.total?t('Assignments recorded: ','المهام المسندة المسجّلة: ')+data.total:t('No assignments recorded yet.','لا توجد مهام مسندة مسجّلة بعد.');
+        const fmt=new Intl.DateTimeFormat(lang.get()==='ar'?'ar-QA':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Qatar'});
+        const decisions={pending:t('Pending profile review','مراجعة الملف قيد الانتظار'),approved:t('Profile marked approved','الملف معتمد في السجل'),rejected:t('Profile marked rejected','الملف مرفوض في السجل')};
+        for(const row of data.assignments||[]){
+          const at=Date.parse(row.assigned_at);
+          if(!Number.isFinite(at)||!['coach_signup','coach_application'].includes(row.source)||row.status!=='queued')continue;
+          const source=row.source==='coach_signup'?t('Coach signup','تسجيل مدرب'):t('First submitted application','أول طلب مقدّم');
+          list.append(node('li',[source,t('Queued for Ghanem','مُسند لغانم وقيد الانتظار'),fmt.format(new Date(at)),
+            decisions[row.profile_decision]||t('Profile decision unavailable','حالة قرار الملف غير متاحة')].join(' · ')));
+        }
+      }catch{if(panel.isConnected)live.textContent=t('Coach intake assignments unavailable.','مهام مكتب المدربين غير متاحة.');}
+    };
+    void read();
+  }
   function renderCoaches(root,onlyType){
     if(!applications){root.append(node('p',t('Loading applications…','جارٍ تحميل الطلبات…')));return}
     if(!onlyType)renderFeaturedCoachSettings(root);
@@ -1887,7 +1913,7 @@
       return;
     }
     if(tab==='messages'){const d=await api('admin/messages');root.append(node('p',t('Message previews stay private. This view shows only conversation metadata for moderation.','تبقى معاينات الرسائل خاصة. تعرض هذه الشاشة بيانات المحادثة فقط للإشراف.'),'muted'));group(root,t('Unread and recent messages','الرسائل غير المقروءة والأخيرة'),d.messages,messageCard);return}
-    if(tab==='coaches'){if(!applications)applications=await api('admin/applications');renderCoaches(root);return}
+    if(tab==='coaches'){if(!applications)applications=await api('admin/applications');renderGhanemCoachIntake(root);renderCoaches(root);return}
     if(tab==='community'){
       const d=await api('admin/community'),grid=node('div',null,'grid');root.append(grid);
       for(const k of ['pending_community_posts','pending_community_comments','published_community_posts','weekly_challenges']){const c=card(grid,t(...metrics[k]));c.append(node('strong',d.snapshot[k],'metric'))}
