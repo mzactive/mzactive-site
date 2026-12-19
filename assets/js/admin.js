@@ -61,7 +61,7 @@
     catch(e){const err=Error('connection_error');err.detail=method+' '+path;throw err}
     if(signal?.aborted) throw Error('request_cancelled');
     if(r.status===401 && !path.startsWith('auth/'))lock();
-    if(r.status===403 && path==='admin/office-desk')lock();
+    if(r.status===403 && (path==='admin/office-desk'||(officeApp&&path==='admin/office-summary')))lock();
     if(!r.ok){
       const d=await r.json().catch(()=>({}));
       const code=typeof d?.error==='string'&&/^[a-z0-9_]+$/.test(d.error)?d.error:r.status>=500?'service_unavailable':'request_failed';
@@ -1842,6 +1842,7 @@
   }
 
   async function paint(root){
+    if(tab==='office'&&officeApp)return;
     if(tab==='office'){
       if(!managementIsAdmin)return;
       window.MZAOfficeSummary.render(root,await api('admin/office-summary'),lang.get());
@@ -1926,7 +1927,7 @@
     const [h,ai]=await Promise.all([api('admin/history'),api('admin/agents')]);const events=[...h.events,...ai.activity].sort((a,b)=>b.created_at.localeCompare(a.created_at));
     group(root,t('Recent decisions and activity','آخر القرارات والأنشطة'),events.slice(0,100),(r,e)=>card(r,e.action?name(e.action):e.entity_type==='provider_profile'?t('Coach profile','ملف المدرب'):e.entity_type==='registration'?t('New registration','تسجيل جديد'):t('Booking','حجز'),[date(e.created_at),e.action?name(e.agent_type):name(e.from_status),e.to_status?name(e.to_status):''].filter(Boolean).join(' · ')));
   }
-  async function render(){closeOfficeDesk();const n=++sequence;staticLabels();$('nav').replaceChildren();const available=Object.entries(tabs).filter(([id])=>(!officeApp||id==='office')&&(managementIsAdmin||(TAB_PERMISSIONS[id]!=='super_admin'&&(!TAB_PERMISSIONS[id]||managementPermissions.includes(TAB_PERMISSIONS[id])))));if(!available.some(([id])=>id===tab)){if(officeApp){lock();return}tab='overview';}for(const [id,v] of available){const b=node('button');b.type='button';b.dataset.navTab=id;b.title=t(...v);b.setAttribute('aria-label',t(...v));b.setAttribute('aria-current',id===tab);b.append(navIcon(id),node('span',t(...v),'nav-label'));b.onclick=()=>{closeMobileNav();return go(id)};$('nav').append(b)}paintNotificationBadges();const params=new URLSearchParams();if(tab!=='overview')params.set('tab',tab);if(recordId)params.set('record',recordId);history.replaceState(null,'',officeApp?officeLaunch.home:location.pathname+(params.toString()?'?'+params:''));$('title').textContent=t(...tabs[tab]);$('portalSubtitle').textContent=t(...(tabSubtitles[tab]||tabSubtitles.overview));$('view').textContent=t('Loading…','جارٍ التحميل…');const root=node('div');try{await paint(root);if(n===sequence){$('view').replaceChildren(root);if(tab==='office'&&managementIsAdmin)stopOfficeDesk=window.MZAOfficeSummary.mountDesk(root,api,lang.get());focusRecord()}}catch(err){if(n===sequence||$('workspace').hidden)notice(errorMessage(err));if(n===sequence)$('view').replaceChildren(retryButton(t('Retry','إعادة المحاولة'),render))}}
+  async function render(){closeOfficeDesk();const n=++sequence;staticLabels();$('nav').replaceChildren();const available=Object.entries(tabs).filter(([id])=>(!officeApp||id==='office')&&(managementIsAdmin||(TAB_PERMISSIONS[id]!=='super_admin'&&(!TAB_PERMISSIONS[id]||managementPermissions.includes(TAB_PERMISSIONS[id])))));if(!available.some(([id])=>id===tab)){if(officeApp){lock();return}tab='overview';}for(const [id,v] of available){const b=node('button');b.type='button';b.dataset.navTab=id;b.title=t(...v);b.setAttribute('aria-label',t(...v));b.setAttribute('aria-current',id===tab);b.append(navIcon(id),node('span',t(...v),'nav-label'));b.onclick=()=>{closeMobileNav();return go(id)};$('nav').append(b)}paintNotificationBadges();const params=new URLSearchParams();if(tab!=='overview')params.set('tab',tab);if(recordId)params.set('record',recordId);history.replaceState(null,'',officeApp?officeLaunch.home:location.pathname+(params.toString()?'?'+params:''));$('title').textContent=t(...tabs[tab]);$('portalSubtitle').textContent=t(...(tabSubtitles[tab]||tabSubtitles.overview));$('view').textContent=t('Loading…','جارٍ التحميل…');const root=node('div');try{await paint(root);if(n===sequence){$('view').replaceChildren(root);if(tab==='office'&&managementIsAdmin)stopOfficeDesk=officeApp?window.MZAOfficeRoom.mount(root,api,lang.get(),window.MZAOfficeSummary):window.MZAOfficeSummary.mountDesk(root,api,lang.get());focusRecord()}}catch(err){if(n===sequence||$('workspace').hidden)notice(errorMessage(err));if(n===sequence)$('view').replaceChildren(retryButton(t('Retry','إعادة المحاولة'),render))}}
   async function open(){
     try {
       const officeAccess = tab==='office' ? await api('me/access') : null;
