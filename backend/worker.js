@@ -1,3 +1,4 @@
+import { officeSummary } from "./office-summary.js";
 import { strengthSetLogApi } from "./strength-set-logs.js";
 import { momoContentDraft } from "./momo-content.js";
 import { handleCommunityEventAlerts, deliverCommunityEventAlerts } from "./community-event-alerts.js";
@@ -4533,6 +4534,13 @@ function accountForViewer(row, user) {
 async function adminApplications(request, env, user) {
   const requestUrl = new URL(request.url);
   const path = requestUrl.pathname;
+
+  // CEO office is deliberately more restricted than delegated management.
+  if (path === "/api/admin/office-summary") {
+    if (!isSuperAdmin(user)) return reply(request, env, { error: "forbidden" }, 403);
+    if (request.method !== "GET") return reply(request, env, { error: "method_not_allowed" }, 405);
+    return reply(request, env, await officeSummary(env, emailDeliveryConfigured(env)));
+  }
 
   // Only the protected administrator role may change management grants. This
   // endpoint is deliberately outside the general manager permission check.
