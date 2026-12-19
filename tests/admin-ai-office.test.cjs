@@ -79,7 +79,7 @@ test('one unavailable source is not zero; missing Isak records are distinguished
   assert.deepEqual(body.isak.report,{latest:null});
   assert.equal(JSON.stringify(body).includes(privateValue),false);
 });
-test('entry point loads a bilingual headings-only reader; no mutation controls or inferred data',()=>{
+test('bilingual summary keeps desk personas in collapsed details and has no mutation controls',()=>{
   const where=(file)=>readFileSync(join(__dirname,'..',file),'utf8');
   const html=where('admin.html'),js=where('assets/js/admin.js');
   assert.match(html,/admin-ai-office\.js[^>]+><\/script><script defer src="assets\/js\/admin\.js/);
@@ -102,6 +102,9 @@ test('entry point loads a bilingual headings-only reader; no mutation controls o
   assert.ok(nodes.some(n=>n.tag==='dd'&&n.textContent==='Unavailable'));
   assert.ok(nodes.some(n=>n.tag==='dd'&&n.textContent==='No record yet'));
   assert.ok(nodes.some(n=>n.textContent?.includes('not sales or revenue')));
+  const details=nodes.filter(n=>n.tag==='details');
+  assert.equal(details.length,4);
+  assert.deepEqual(details.map(n=>n.children[1].textContent),['Sara · Display name only','Nora · Display name only','Mika · Display name only','Ghanem · Display name only']);
   const rtl=new Element('main');
   scope.window.MZAOfficeSummary.render(rtl,{product:null},'ar');
   nodes=collect(rtl);
