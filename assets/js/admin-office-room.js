@@ -51,7 +51,7 @@
       reset(false);
       selected=id;buttons.get(id).setAttribute("aria-expanded","true");
       heading.textContent=label;panel.hidden=false;heading.focus();
-      if(id==="nora"){cancelDesk=officeSummary.mountDesk(content,api,language);return;}
+      if(id==="nora"){cancelDesk=officeSummary.mountDesk(content,api,language,{voice:true});return;}
       if(id==="ghanem"){fixedMessage("No connected Coaches data is available in this room.","لا تتوفر بيانات مرتبطة بمكتب المدربين في هذه الغرفة.");return;}
       if(id==="meeting"){fixedMessage("No connected meeting record.","لا يوجد سجل اجتماع مرتبط.");return;}
       const current=new AbortController();abort=current;
