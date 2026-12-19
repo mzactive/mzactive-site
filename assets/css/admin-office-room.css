@@ -60,3 +60,50 @@ html[data-office-dock] body:has(.office-room-stage) > footer { display:none; }
   .office-room-panel { position:relative; inset:auto; margin:.6rem auto 0; max-height:none; }
   .office-room-tip { font-size:.68rem; padding-inline:5px; }
 }
+
+/* The workplace fills the dedicated window. Utility controls have no
+   persistent chrome; the top end corner or keyboard focus reveals them. */
+html[data-office-dock] body:has(.office-room-stage) {
+  margin:0;
+  background:#071d22 !important;
+}
+html[data-office-dock] body:has(.office-room-stage) > header {
+  position:fixed; inset-block-start:0; inset-inline-start:auto; inset-inline-end:0;
+  z-index:30; width:min(100%,25rem); margin:0;
+  background:#0b292e !important; border:0 !important; box-shadow:none !important;
+  opacity:0; transition:opacity .16s ease;
+}
+html[data-office-dock] body:has(.office-room-stage) > header:is(:hover,:focus-within,:active) {
+  opacity:1;
+}
+html[data-office-dock] body:has(.office-room-stage) > header .bar {
+  justify-content:flex-end; padding:.4rem .6rem; margin:0; min-height:0;
+}
+html[data-office-dock] body:has(.office-room-stage) > header .bar > a { display:none; }
+html[data-office-dock] body:has(.office-room-stage) :is(main,#workspace,.portal-shell,.portal-main,#view) {
+  margin:0 !important; padding:0 !important; max-width:none !important;
+}
+.office-room-stage {
+  padding:0; min-height:100dvh; overflow:hidden;
+}
+.office-room-canvas {
+  width:100%; border-radius:0; box-shadow:none;
+}
+@media (min-width:46rem) and (min-aspect-ratio: 4/3) {
+  .office-room-stage { height:100dvh; display:grid; place-items:center; }
+  .office-room-canvas {
+    width:max(100%,calc(100dvh * 1.59879));
+    position:absolute; inset-inline-start:50%; inset-block-start:50%;
+    transform:translate(-50%,-50%);
+  }
+  html[dir="rtl"] .office-room-canvas { transform:translate(50%,-50%); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-office-dock] body:has(.office-room-stage) > header { transition:none; }
+}
+
+/* An unseen utility cannot be clicked accidentally. Crossing the corner
+   makes controls visible first; keyboard focus still reveals the header. */
+html[data-office-dock] body:has(.office-room-stage) > header:not(:hover):not(:focus-within) .bar > * {
+  pointer-events:none;
+}
