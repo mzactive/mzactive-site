@@ -35,7 +35,9 @@
   };
   const notificationName = code => notificationLabels[code]?t(...notificationLabels[code]):name(code);
   const metrics = {pending_provider_profiles:['Coach applications','طلبات المدربين'],open_booking_requests:['Open bookings','طلبات الحجز المفتوحة'],pending_coach_articles:['Articles for review','مقالات للمراجعة'],unlinked_programs:['Programs without athlete access','برامج غير مرتبطة بحساب'],approved_providers:['Approved providers','مقدمو الخدمة المعتمدون'],registered_athletes:['Athlete accounts','حسابات الرياضيين'],active_training_teams:['Training teams','فرق التدريب'],pending_community_posts:['Posts for review','منشورات للمراجعة'],pending_community_comments:['Comments on posts awaiting review','تعليقات على منشورات بانتظار المراجعة'],published_community_posts:['Published posts','منشورات منشورة'],weekly_challenges:['Weekly challenges','تحديات الأسبوع']};
-  const requestedTab = new URLSearchParams(location.search).get('tab');
+  const officeLaunch=window.MZAOfficeLaunch;
+  const officeApp=officeLaunch?.active===true;
+  const requestedTab = officeApp?'office':new URLSearchParams(location.search).get('tab');
   let tab=tabs[requestedTab]?requestedTab:'overview', sequence=0, managementPermissions=[], managementIsAdmin=false;
   let applications=null, coachFilter='all', coachVisible=12, refreshing=false, coachSport='', coachLocation='';
   let dashboard=null, notificationRefreshing=false, notificationPoll=null;
@@ -135,7 +137,7 @@
   }
   function group(root,title,items,paint){root.append(node('h3',title));if(!items.length){root.append(node('p',t('No records.','لا توجد سجلات.')));return}for(const item of items)paint(root,item)}
   async function save(path,body,method='PATCH'){const result=await api(path,{method,body});notice(t('Saved.','تم الحفظ.'),'success');if(tab==='coaches')refreshApplications();refreshNotifications();if(path.startsWith('admin/agents'))agentsOverview=null;await render();return result}
-  function go(next,keepRecord=false){if(athleteDialog?.open)athleteDialog.close();tab=next;if(!keepRecord)recordId='';notice('');if(next==='coaches')applications=null;closeMobileNav();return render()}
+  function go(next,keepRecord=false){if(officeApp&&next!=='office')return;if(athleteDialog?.open)athleteDialog.close();tab=next;if(!keepRecord)recordId='';notice('');if(next==='coaches')applications=null;closeMobileNav();return render()}
   const canAi=()=>managementIsAdmin||managementPermissions.includes('management.ai');
   async function loadAiOverview(){if(!canAi())return null;if(!agentsOverview)agentsOverview=await api('admin/agents');return agentsOverview}
   function syncShellLabels(){
@@ -152,6 +154,7 @@
   function openTarget(href){
     const params=new URLSearchParams(String(href||'').split('?')[1]||'');
     const requested=params.get('tab'),target=tabs[requested]?requested:'overview';
+    if(officeApp&&target!=='office')return;
     if(athleteDialog?.open)athleteDialog.close();
     tab=target;recordId=params.get('record')||'';notice('');
     if(target==='coaches')applications=null;
@@ -1923,10 +1926,11 @@
     const [h,ai]=await Promise.all([api('admin/history'),api('admin/agents')]);const events=[...h.events,...ai.activity].sort((a,b)=>b.created_at.localeCompare(a.created_at));
     group(root,t('Recent decisions and activity','آخر القرارات والأنشطة'),events.slice(0,100),(r,e)=>card(r,e.action?name(e.action):e.entity_type==='provider_profile'?t('Coach profile','ملف المدرب'):e.entity_type==='registration'?t('New registration','تسجيل جديد'):t('Booking','حجز'),[date(e.created_at),e.action?name(e.agent_type):name(e.from_status),e.to_status?name(e.to_status):''].filter(Boolean).join(' · ')));
   }
-  async function render(){closeOfficeDesk();const n=++sequence;staticLabels();$('nav').replaceChildren();const available=Object.entries(tabs).filter(([id])=>managementIsAdmin||(TAB_PERMISSIONS[id]!=='super_admin'&&(!TAB_PERMISSIONS[id]||managementPermissions.includes(TAB_PERMISSIONS[id]))));if(!available.some(([id])=>id===tab))tab='overview';for(const [id,v] of available){const b=node('button');b.type='button';b.dataset.navTab=id;b.title=t(...v);b.setAttribute('aria-label',t(...v));b.setAttribute('aria-current',id===tab);b.append(navIcon(id),node('span',t(...v),'nav-label'));b.onclick=()=>{closeMobileNav();return go(id)};$('nav').append(b)}paintNotificationBadges();const params=new URLSearchParams();if(tab!=='overview')params.set('tab',tab);if(recordId)params.set('record',recordId);history.replaceState(null,'',location.pathname+(params.toString()?'?'+params:''));$('title').textContent=t(...tabs[tab]);$('portalSubtitle').textContent=t(...(tabSubtitles[tab]||tabSubtitles.overview));$('view').textContent=t('Loading…','جارٍ التحميل…');const root=node('div');try{await paint(root);if(n===sequence){$('view').replaceChildren(root);if(tab==='office'&&managementIsAdmin)stopOfficeDesk=window.MZAOfficeSummary.mountDesk(root,api,lang.get());focusRecord()}}catch(err){if(n===sequence||$('workspace').hidden)notice(errorMessage(err));if(n===sequence)$('view').replaceChildren(retryButton(t('Retry','إعادة المحاولة'),render))}}
+  async function render(){closeOfficeDesk();const n=++sequence;staticLabels();$('nav').replaceChildren();const available=Object.entries(tabs).filter(([id])=>(!officeApp||id==='office')&&(managementIsAdmin||(TAB_PERMISSIONS[id]!=='super_admin'&&(!TAB_PERMISSIONS[id]||managementPermissions.includes(TAB_PERMISSIONS[id])))));if(!available.some(([id])=>id===tab)){if(officeApp){lock();return}tab='overview';}for(const [id,v] of available){const b=node('button');b.type='button';b.dataset.navTab=id;b.title=t(...v);b.setAttribute('aria-label',t(...v));b.setAttribute('aria-current',id===tab);b.append(navIcon(id),node('span',t(...v),'nav-label'));b.onclick=()=>{closeMobileNav();return go(id)};$('nav').append(b)}paintNotificationBadges();const params=new URLSearchParams();if(tab!=='overview')params.set('tab',tab);if(recordId)params.set('record',recordId);history.replaceState(null,'',officeApp?officeLaunch.home:location.pathname+(params.toString()?'?'+params:''));$('title').textContent=t(...tabs[tab]);$('portalSubtitle').textContent=t(...(tabSubtitles[tab]||tabSubtitles.overview));$('view').textContent=t('Loading…','جارٍ التحميل…');const root=node('div');try{await paint(root);if(n===sequence){$('view').replaceChildren(root);if(tab==='office'&&managementIsAdmin)stopOfficeDesk=window.MZAOfficeSummary.mountDesk(root,api,lang.get());focusRecord()}}catch(err){if(n===sequence||$('workspace').hidden)notice(errorMessage(err));if(n===sequence)$('view').replaceChildren(retryButton(t('Retry','إعادة المحاولة'),render))}}
   async function open(){
     try {
       const officeAccess = tab==='office' ? await api('me/access') : null;
+      if(officeApp && !officeLaunch.canOpen(officeAccess))throw Error('forbidden');
       if(tab==='office' && officeAccess?.super_admin!==true)tab='overview';
       const [,access,overview] = tab==='office'
         ? [null,officeAccess,null]
@@ -1953,7 +1957,7 @@
     }
     notice('');
 $('login').hidden=true;$('bootstrap').hidden=true;$('workspace').hidden=false;document.body.classList.add('portal-active');bindPortalShell();$('out').hidden=false;await render();paintNotificationBadges();paintNotificationCenter();startNotificationPolling()}
-  async function sign(form,setup){const f=form.elements;const d=await api(setup?'auth/register':'auth/login',{method:'POST',headers:setup?{'x-admin-setup-key':f.key.value}:{},body:{email:f.email.value,password:f.password.value,...(setup?{consent:true}:{})}});if(setup&&d.user?.role!=='admin')throw Error('forbidden');const destination=window.MZActiveAuth.store(d);form.reset();notice('');if(destination!=='/admin.html'){location.assign(destination);return}await open()}
+  async function sign(form,setup){if(officeApp&&setup)throw Error('forbidden');const f=form.elements;const d=await api(setup?'auth/register':'auth/login',{method:'POST',headers:setup?{'x-admin-setup-key':f.key.value}:{},body:{email:f.email.value,password:f.password.value,...(setup?{consent:true}:{})}});if((setup&&d.user?.role!=='admin')||(officeApp&&!officeLaunch.canOpen(d)))throw Error('forbidden');const destination=window.MZActiveAuth.store(d);form.reset();notice('');if(!officeApp&&destination!=='/admin.html'){location.assign(destination);return}await open()}
   for(const id of ['setup','login'])$(id).onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,b=form.querySelector('button[type=submit]');b.disabled=true;try{await sign(form,id==='setup')}catch(err){lock();notice(errorMessage(err))}finally{b.disabled=false}};
   // Normal email recovery is wired by auth-ui.js. The offline owner key now
   // lives only in Account Settings → Security for the administrator.
@@ -1963,5 +1967,5 @@ $('login').hidden=true;$('bootstrap').hidden=true;$('workspace').hidden=false;do
   $('language').onclick=()=>lang.set(t('ar','en'),{manual:true});
   document.addEventListener('mzactive:language-change',()=>{staticLabels();if(!$('workspace').hidden)render()});bindToggles();bindPortalShell();staticLabels();
   if(sessionStorage.getItem(key))open();
-  api('auth/setup-status').then(d=>{$('bootstrap').hidden=!d.setup_available||!$('workspace').hidden}).catch(()=>{});
+  if(!officeApp)api('auth/setup-status').then(d=>{$('bootstrap').hidden=!d.setup_available||!$('workspace').hidden}).catch(()=>{});
 })();
