@@ -2108,6 +2108,43 @@ const MOMO_PUBLICATION_ELIGIBILITY = `
     AND COALESCE(prefs.momo_auto_publish_enabled,1)=1
     AND (prefs.momo_auto_publish_enabled=1 OR p.status='approved' OR p.submitted_at IS NOT NULL))`;
 
+const MOMO_PUBLICATION_BIO_ELIGIBILITY = `CASE WHEN trim(COALESCE(p.bio,'')) IN ('','Profile awaiting completion by the provider.')
+        THEN d.id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM momo_bio_requests r
+          WHERE r.profile_id=p.id AND r.completed_at IS NULL AND r.requested_at>?) ELSE p.status='pending' END`;
+
+// On-demand shadow observation. Shares existing SQL predicates, never invokes publishing.
+async function ownerCoachDecisionShadow(request, env, user) {
+  const respond=(data,status=200)=>{
+    const response=reply(request,env,data,status);response.headers.set("Cache-Control","no-store");return response;
+  };
+  if(!isSuperAdmin(user))return respond({error:"forbidden"},403);
+  if(request.method!=="GET")return respond({error:"method_not_allowed"},405);
+  const now=Date.now(), cutoff=new Date(now-48*3600000).toISOString(), since=new Date(now-30*86400000).toISOString();
+  const policy=env.MOMO_AUTO_APPROVE_COACHES==="true";
+  try{
+    const rows=await env.DB.prepare(`WITH facts AS (
+      SELECT CASE
+        WHEN p.status='approved' THEN 'approved'
+        WHEN p.status='rejected' THEN 'rejected'
+        WHEN p.retains_athlete_workspace=1 THEN 'manual_review'
+        WHEN ?=0 THEN 'policy_disabled'
+        WHEN NOT (${MOMO_PUBLICATION_ELIGIBILITY}) THEN 'requirements_unmet'
+        WHEN p.updated_at>? THEN 'quiet_period'
+        WHEN NOT (${MOMO_PUBLICATION_BIO_ELIGIBILITY}) THEN 'bio_review'
+        ELSE 'eligible_next_cycle' END AS stage
+      FROM provider_profiles p LEFT JOIN momo_prepared_profiles d ON d.profile_id=p.id AND d.profile_version=p.updated_at
+      WHERE p.provider_type IN ('coach','bodybuilding_coach') AND p.submission_state='submitted'
+        AND p.status IN ('pending','approved','rejected') AND COALESCE(p.submitted_at,p.created_at)>=?
+    )
+    SELECT stage,COUNT(*) AS count FROM facts GROUP BY stage`).bind(Number(policy),cutoff,cutoff,since).all();
+    const counts={approved:0,rejected:0,manual_review:0,policy_disabled:0,requirements_unmet:0,quiet_period:0,bio_review:0,eligible_next_cycle:0};
+    for(const {stage,count} of rows.results||[]){
+      if(Object.hasOwn(counts,stage)&&Number.isSafeInteger(count)&&count>=0)counts[stage]=count;
+    }
+    return respond({as_of:new Date(now).toISOString(),window_days:30,mode:"shadow_read_only",policy_enabled:policy,counts});
+  }catch{return respond({error:"shadow_unavailable"},503);}
+}
+
 async function publishMomoCoachProfiles(env, scheduledTime) {
   if (env.MOMO_AUTO_APPROVE_COACHES !== "true") return { enabled: false, published: 0 };
   let publishedCount = 0;
@@ -2115,9 +2152,7 @@ async function publishMomoCoachProfiles(env, scheduledTime) {
   const rows = await env.DB.prepare(`SELECT p.id,p.user_id,p.updated_at,p.bio,p.specialties_json,p.status,d.bio_en,d.bio_ar,d.id AS draft_id
     FROM provider_profiles p LEFT JOIN momo_prepared_profiles d ON d.profile_id=p.id AND d.profile_version=p.updated_at
     WHERE p.updated_at<=? AND ${MOMO_PUBLICATION_ELIGIBILITY}
-      AND CASE WHEN trim(COALESCE(p.bio,'')) IN ('','Profile awaiting completion by the provider.')
-        THEN d.id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM momo_bio_requests r
-          WHERE r.profile_id=p.id AND r.completed_at IS NULL AND r.requested_at>?) ELSE p.status='pending' END
+      AND ${MOMO_PUBLICATION_BIO_ELIGIBILITY}
     ORDER BY p.updated_at,p.id LIMIT 25`).bind(cutoff, cutoff).all();
   for (const row of rows.results || []) {
     const needsBio = !String(row.bio || "").trim() || row.bio === "Profile awaiting completion by the provider.";
@@ -6618,6 +6653,7 @@ export default {
       const user = await currentUser(request, env);
       if (!user) return reply(request, env, { error: "unauthorized" }, 401);
       if (url.pathname === "/api/admin/owner-registration-notices") return ownerRegistrationNotices(request, env, user, reply, isSuperAdmin);
+      if (url.pathname === "/api/admin/owner-coach-decision-shadow") return ownerCoachDecisionShadow(request, env, user);
       return adminApplications(request, env, user);
     }
     if (url.pathname.startsWith("/api/dashboard")) {
