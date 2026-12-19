@@ -101,3 +101,9 @@ html[data-office-dock] body:has(.office-room-stage) :is(main,#workspace,.portal-
 @media (prefers-reduced-motion:reduce) {
   html[data-office-dock] body:has(.office-room-stage) > header { transition:none; }
 }
+
+/* An unseen utility cannot be clicked accidentally. Crossing the corner
+   makes controls visible first; keyboard focus still reveals the header. */
+html[data-office-dock] body:has(.office-room-stage) > header:not(:hover):not(:focus-within) .bar > * {
+  pointer-events:none;
+}
