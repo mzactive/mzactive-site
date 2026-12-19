@@ -19,7 +19,7 @@
     community:['Moderate groups, reports, posts, comments and achievements.','مراجعة المجتمعات والبلاغات والمنشورات والتعليقات والإنجازات.'],
     articles:['Publish or return coach-written articles.','نشر مقالات المدربين أو إعادتها للتعديل.'],
     ai:['Review assistive drafts before any decision takes effect.','راجع المسودات المساعدة قبل تنفيذ أي قرار.'],
-    office:['Private, read-only view for super administrators.','عرض خاص للقراءة فقط للمسؤولين الأعلى.'],
+    office:['Private overview and Isak Operations review for super administrators.','عرض خاص ومراجعة عمليات إيساك للمسؤولين الأعلى.'],
     trash:['Recover accounts moved to Trash. No data is permanently erased.','استعادة الحسابات المنقولة إلى المهملات. لا تُحذف البيانات نهائياً.'],
     reports:['Audit trails, authentication events and management decisions.','سجلات التدقيق وأحداث الدخول وقرارات الإدارة.'],
     settings:['Super-admin controls for delegated management permissions.','أدوات المسؤول الأعلى لصلاحيات الإدارة المفوّضة.'],
@@ -47,15 +47,19 @@
   const parse=s=>{try{return JSON.parse(s)}catch{return null}};
   const date=s=>new Date(s).toLocaleString(lang.get()==='ar'?'ar-QA':'en-GB');
   const notice=(s,kind='')=>{$('notice').textContent=s;$('notice').dataset.kind=kind};
-  function lock(){sequence++;managementIsAdmin=false;managementPermissions=[];if(notificationPoll){clearInterval(notificationPoll);notificationPoll=null}dashboard=null;agentsOverview=null;sessionStorage.removeItem(key);$('workspace').hidden=true;document.body.classList.remove('portal-active');$('out').hidden=true;$('notificationPanel').hidden=true;$('notificationBadge').hidden=true;document.body.classList.remove('notification-open');document.body.style.removeProperty('--notification-push');$('view').replaceChildren();$('login').hidden=false}
-  async function api(path,{method='GET',body,headers={}}={}){
+  let stopOfficeDesk=null;
+  function closeOfficeDesk(){stopOfficeDesk?.();stopOfficeDesk=null;}
+  function lock(){closeOfficeDesk();sequence++;managementIsAdmin=false;managementPermissions=[];if(notificationPoll){clearInterval(notificationPoll);notificationPoll=null}dashboard=null;agentsOverview=null;sessionStorage.removeItem(key);$('workspace').hidden=true;document.body.classList.remove('portal-active');$('out').hidden=true;$('notificationPanel').hidden=true;$('notificationBadge').hidden=true;document.body.classList.remove('notification-open');document.body.style.removeProperty('--notification-push');$('view').replaceChildren();$('login').hidden=false}
+  async function api(path,{method='GET',body,headers={},signal}={}){
     const token=sessionStorage.getItem(key);
     if(token)headers.authorization='Bearer '+token;
     const binary=body instanceof Blob;
     let r;
-    try{r=await fetch(base+'/api/'+path,{method,headers:{'content-type':binary?body.type:'application/json',...headers},body:binary?body:JSON.stringify(body),cache:'no-store'})}
+    try{r=await fetch(base+'/api/'+path,{method,headers:{'content-type':binary?body.type:'application/json',...headers},body:binary?body:JSON.stringify(body),cache:'no-store',signal})}
     catch(e){const err=Error('connection_error');err.detail=method+' '+path;throw err}
+    if(signal?.aborted) throw Error('request_cancelled');
     if(r.status===401 && !path.startsWith('auth/'))lock();
+    if(r.status===403 && path==='admin/office-desk')lock();
     if(!r.ok){
       const d=await r.json().catch(()=>({}));
       const code=typeof d?.error==='string'&&/^[a-z0-9_]+$/.test(d.error)?d.error:r.status>=500?'service_unavailable':'request_failed';
@@ -1919,7 +1923,7 @@
     const [h,ai]=await Promise.all([api('admin/history'),api('admin/agents')]);const events=[...h.events,...ai.activity].sort((a,b)=>b.created_at.localeCompare(a.created_at));
     group(root,t('Recent decisions and activity','آخر القرارات والأنشطة'),events.slice(0,100),(r,e)=>card(r,e.action?name(e.action):e.entity_type==='provider_profile'?t('Coach profile','ملف المدرب'):e.entity_type==='registration'?t('New registration','تسجيل جديد'):t('Booking','حجز'),[date(e.created_at),e.action?name(e.agent_type):name(e.from_status),e.to_status?name(e.to_status):''].filter(Boolean).join(' · ')));
   }
-  async function render(){const n=++sequence;staticLabels();$('nav').replaceChildren();const available=Object.entries(tabs).filter(([id])=>managementIsAdmin||(TAB_PERMISSIONS[id]!=='super_admin'&&(!TAB_PERMISSIONS[id]||managementPermissions.includes(TAB_PERMISSIONS[id]))));if(!available.some(([id])=>id===tab))tab='overview';for(const [id,v] of available){const b=node('button');b.type='button';b.dataset.navTab=id;b.title=t(...v);b.setAttribute('aria-label',t(...v));b.setAttribute('aria-current',id===tab);b.append(navIcon(id),node('span',t(...v),'nav-label'));b.onclick=()=>{closeMobileNav();return go(id)};$('nav').append(b)}paintNotificationBadges();const params=new URLSearchParams();if(tab!=='overview')params.set('tab',tab);if(recordId)params.set('record',recordId);history.replaceState(null,'',location.pathname+(params.toString()?'?'+params:''));$('title').textContent=t(...tabs[tab]);$('portalSubtitle').textContent=t(...(tabSubtitles[tab]||tabSubtitles.overview));$('view').textContent=t('Loading…','جارٍ التحميل…');const root=node('div');try{await paint(root);if(n===sequence){$('view').replaceChildren(root);focusRecord()}}catch(err){if(n===sequence||$('workspace').hidden)notice(errorMessage(err));if(n===sequence)$('view').replaceChildren(retryButton(t('Retry','إعادة المحاولة'),render))}}
+  async function render(){closeOfficeDesk();const n=++sequence;staticLabels();$('nav').replaceChildren();const available=Object.entries(tabs).filter(([id])=>managementIsAdmin||(TAB_PERMISSIONS[id]!=='super_admin'&&(!TAB_PERMISSIONS[id]||managementPermissions.includes(TAB_PERMISSIONS[id]))));if(!available.some(([id])=>id===tab))tab='overview';for(const [id,v] of available){const b=node('button');b.type='button';b.dataset.navTab=id;b.title=t(...v);b.setAttribute('aria-label',t(...v));b.setAttribute('aria-current',id===tab);b.append(navIcon(id),node('span',t(...v),'nav-label'));b.onclick=()=>{closeMobileNav();return go(id)};$('nav').append(b)}paintNotificationBadges();const params=new URLSearchParams();if(tab!=='overview')params.set('tab',tab);if(recordId)params.set('record',recordId);history.replaceState(null,'',location.pathname+(params.toString()?'?'+params:''));$('title').textContent=t(...tabs[tab]);$('portalSubtitle').textContent=t(...(tabSubtitles[tab]||tabSubtitles.overview));$('view').textContent=t('Loading…','جارٍ التحميل…');const root=node('div');try{await paint(root);if(n===sequence){$('view').replaceChildren(root);if(tab==='office'&&managementIsAdmin)stopOfficeDesk=window.MZAOfficeSummary.mountDesk(root,api,lang.get());focusRecord()}}catch(err){if(n===sequence||$('workspace').hidden)notice(errorMessage(err));if(n===sequence)$('view').replaceChildren(retryButton(t('Retry','إعادة المحاولة'),render))}}
   async function open(){
     try {
       const officeAccess = tab==='office' ? await api('me/access') : null;
@@ -1955,7 +1959,7 @@ $('login').hidden=true;$('bootstrap').hidden=true;$('workspace').hidden=false;do
   // lives only in Account Settings → Security for the administrator.
   bindNotificationCenter();
   $('changePassword').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button[type=submit]');b.disabled=true;try{await api('auth/change-password',{method:'POST',body:{current_password:f.elements.current_password.value,new_password:f.elements.new_password.value}});f.reset();notice(t('Password changed. Other sessions were signed out.','تم تغيير كلمة المرور. تم تسجيل خروج الجلسات الأخرى.'));refreshNotifications()}catch(err){notice(errorMessage(err))}finally{b.disabled=false}};
-  $('out').onclick=async()=>{try{await api('auth/logout',{method:'POST',body:{}})}finally{lock();notice('')}};
+  $('out').onclick=async()=>{closeOfficeDesk();try{await api('auth/logout',{method:'POST',body:{}})}finally{lock();notice('')}};
   $('language').onclick=()=>lang.set(t('ar','en'),{manual:true});
   document.addEventListener('mzactive:language-change',()=>{staticLabels();if(!$('workspace').hidden)render()});bindToggles();bindPortalShell();staticLabels();
   if(sessionStorage.getItem(key))open();
