@@ -96,7 +96,7 @@ test('entry point loads a bilingual headings-only reader; no mutation controls o
   const dest=new Element('main');
   scope.window.MZAOfficeSummary.render(dest,{sales:{open_requests:0,requests_30d:3},product:null,isak:{analysis:{latest:null}}},'en');
   let nodes=collect(dest);
-  assert.deepEqual(nodes.filter(n=>n.tag==='h3').map(n=>n.textContent),['Isak · management overview','Sales','Operations','Product']);
+  assert.deepEqual(nodes.filter(n=>n.tag==='h3').map(n=>n.textContent),['Isak · management overview','Sales','Operations','Product','Coach Success']);
   assert.equal(nodes.some(n=>['button','form','input'].includes(n.tag)),false);
   assert.ok(nodes.some(n=>n.tag==='dd'&&n.textContent==='0'));
   assert.ok(nodes.some(n=>n.tag==='dd'&&n.textContent==='Unavailable'));
@@ -105,6 +105,94 @@ test('entry point loads a bilingual headings-only reader; no mutation controls o
   const rtl=new Element('main');
   scope.window.MZAOfficeSummary.render(rtl,{product:null},'ar');
   nodes=collect(rtl);
-  assert.deepEqual(nodes.filter(n=>n.tag==='h3').map(n=>n.textContent),['إيساك · نظرة إدارية','المبيعات','العمليات','المنتج']);
+  assert.deepEqual(nodes.filter(n=>n.tag==='h3').map(n=>n.textContent),['إيساك · نظرة إدارية','المبيعات','العمليات','المنتج','مسؤول المدربين']);
   assert.ok(nodes.some(n=>n.tag==='dd'&&n.textContent==='غير متاح'));
+});
+
+const tick=()=>new Promise(r=>setImmediate(r));
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+function setupDesk(){
+  class Element {
+    constructor(tag){this.tag=tag;this.children=[];this.textContent="";}
+    append(...children){this.children.push(...children);}
+    prepend(...children){this.children.unshift(...children);}
+    setAttribute(key,value){this[key]=value;}
+  }
+  const scope={window:{},document:{createElement:tag=>new Element(tag)},setTimeout,clearTimeout,AbortController};
+  const js=readFileSync(join(__dirname,'../assets/js/admin-ai-office.js'),'utf8');
+  vm.runInNewContext(js,scope);
+  const root=new Element("main");
+  return {root,mount:scope.window.MZAOfficeSummary.mountDesk};
+}
+test('Isak operations button enqueues once and shows only confirmed lifecycle and aggregate results',async()=>{
+  const {root,mount}=setupDesk();
+  const preset="isak.operations_review.v1";
+  let posts=0, confirmed=null, replyPost;
+  const api=async(path,options)=>{
+    assert.equal(path,"admin/office-desk");
+    assert.ok(options.signal);
+    if(options.method==="POST"){ posts++;assert.equal(options.body.preset,preset);return new Promise(r=>replyPost=r); }
+    return {task:confirmed};
+  };
+  const stop=mount(root,api,"en",{interval:5,maxWait:300});
+  await tick();
+  const [,,run,,state,result]=root.children[0].children;
+  assert.equal(state.textContent,"No recorded task yet.");
+  run.onclick();run.onclick();
+  assert.equal(posts,1);
+  assert.equal(state.textContent,"Submitting request…");
+  confirmed={preset,status:"queued"};
+  replyPost({accepted:true});
+  try {
+    await tick();
+    assert.equal(state.textContent,"Queued");
+    confirmed={preset,status:"running"};
+    await delay(12);
+    assert.equal(state.textContent,"Running");
+    confirmed={preset,status:"completed",result:{open_booking_requests:0,pending_administrator_reviews:4,private_email:"must not display"}};
+    await delay(12);
+    assert.equal(state.textContent,"Completed");
+    assert.equal(result.textContent,"Open bookings: 0 · Pending profile reviews: 4");
+    assert.equal(posts,1);
+  } finally {stop();}
+});
+test('timed-out submit does not auto-resend; check is GET; cancellation ignores late API results',async()=>{
+  const {root,mount}=setupDesk();
+  let posts=0, gets=0, pending, postSignal, getSignal;
+  const api=async(path,options)=>{
+    if(options.method==="POST"){posts++;postSignal=options.signal;return new Promise(()=>{});}
+    gets++;getSignal=options.signal;
+    if(gets===1)return {task:null};
+    return new Promise(r=>pending=r);
+  };
+  const stop=mount(root,api,"en",{maxWait:15});
+  await tick();
+  const [,,run,check,state,result]=root.children[0].children;
+  run.onclick();
+  await delay(30);
+  assert.ok(postSignal.aborted);
+  assert.equal(run.disabled,true);
+  assert.equal(check.disabled,false);
+  assert.match(state.textContent,/not confirmed/);
+  check.onclick();
+  assert.equal(posts,1);
+  assert.equal(gets,2);
+  stop();
+  assert.ok(getSignal.aborted);
+  pending({task:{preset:"isak.operations_review.v1",status:"completed",result:{open_booking_requests:12,pending_administrator_reviews:3}}});
+  await tick();
+  assert.equal(result.textContent,"");
+  assert.equal(run.disabled,true);
+});
+test('lost authorization disables the desk and clears results',async()=>{
+  const {root,mount}=setupDesk();
+  const stop=mount(root,async()=>{throw Error("forbidden");},"en");
+  await tick();
+  try {
+    const [,,run,check,state,result]=root.children[0].children;
+    assert.equal(run.disabled,true);
+    assert.equal(check.disabled,true);
+    assert.equal(state.textContent,"Office access ended.");
+    assert.equal(result.textContent,"");
+  }finally{stop();}
 });
