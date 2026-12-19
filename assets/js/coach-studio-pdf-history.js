@@ -18,7 +18,7 @@ function withStore(mode,work){
   };
  });
 }
-async function save(owner,{file,recipient,week,version},action){
+async function save(owner,{file,recipient,week,weekEnd,version},action){
  if(!owner||!file||file.type!=='application/pdf')throw Error('history_invalid');
  const hex=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  const hash=await hex(await file.arrayBuffer());
@@ -27,7 +27,7 @@ async function save(owner,{file,recipient,week,version},action){
   const request=store.get([owner,id]);
   request.onsuccess=()=>{
    const now=Date.now();
-   const record=request.result||{owner,id,pdf:file,filename:file.name,recipient,week,version,savedAt:now};
+   const record=request.result||{owner,id,pdf:file,filename:file.name,recipient,week,weekEnd,version,savedAt:now};
    if(action==='share')record.sharedAt=now;
    if(action==='download')record.downloadedAt=now;
    store.put(record);
