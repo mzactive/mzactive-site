@@ -63,3 +63,7 @@ html[data-office-dock] body:has(.office-room-stage) > footer { display:none; }
   .office-room-panel { position:relative; inset:auto; margin:.6rem auto 0; max-height:none; }
   .office-room-tip { font-size:.68rem; padding-inline:5px; }
 }
+
+.office-room-panel .office-nora-voice { border-top:1px solid #40626a; margin-block-start:1rem; padding-block-start:.75rem; }
+.office-room-panel .office-nora-voice button { margin-inline-end:.4rem; }
+.office-room-panel .office-nora-voice button[hidden],.office-room-panel .office-nora-voice p:empty{display:none;}
