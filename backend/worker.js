@@ -1,3 +1,4 @@
+import { ownerRegistrationNotices } from "./owner-registration-notices.js";
 import { strengthSetLogApi } from "./strength-set-logs.js";
 import { momoContentDraft } from "./momo-content.js";
 import { handleCommunityEventAlerts, deliverCommunityEventAlerts } from "./community-event-alerts.js";
@@ -6616,6 +6617,7 @@ export default {
     if (url.pathname.startsWith("/api/admin/")) {
       const user = await currentUser(request, env);
       if (!user) return reply(request, env, { error: "unauthorized" }, 401);
+      if (url.pathname === "/api/admin/owner-registration-notices") return ownerRegistrationNotices(request, env, user, reply, isSuperAdmin);
       return adminApplications(request, env, user);
     }
     if (url.pathname.startsWith("/api/dashboard")) {

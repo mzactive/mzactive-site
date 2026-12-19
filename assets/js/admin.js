@@ -1150,6 +1150,50 @@
     if(grid.childElementCount)section.append(grid);
     if(section.childElementCount)root.append(section);
   }
+  function renderOwnerRegistrationNotices(root){
+    if(!managementIsAdmin)return;
+    const panel=node('section',null,'command-panel'),status=node('p',t('Loading…','جارٍ التحميل…')),list=node('ul');
+    status.setAttribute('role','status');
+    const label={
+      coach_registration:t('New coach registration','تسجيل مدرب جديد'),
+      registration:t('New account registration','تسجيل حساب جديد'),
+      coach_application:t('Coach application submitted','تم تقديم طلب مدرب')
+    };
+    const email={
+      accepted:t('Accepted by email provider; inbox delivery unverified','قبله مزوّد البريد؛ الوصول لصندوق الوارد غير مؤكّد'),
+      pending:t('Email pending','البريد قيد الانتظار'), failed:t('Email attempt failed','فشلت محاولة إرسال البريد'),
+      not_recorded:t('No owner email recorded','لا يوجد سجل لبريد المالك')
+    };
+    let through=null, busy=false;
+    const mark=button(t('Mark all current notices as seen','علّم كل الإشعارات الحالية كمقروءة'), async()=>{
+      if(busy||!through||!managementIsAdmin)return;
+      busy=true;mark.disabled=true;
+      try{await api('admin/owner-registration-notices',{method:'PATCH',body:{through}});await load();}
+      catch{if(panel.isConnected)status.textContent=t('Unable to update read status.','تعذّر تحديث حالة القراءة.');}
+      finally{busy=false;mark.disabled=!through;}
+    });
+    mark.disabled=true;
+    panel.append(node('h3',t('Isak · Registration notices','إيساك · إشعارات التسجيل')),
+      node('p',t('Last 30 days. In-site history does not depend on email.','آخر ٣٠ يوماً. سجل الموقع لا يعتمد على البريد.')),status,list,mark);root.append(panel);
+    const render=payload=>{
+      if(!panel.isConnected||!managementIsAdmin)return;
+      list.replaceChildren();
+      through=payload.unread>0?payload.through:null;
+      mark.disabled=busy||!through;
+      status.textContent=payload.notices?.length?t('Unread: ','غير مقروءة: ')+payload.unread:t('No registration notices.','لا توجد إشعارات تسجيل.');
+      const fmt=new Intl.DateTimeFormat(lang.get()==='ar'?'ar-QA':'en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Qatar'});
+      for(const item of payload.notices||[]){
+        const at=Date.parse(item.happened_at);
+        if(!Number.isFinite(at)||!Object.hasOwn(label,item.kind)||!Object.hasOwn(email,item.email_status))continue;
+        list.append(node('li',[label[item.kind],fmt.format(new Date(at)),email[item.email_status]].join(' · ')));
+      }
+    };
+    async function load(){
+      try{render(await api('admin/owner-registration-notices'));}
+      catch{if(panel.isConnected){through=null;mark.disabled=true;list.replaceChildren();status.textContent=t('Registration notices unavailable.','إشعارات التسجيل غير متاحة.');}}
+    }
+    void load();
+  }
   function renderDashboard(data,container,agents){
     const root=container||node('div');root.replaceChildren();
     const counts=data?.counts||{},snapshot=agents?.snapshot||null,hasSnapshot=!!snapshot&&Object.keys(snapshot).length>0;
@@ -1157,6 +1201,7 @@
     heading.append(node('h3',t('Command overview','نظرة عامة تنفيذية')),node('p',t('Every figure below comes from live records and your current permissions.','كل رقم أدناه من سجلات مباشرة ووفق صلاحياتك الحالية.')));
     intro.append(heading);root.append(intro);
     operationsLaunchpad(root);
+    renderOwnerRegistrationNotices(root);
     const grid=node('div',null,'command-grid dashboard-grid');
     if(hasSnapshot)dashboardCard(grid,'athletes',['Athlete accounts','حسابات الرياضيين'],snapshot.registered_athletes,['Verified directory','دليل موثق'],'athletes');
     if(hasSnapshot)dashboardCard(grid,'coaches',['Coach applications','طلبات المدربين'],Number(counts.coaches!=null?counts.coaches:(snapshot.pending_provider_profiles||0)),[t('Approved professionals: ','المختصون المعتمدون: ')+Number(snapshot.approved_providers||0),t('Pending applications: ','الطلبات المعلقة: ')+Number(snapshot.pending_provider_profiles||0)],'coaches');
