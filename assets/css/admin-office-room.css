@@ -89,7 +89,7 @@ html[data-office-dock] body:has(.office-room-stage) :is(main,#workspace,.portal-
 .office-room-canvas {
   width:100%; border-radius:0; box-shadow:none;
 }
-@media (min-width:46rem) and (min-aspect-ratio: 3/2) {
+@media (min-width:46rem) and (min-aspect-ratio: 4/3) {
   .office-room-stage { height:100dvh; display:grid; place-items:center; }
   .office-room-canvas {
     width:max(100%,calc(100dvh * 1.59879));
