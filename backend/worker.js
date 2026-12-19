@@ -1,4 +1,4 @@
-import { officeDeskApi, runQueuedOfficeDesk } from "./office-desk.js";
+import { officeDeskApi, runScheduledOfficeDesk } from "./office-desk.js";
 import { officeSummary } from "./office-summary.js";
 import { strengthSetLogApi } from "./strength-set-logs.js";
 import { momoContentDraft } from "./momo-content.js";
@@ -6638,7 +6638,7 @@ export default {
     return reply(request, env, { error: "not_found" }, 404);
   },
   async scheduled(event, env) {
-    try { await runQueuedOfficeDesk(env); } catch { /* retry on next tick; never block other jobs */ }
+    try { await runScheduledOfficeDesk(env, event.scheduledTime || Date.now()); } catch { /* retry on next tick; never block other jobs */ }
     try { await deliverCommunityEventAlerts(env, communityEventAlertApi); } catch { /* never block other scheduled tasks */ }
     // Failed welcome deliveries retry safely; approval itself is never retried.
     try { await retryCoachWelcomeEmails(env); } catch { /* never block the scheduled analysis */ }
