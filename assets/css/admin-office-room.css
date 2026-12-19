@@ -31,8 +31,9 @@ html[data-office-dock] body:has(.office-room-stage) > footer { display:none; }
   color:#f6f4e9;
 }
 /* Desks stay unmarked; hover, keyboard focus, or selection reveal the label. */
-.office-room-pin:hover,.office-room-pin:focus-visible,.office-room-pin[aria-expanded="true"] { border-color:#e8c88c !important; z-index:2; }
-.office-room-pin:focus-visible { outline:2px solid #ffda8a; outline-offset:2px; }
+.office-room-pin:hover,.office-room-pin:focus-visible,.office-room-pin[aria-expanded="true"] { z-index:2; }
+.office-room-pin:focus-visible { outline:none; }
+.office-room-pin:focus-visible .office-room-tip { box-shadow:0 0 0 2px #f6f4e9; }
 .office-room-tip {
   display:none; position:absolute; left:50%; bottom:calc(50% + 12px);
   transform:translateX(-50%); padding:4px 8px; white-space:nowrap;
