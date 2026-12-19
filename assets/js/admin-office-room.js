@@ -3,12 +3,12 @@
   const PHOTO="/assets/brand/mz-ai-office-mezzanine.webp";
   // Artwork anchors, normalized to its uncropped width and height.
   const zones=[
-    ["isak",["Isak · Management","إيساك · الإدارة"],50,59],
-    ["nora",["Nora · Operations","نورا · العمليات"],70,65],
-    ["sara",["Sara · Sales","سارة · المبيعات"],27,66],
-    ["mika",["Mika · Product","ميكا · المنتج"],77,81],
-    ["ghanem",["Ghanem · Coaches","غانم · المدربون"],28,83],
-    ["meeting",["Meeting room","غرفة الاجتماعات"],85,49],
+    ["isak",["Isak · Management","إيساك · الإدارة"],56.5,29.5,15,15],
+    ["nora",["Nora · Operations","نورا · العمليات"],52.5,62.5,17,29],
+    ["sara",["Sara · Sales","سارة · المبيعات"],22,64,14,28],
+    ["mika",["Mika · Product","ميكا · المنتج"],77,60.5,16,29],
+    ["ghanem",["Ghanem · Coaches","غانم · المدربون"],31.5,35,13,14],
+    ["meeting",["Meeting room","غرفة الاجتماعات"],86.5,28,17,20],
   ];
   function mount(root, api, language, officeSummary){
     const t=(en,ar)=>language==="ar"?ar:en;
@@ -17,8 +17,8 @@
     stage.setAttribute("aria-label",t("Private office floor","المكتب الخاص"));
     const canvas=el("div",null,"office-room-canvas");
     const img=el("img");
-    img.alt=t("MZ AI Office floor with a large glass CEO mezzanine above the desks.","مكتب MZ AI Office مع طابق علوي زجاجي كبير للإدارة فوق المكاتب.");
-    img.className="office-room-photo";
+    img.alt=t("View from the glass CEO mezzanine across the MZ AI Office desks.","إطلالة من الطابق العلوي الزجاجي للإدارة على مكاتب MZ AI Office.");
+    img.className="office-room-photo";img.width=1586;img.height=992;
     canvas.append(img);
     const unavailable=el("p",t("Room image unavailable.","صورة المكتب غير متاحة."),"office-room-error");
     unavailable.setAttribute("role","status");unavailable.hidden=true;
@@ -79,11 +79,12 @@
         }
       }
     }
-    for(const [id,labels,x,y] of zones){
+    for(const [id,labels,x,y,w,h] of zones){
       const label=t(...labels), pin=el("button",null,"office-room-pin");
       pin.type="button";pin.setAttribute("aria-label",label);pin.setAttribute("aria-controls",panel.id);
       pin.setAttribute("aria-expanded","false");
       pin.style.setProperty("--pin-x",x+"%");pin.style.setProperty("--pin-y",y+"%");
+      pin.style.setProperty("--pin-w",w+"%");pin.style.setProperty("--pin-h",h+"%");
       const tip=el("span",label,"office-room-tip");tip.setAttribute("aria-hidden","true");pin.append(tip);
       pin.onclick=()=>void show(id,label);
       buttons.set(id,pin);canvas.append(pin);
