@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const read=relative=>fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 
-function room(language="en"){
+function room(language="en",failQueue=false){
  const calls=[],stops=[], elements=[];
  class Element{
   constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.handlers={};this.css={};this.textContent="";this.classList={add:x=>this.className=(this.className||"")+" "+x};this.style={setProperty:(k,v)=>this.css[k]=v};elements.push(this);}
@@ -21,6 +21,10 @@ function room(language="en"){
  const summary={mountDesk(){calls.push(["desk-selected"]);return()=>stops.push("desk");},render(){calls.push(["isak-summary"]);}};
  const dispose=scope.window.MZAOfficeRoom.mount(root,async(route,options)=>{
    calls.push([route,options?.signal]);
+   if(route==="admin/coach-intake-assignments"){
+     if(failQueue)throw Error("forbidden");
+     return {desk:"coaches",assignee:"ghanem",total:1,assignments:[{source:"coach_application",status:"queued",profile_decision:"pending",assigned_at:"2026-12-19T10:00:00.000Z",email:"private@example.invalid"}]};
+   }
    return {sales:{open_requests:0,requests_30d:3},product:{starts_30d:5,completed_30d:1}};
  },language,summary);
  const stage=root.children[0],canvas=stage.children[0],panel=stage.children[2];
@@ -60,7 +64,7 @@ test("selection alone loads demand data; Nora desk only mounts on selection and 
  assert.equal(r.pins[1].focused,true);
  assert.deepEqual(r.stops,["desk"]);
  r.pins[4].onclick();r.pins[5].onclick();
- assert.equal(r.calls.length,2);
+ assert.equal(r.calls.length,3);
  assert.ok(r.elements.some(e=>e.textContent==="No connected meeting record."));
  r.dispose();
 });
@@ -74,6 +78,26 @@ test("Arabic controls remain semantic; failed artwork does not invent a room or 
  r.dispose();
 });
 
+test("Ghanem hotspot reads only persisted assignment history on selection and clears when closed",async()=>{
+ const r=room();
+ assert.equal(r.calls.length,0);
+ r.pins[4].onclick();
+ await drain();
+ assert.deepEqual(r.calls.map(x=>x[0]),["admin/coach-intake-assignments"]);
+ assert.ok(r.elements.some(e=>e.textContent.includes("Queued for Ghanem")));
+ assert.ok(r.elements.some(e=>e.textContent.includes("Profile review pending")));
+ assert.ok(r.elements.every(e=>!e.textContent.includes("private@example.invalid")));
+ r.stage.handlers.keydown({key:"Escape",preventDefault(){}});
+ assert.equal(r.panel.hidden,true);
+ assert.equal(r.calls[0][1].aborted,true);
+ r.dispose();
+ const denied=room("ar",true);
+ denied.pins[4].onclick();
+ await drain();
+ assert.ok(denied.elements.some(e=>e.textContent==="تفاصيل المكتب غير متاحة."));
+ assert.ok(denied.elements.every(e=>!e.textContent.includes("مُسند لغانم")));
+ denied.dispose();
+});
 
 test("room has no visible idle dot or desk border; labels remain available by mouse and keyboard",()=>{
  const css=read("assets/css/admin-office-room.css");
