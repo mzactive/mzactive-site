@@ -9,7 +9,7 @@ const admin=read("assets/js/admin.js");
 const openSource=admin.slice(admin.indexOf("  async function open(){"),admin.indexOf("  for(const id of ['setup','login'])"));
 function launch(url){
  const metadata={};
- const scope={window:{},location:new URL(url),URLSearchParams,document:{title:"MZ Active Management Portal",
+ const scope={window:{},location:new URL(url),URLSearchParams,document:{title:"MZ Active Management Portal",documentElement:{setAttribute(key,value){metadata[key]=value;}},
   querySelector(selector){return {setAttribute(name,value){metadata[selector+name]=value;},removeAttribute(){}};}
  }};
  vm.runInNewContext(launchJs,scope);
@@ -39,7 +39,7 @@ test("stable scoped office launch identity and manifest; ordinary admin retains 
  assert.equal(dock.launch.active,true);assert.equal(normal.launch.active,false);
  assert.equal(normal.title,"MZ Active Management Portal");
  assert.deepEqual(normal.metadata,{});
- assert.equal(dock.title,manifest.name);assert.equal(dock.launch.home,manifest.start_url);
+ assert.equal(dock.title,"MZ AI Office");assert.equal(dock.title,manifest.name);assert.equal(dock.metadata["data-office-dock"],"");assert.equal(dock.launch.home,manifest.start_url);
  assert.equal(manifest.scope,"/admin.html");assert.equal(manifest.display,"standalone");
  assert.ok(dock.metadata['link[rel="icon"]href'].endsWith("/office.svg"));
  assert.equal(JSON.stringify(manifest).includes("token"),false);
@@ -70,4 +70,29 @@ test("owner sign-in retains Dock path; limited sessions get denial without overv
  assert.equal(denied.state.rendered,false);assert.equal(denied.scope.tab,"office");
  await assert.rejects(()=>denied.scope.sign(form,false),/forbidden/);
  assert.equal(denied.state.stored,false);assert.deepEqual(denied.redirects,[]);
+});
+
+test("minimal Dock-only sign-in preserves native password manager and recovery controls",()=>{
+ const html=read("admin.html"), css=read("assets/css/admin-office-login.css");
+ assert.match(css,/html\[data-office-dock\] body:has\(#login:not\(\[hidden\]\)\) > :is\(header,footer\)/);
+ assert.match(css,/\.premium-auth__head,\.premium-auth__intro/);
+ assert.match(css,/:focus-visible/);
+ assert.match(html,/<input name="email" type="email" autocomplete="username" required>/);
+ assert.match(html,/<input id="loginPassword" name="password" type="password" autocomplete="current-password" required>/);
+ assert.match(html,/id="forgotPasswordOpen"[^>]+data-forgot-password/);
+ assert.match(html,/id="officeLoginLanguage"[^>]+hidden/);
+ const labels=admin.slice(admin.indexOf("  function staticLabels()"),admin.indexOf("  function syncToggles()"));
+ function populate(officeApp,language){
+   const title={textContent:"Management Portal"},loginTitle={textContent:"Management Portal"},switcher={hidden:true};
+   const scope={
+     document:{querySelectorAll:()=>[],querySelector(selector){return selector==="main > h1"?title:selector==="#login > h2"?loginTitle:null;}},
+     officeApp,lang:{get:()=>language},t:(en,ar)=>language==="ar"?ar:en,syncToggles(){},syncShellLabels(){},
+     $(id){return id==="officeLoginLanguage"?switcher:{};},
+   };
+   vm.createContext(scope);vm.runInContext(labels+"; staticLabels();",scope);
+   return {title:title.textContent,login:loginTitle.textContent,switcher};
+ }
+ assert.deepEqual(populate(false,"en"),{title:"Management Portal",login:"Management Portal",switcher:{hidden:true}});
+ assert.deepEqual(populate(true,"en"),{title:"MZ AI Office",login:"Login",switcher:{hidden:false,textContent:"العربية",lang:"ar"}});
+ assert.deepEqual(populate(true,"ar"),{title:"MZ AI Office",login:"تسجيل الدخول",switcher:{hidden:false,textContent:"English",lang:"en"}});
 });
