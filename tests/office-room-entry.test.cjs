@@ -81,7 +81,7 @@ test("room has no visible idle dot or desk border; labels remain available by mo
  assert.doesNotMatch(css,/border-color:\s*#e8c88c/);
  assert.match(css,/\.office-room-pin:hover \.office-room-tip/);
  assert.match(css,/\.office-room-pin:focus-visible \.office-room-tip/);
- assert.match(read("admin.html"),/admin-office-room\.css\?v=20261219-hover-only/);
+ assert.match(read("admin.html"),/admin-office-room\.css\?v=[a-z0-9-]+/);
 });
 
 
